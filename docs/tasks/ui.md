@@ -1,0 +1,825 @@
+# UI Owner — Task Board
+
+| Field | Value |
+|---|---|
+| Document ID | GBW-TASK-U-001 |
+| Version | 1.0 |
+| Status | Active |
+| Date | 2026-12-05 |
+| Writer | UI Owner only |
+| Reader | Both owners (read-only for Kernel Owner) |
+| Related | `FEATURES.md`, `ARCHITECTURE.md`, `INTERFACES.md`, `WORKFLOW.md`, `AGENTS.md` |
+| Branch prefix | `ui/` |
+
+---
+
+## 1. How to use this file
+
+1. Read `AGENTS.md` and the frozen contracts before opening this file.
+2. Pick the first `TODO` task whose dependencies are `DONE`.
+3. Change its status to `IN_PROGRESS` and record the branch name.
+4. Build only against `ObserverAPI` / `KernelClient` and the mock kernel.
+5. Move to `REVIEW` when the PR is open.
+6. Move to `DONE` only after the PR is merged.
+7. If blocked, set `BLOCKED` and record the outbox request ID.
+8. Never edit `docs/tasks/kernel.md`.
+
+### Status values
+
+| Status | Meaning |
+|---|---|
+| `TODO` | Ready when dependencies are done. |
+| `IN_PROGRESS` | Claimed; branch exists. |
+| `REVIEW` | PR open. |
+| `DONE` | Merged to `main`. |
+| `BLOCKED` | Cannot proceed; request ID recorded. |
+| `PARKED` | Deliberately deferred; reason recorded. |
+
+### Size guide
+
+| Size | Expected effort |
+|---|---|
+| S | Under half a session |
+| M | About one session |
+| L | One to two sessions; split if possible |
+
+---
+
+## 2. Milestone map
+
+| Milestone | Tasks | Exit criteria |
+|---|---|---|
+| M0 Foundation | U-001, U-002, U-003 | Shell renders; runtime drives a mock kernel; contracts compile. |
+| M1 Desktop | U-004, U-005, U-006 | Boot, windows, taskbar, launcher work with the mock. |
+| M2 Apps | U-007, U-008, U-009, U-010, U-011 | Five apps render and call the mock client. |
+| M3 X-Ray | U-012, U-013, U-014, U-015, U-016 | All panels render live snapshot data. |
+| M4 Interaction | U-017, U-018, U-019 | Deadlock graph, controls, chaos, lifecycle wired. |
+| M5 Integration | U-020, U-021, U-022 | Responsive, accessible, tested, real kernel integrated. |
+| M6 Release | U-023 | Hosted demo passes the script; polish complete. |
+
+---
+
+## 3. Master task table
+
+| ID | Task | Priority | Depends on | Size | Status | Branch |
+|---|---|---|---|---|---|---|
+| U-001 | App shell, layout, design tokens | P0 | K-001 | M | TODO | — |
+| U-002 | Runtime provider, clock driver, hooks | P0 | U-001 | L | TODO | — |
+| U-003 | Mock kernel and fixtures | P0 | U-002 | M | TODO | — |
+| U-004 | Boot screen and desktop shell | P0 | U-002 | M | TODO | — |
+| U-005 | Window manager | P0 | U-004 | L | TODO | — |
+| U-006 | Taskbar, launcher, reset | P0 | U-005 | M | TODO | — |
+| U-007 | Terminal app | P0 | U-005, U-003 | L | TODO | — |
+| U-008 | Notepad app | P0 | U-005, U-003 | M | TODO | — |
+| U-009 | Calculator app | P0 | U-005 | M | TODO | — |
+| U-010 | File Explorer app | P0 | U-008, U-003 | L | TODO | — |
+| U-011 | Task Manager app | P0 | U-005, U-003 | M | TODO | — |
+| U-012 | X-Ray shell, mode badge, stats header | P0 | U-002 | M | TODO | — |
+| U-013 | CPU timeline | P0 | U-012 | M | TODO | — |
+| U-014 | Memory bar and swap panel | P0 | U-012 | M | TODO | — |
+| U-015 | Process state board | P0 | U-012 | M | TODO | — |
+| U-016 | Kernel log | P0 | U-012 | M | TODO | — |
+| U-017 | Deadlock graph | P0 | U-012 | L | TODO | — |
+| U-018 | Time controls, policy selectors, chaos buttons | P0 | U-012, U-003 | L | TODO | — |
+| U-019 | App-to-process lifecycle and terminated overlay | P0 | U-005, U-007–U-011 | M | TODO | — |
+| U-020 | Responsive layout and accessibility | P1 | U-006, U-012 | M | TODO | — |
+| U-021 | UI tests and visual polish | P1 | U-019 | L | TODO | — |
+| U-022 | Real kernel integration | P0 | K-021, U-019 | L | TODO | — |
+| U-023 | Deployment, demo polish, release | P0 | U-022, K-022 | M | TODO | — |
+
+**Total:** 23 tasks. P0 count: 21. U-020, U-021, U-023 are required for release quality even where marked P1.
+
+---
+
+## 4. Task details
+
+### U-001 — App shell, layout, design tokens
+
+- **Priority:** P0
+- **Depends on:** K-001
+- **Size:** M
+- **Feature IDs:** F-002, F-006
+
+**Goal:** A stable application shell with the desktop/X-Ray split and a token-based dark theme.
+
+**Scope:**
+
+- `src/App.tsx` layout: desktop region left, X-Ray region right.
+- `src/styles/tokens.css`: colours, spacing, typography, radii, shadows, z-index scale, PID palette hooks.
+- `src/styles/global.css`: reset, focus-visible, reduced-motion support.
+- `src/ui/components/`: Button, IconButton, Select, Badge, Tooltip, Panel.
+- Placeholder desktop and X-Ray panels.
+- Error boundary around the app.
+- No state management library; React context only.
+
+**Acceptance criteria:**
+
+- [ ] Layout fills the viewport with no page scroll on desktop.
+- [ ] Tokens are the only source of colours and spacing.
+- [ ] Components render with keyboard focus visible.
+- [ ] Error boundary shows a recoverable message, not a blank screen.
+- [ ] `npm run build` passes.
+
+**Files:** `src/App.tsx`, `src/main.tsx`, `src/ui/components/**`, `src/styles/**`.
+
+---
+
+### U-002 — Runtime provider, clock driver, hooks
+
+- **Priority:** P0
+- **Depends on:** U-001
+- **Size:** L
+- **Feature IDs:** F-030, F-077, F-096
+
+**Goal:** One runtime that owns the kernel, the clock, pause/step/speed, and the React subscription model.
+
+**Scope:**
+
+- `src/runtime/clock-driver.ts`: `setTimeout` chain, pause, resume, step, speed clamp, `tickInProgress` guard.
+- `src/runtime/runtime-controller.ts`: wires kernel + driver + observer + client.
+- `src/runtime/kernel-provider.tsx`: creates the runtime once (StrictMode safe), state and action contexts.
+- `src/runtime/use-kernel.ts`: `useSnapshot`, `useKernelActions`, `useEvents`, `useProcess(pid)`.
+- `useSyncExternalStore` for snapshots; event hook tracks `lastSeq`.
+- Mock/real selection via `VITE_USE_MOCK_KERNEL`.
+
+**Acceptance criteria:**
+
+- [ ] StrictMode does not create two kernels or two timers.
+- [ ] Pause stops ticks; step advances exactly one and only while paused.
+- [ ] Speed changes delay only.
+- [ ] Unmount cleans up timers and subscriptions.
+- [ ] Action-only components do not re-render on every tick (split contexts).
+
+**Files:** `src/runtime/**`, `tests/ui/runtime.test.tsx`.
+
+---
+
+### U-003 — Mock kernel and fixtures
+
+- **Priority:** P0
+- **Depends on:** U-002
+- **Size:** M
+- **Feature IDs:** F-096, F-097
+
+**Goal:** A contract-compliant fake kernel so the UI can be built before the real kernel exists.
+
+**Scope:**
+
+- `src/mocks/mock-kernel.ts`: implements `ObserverAPI` and `KernelClient`.
+- Deterministic scripted states: boot, 5 apps, memory pressure, deadlock, recovery.
+- `src/mocks/scenarios.ts`: canned snapshots and event sequences.
+- Emits the same event names/payloads as `INTERFACES.md`.
+- Control actions mutate the mock deterministically.
+
+**Acceptance criteria:**
+
+- [ ] Mock satisfies the shared interfaces at compile time.
+- [ ] Mock and fixtures import only `src/shared/**`.
+- [ ] Scenario data includes every panel's needs: timeline, frames, states, graph, log, stats.
+- [ ] The same contract test suite can run against the mock.
+- [ ] Mock is excluded from production when the flag is off.
+
+**Files:** `src/mocks/**`, `tests/contract/mock.test.ts`.
+
+---
+
+### U-004 — Boot screen and desktop shell
+
+- **Priority:** P0
+- **Depends on:** U-002
+- **Size:** M
+- **Feature IDs:** F-001, F-002
+
+**Goal:** A short boot sequence and a desktop that feels like a small OS.
+
+**Scope:**
+
+- `BootScreen.tsx`: 1–2 s animation, skip on click/key, boot log lines, reduced-motion variant.
+- `Desktop.tsx`: wallpaper/grid, desktop icons optional, X-Ray region.
+- Boot state transitions: booting → desktop.
+- Reset returns to boot.
+- No fake kernel data in the boot log; use real `kernel:booted` data where possible.
+
+**Acceptance criteria:**
+
+- [ ] Boot completes or can be skipped.
+- [ ] Desktop appears with taskbar and X-Ray.
+- [ ] Reduced-motion users see a static boot, not a long animation.
+- [ ] Reload starts clean.
+- [ ] No layout shift when the X-Ray appears.
+
+**Files:** `src/ui/desktop/BootScreen.tsx`, `src/ui/desktop/Desktop.tsx`.
+
+---
+
+### U-005 — Window manager
+
+- **Priority:** P0
+- **Depends on:** U-004
+- **Size:** L
+- **Feature IDs:** F-003, F-025
+
+**Goal:** Movable, focusable, stackable windows with minimise, maximise, and close.
+
+**Scope:**
+
+- `window-state.ts`: reducer for open/focus/move/resize/minimise/maximise/close.
+- `WindowManager.tsx`: renders windows, owns z-index and focus.
+- `Window.tsx`: title bar, controls, drag via pointer events + transforms, resize handles optional.
+- Close confirmation; close calls `client.closeApp(pid)`.
+- Terminated overlay when the kernel reports `DONE`.
+- Keyboard: Escape closes menus, focus trap optional.
+
+**Acceptance criteria:**
+
+- [ ] Drag is smooth and does not re-render the whole desktop per pointer move.
+- [ ] Focused window is raised and visibly outlined.
+- [ ] Minimise hides but keeps the process; restore works from the taskbar.
+- [ ] Maximise fills the desktop region and restores previous geometry.
+- [ ] Close confirms and terminates the process.
+- [ ] Windows stay within reachable bounds.
+
+**Files:** `src/ui/windows/**`, `tests/ui/window-manager.test.tsx`.
+
+---
+
+### U-006 — Taskbar, launcher, reset
+
+- **Priority:** P0
+- **Depends on:** U-005
+- **Size:** M
+- **Feature IDs:** F-004, F-005, F-007
+
+**Goal:** The shell controls that make the desktop usable.
+
+**Scope:**
+
+- Taskbar: launcher button, one button per open window, tick display, X-Ray toggle, reset.
+- App launcher: five apps, spawn via `client.spawnApp`, focus existing window if already open.
+- Reset with confirmation; returns to boot.
+- Running/terminated/minimised visual states.
+- Keyboard navigation for the launcher.
+
+**Acceptance criteria:**
+
+- [ ] Clicking a taskbar button focuses or restores its window.
+- [ ] Launching an open app focuses it instead of duplicating.
+- [ ] Reset clears windows and returns to boot.
+- [ ] Tick display updates from the snapshot.
+- [ ] Launcher is keyboard operable and labelled.
+
+**Files:** `src/ui/desktop/Taskbar.tsx`, `src/ui/desktop/AppLauncher.tsx`.
+
+---
+
+### U-007 — Terminal app
+
+- **Priority:** P0
+- **Depends on:** U-005, U-003
+- **Size:** L
+- **Feature IDs:** F-020, F-066
+
+**Goal:** A working terminal over the syscall layer.
+
+**Scope:**
+
+- Prompt, input line, scrollback, command history.
+- Commands: `help`, `ps`, `kill <pid>`, `ls [path]`, `cat <path>`, `clear`; optional `spawn <app>`.
+- Uses `client.syscall(pid, ...)`; no direct FS access.
+- Formatted tables for `ps`; readable errors.
+- Auto-scroll unless the user scrolled up.
+- Cap scrollback (e.g. 500 lines).
+
+**Acceptance criteria:**
+
+- [ ] `ps` shows PID, name, state, priority, memory.
+- [ ] `kill <pid>` validates and terminates; X-Ray updates.
+- [ ] `ls` and `cat` reflect the shared file system.
+- [ ] Unknown commands and bad PIDs produce helpful errors.
+- [ ] Terminal remains responsive while the kernel runs.
+- [ ] No `dangerouslySetInnerHTML`.
+
+**Files:** `src/apps/terminal/**`, `tests/ui/terminal.test.tsx`.
+
+---
+
+### U-008 — Notepad app
+
+- **Priority:** P0
+- **Depends on:** U-005, U-003
+- **Size:** M
+- **Feature IDs:** F-021
+
+**Goal:** Open, edit, and save a text file through syscalls.
+
+**Scope:**
+
+- Open dialog listing text files from `readdir`.
+- Editor textarea with path, dirty indicator, save button, status line.
+- Save via `write`; handle 64 KB limit and errors.
+- Open a file passed by File Explorer (path prop).
+- Loading and saving states reflect the blocked process state.
+
+**Acceptance criteria:**
+
+- [ ] Default file is `/home/readme.txt`.
+- [ ] Editing marks dirty; save clears it and updates `modifiedAtTick`.
+- [ ] Changes are visible in File Explorer and Terminal `cat`.
+- [ ] Oversized content is rejected with a readable error.
+- [ ] Process death shows a terminated state without losing the UI shell.
+
+**Files:** `src/apps/notepad/**`.
+
+---
+
+### U-009 — Calculator app
+
+- **Priority:** P0
+- **Depends on:** U-005
+- **Size:** M
+- **Feature IDs:** F-022
+
+**Goal:** A working calculator that is also a live process.
+
+**Scope:**
+
+- Digits, decimal, `+ − × ÷`, `=`, clear, backspace.
+- Keyboard input.
+- Division by zero and invalid input errors.
+- Display formatting without floating-point noise.
+
+**Acceptance criteria:**
+
+- [ ] All four operations work with decimals and negatives.
+- [ ] Keyboard entry matches button entry.
+- [ ] Division by zero shows an error, not `Infinity`.
+- [ ] Clear resets all state.
+- [ ] The calculator's PCB appears and its CPU/memory update.
+
+**Files:** `src/apps/calculator/**`.
+
+---
+
+### U-010 — File Explorer app
+
+- **Priority:** P0
+- **Depends on:** U-008, U-003
+- **Size:** L
+- **Feature IDs:** F-023
+
+**Goal:** Browse and manage the simulated file tree.
+
+**Scope:**
+
+- Folder tree/sidebar and file list.
+- Breadcrumb path; navigate into folders and up.
+- Open text file → launch/focus Notepad with the path.
+- New folder, new file, delete with confirmation.
+- Refresh on `fs:*` events.
+- Empty states and error states.
+
+**Acceptance criteria:**
+
+- [ ] Seed tree renders correctly.
+- [ ] Navigation works with mouse and keyboard.
+- [ ] Creating/deleting updates Notepad and Terminal views.
+- [ ] Deleting a non-empty folder is blocked with a clear message.
+- [ ] Opening a file starts Notepad with the correct path.
+- [ ] No direct kernel imports.
+
+**Files:** `src/apps/files/**`.
+
+---
+
+### U-011 — Task Manager app
+
+- **Priority:** P0
+- **Depends on:** U-005, U-003
+- **Size:** M
+- **Feature IDs:** F-024
+
+**Goal:** A live process table with kill.
+
+**Scope:**
+
+- Columns: PID, name, state, priority, memory, CPU ticks, held resources.
+- Sort by PID by default; click headers to sort.
+- Live updates from snapshot.
+- Kill with confirmation; disabled for protected/no-op cases.
+- Highlight the running process.
+- Empty state when no processes.
+
+**Acceptance criteria:**
+
+- [ ] All columns populate from the snapshot.
+- [ ] Kill removes the process from active lists and updates X-Ray.
+- [ ] Sorting is stable and does not break live updates.
+- [ ] Waiting rows show the wait reason.
+- [ ] Table remains responsive with 64 processes.
+
+**Files:** `src/apps/task-manager/**`.
+
+---
+
+### U-012 — X-Ray shell, mode badge, stats header
+
+- **Priority:** P0
+- **Depends on:** U-002
+- **Size:** M
+- **Feature IDs:** F-070, F-076, F-081
+
+**Goal:** The frame that holds every observation panel.
+
+**Scope:**
+
+- `XRayPanel.tsx`: header, scrollable body, controls footer.
+- `ModeBadge.tsx`: USER/KERNEL, active PID and syscall.
+- Stats header: tick, CPU utilisation, running PID, page faults, swaps, deadlock status.
+- Section containers with titles and empty states.
+- Panel toggle and responsive drawer hook (layout in U-020).
+
+**Acceptance criteria:**
+
+- [ ] Panel renders with a stable layout at desktop widths.
+- [ ] Mode badge changes only on real mode events/snapshot.
+- [ ] Stats derive from the snapshot, no hardcoded values.
+- [ ] Sections scroll without moving the header/footer.
+- [ ] No kernel imports.
+
+**Files:** `src/ui/xray/XRayPanel.tsx`, `ModeBadge.tsx`, `StatsHeader.tsx`.
+
+---
+
+### U-013 — CPU timeline
+
+- **Priority:** P0
+- **Depends on:** U-012
+- **Size:** M
+- **Feature IDs:** F-071, F-080
+
+**Goal:** A readable history of who used the CPU.
+
+**Scope:**
+
+- Render the last 120 slices as blocks; `null` = Idle.
+- PID palette with a legend of active processes.
+- Current tick marker; hover tooltip with tick/PID/name.
+- Efficient rendering: memoised rows, CSS grid or canvas if needed.
+- Handle fast speeds without layout thrash.
+
+**Acceptance criteria:**
+
+- [ ] One block per tick, chronological, capped at 120.
+- [ ] Colours are stable per PID and distinct for common cases.
+- [ ] Idle is visually distinct and labelled.
+- [ ] Legend updates as processes appear/disappear.
+- [ ] No re-render of the whole panel on unrelated state changes.
+
+**Files:** `src/ui/xray/CpuTimeline.tsx`.
+
+---
+
+### U-014 — Memory bar and swap panel
+
+- **Priority:** P0
+- **Depends on:** U-012
+- **Size:** M
+- **Feature IDs:** F-072, F-046
+
+**Goal:** Make paging and swapping visible.
+
+**Scope:**
+
+- 16 frame cells coloured by owner PID, free cells neutral.
+- Swap bar with used/free slots.
+- Tooltip: PID, page, frame, load/access tick.
+- Counters: page faults, swaps in/out, fragmentation.
+- Policy label (FIFO/LRU).
+- Legend and accessible text summary.
+
+**Acceptance criteria:**
+
+- [ ] Frame count always 16 and layout stable.
+- [ ] Colours match the CPU timeline palette for the same PID.
+- [ ] Swap usage matches `swapUsedMB`.
+- [ ] Tooltips are keyboard accessible.
+- [ ] Updates on allocation, fault, swap, and OOM without flicker.
+
+**Files:** `src/ui/xray/MemoryBar.tsx`.
+
+---
+
+### U-015 — Process state board
+
+- **Priority:** P0
+- **Depends on:** U-012
+- **Size:** M
+- **Feature IDs:** F-073
+
+**Goal:** Show the five process states at a glance.
+
+**Scope:**
+
+- Five columns: New, Ready, Running, Waiting, Done.
+- Chips with PID, name, priority; running highlighted.
+- Waiting chips show reason (I/O, resource, child, deadlock).
+- Counts per column; empty states.
+- Click a chip to focus its window or show details.
+
+**Acceptance criteria:**
+
+- [ ] Every process appears in exactly one column.
+- [ ] Running is visually distinct without relying on colour alone.
+- [ ] Wait reason is human-readable.
+- [ ] Counts match the column contents.
+- [ ] 64 processes remain readable (scroll within column).
+
+**Files:** `src/ui/xray/ProcessStates.tsx`.
+
+---
+
+### U-016 — Kernel log
+
+- **Priority:** P0
+- **Depends on:** U-012
+- **Size:** M
+- **Feature IDs:** F-075, F-039
+
+**Goal:** A readable, bounded decision trace.
+
+**Scope:**
+
+- Merge `kernel:log` with formatted key events (fault, swap, OOM, deadlock, syscall errors).
+- `t=<tick>` prefix, level badge, source, message.
+- Cap at 200 rows; virtualise or slice.
+- Auto-scroll with pause-on-user-scroll and a "jump to latest" button.
+- Filters by level and category.
+- Deduplicate by `seq`.
+
+**Acceptance criteria:**
+
+- [ ] No duplicate entries after re-subscribe or StrictMode.
+- [ ] DOM never exceeds the cap.
+- [ ] Auto-scroll pauses when the user scrolls up.
+- [ ] Filters do not lose the underlying event order.
+- [ ] Long messages wrap, not overflow.
+
+**Files:** `src/ui/xray/KernelLog.tsx`.
+
+---
+
+### U-017 — Deadlock graph
+
+- **Priority:** P0
+- **Depends on:** U-012
+- **Size:** L
+- **Feature IDs:** F-074, F-055
+
+**Goal:** A clear resource allocation graph with deadlock emphasis.
+
+**Scope:**
+
+- SVG with fixed circular layout: processes and resources as distinct node shapes.
+- Assignment edges (resource → process) and request edges (process → resource).
+- Detected cycle edges red and thicker; `DEADLOCK` badge; freeze countdown.
+- Hover/focus details; legend.
+- Stable layout — no jitter between ticks.
+- Accessible text summary of the graph.
+
+**Acceptance criteria:**
+
+- [ ] Nodes and edges match the snapshot holders/waiters.
+- [ ] A detected cycle is unmistakable and also announced in text.
+- [ ] Graph returns to neutral after recovery.
+- [ ] No node overlap at the maximum expected process count.
+- [ ] Works at panel width down to 320 px.
+
+**Files:** `src/ui/xray/DeadlockGraph.tsx`.
+
+---
+
+### U-018 — Time controls, policy selectors, chaos buttons
+
+- **Priority:** P0
+- **Depends on:** U-012, U-003
+- **Size:** L
+- **Feature IDs:** F-077, F-078, F-079
+
+**Goal:** The demo control surface.
+
+**Scope:**
+
+- Pause/Resume, Step (disabled unless paused), speed slider 0.25×–8× with label.
+- Scheduler select (RR/Priority/SJF); page replacement select (FIFO/LRU).
+- Chaos buttons: Memory Leak, Fork Bomb, Force Deadlock; disabled while incompatible.
+- Confirmation or toast for injected chaos; error display from `ActionResult`.
+- Controls reflect snapshot state, not local guesses.
+
+**Acceptance criteria:**
+
+- [ ] Step advances exactly one tick.
+- [ ] Speed label matches the actual delay.
+- [ ] Switching scheduler/policy updates immediately and logs.
+- [ ] Chaos buttons show success/failure and never crash.
+- [ ] Reset clears the freeze badge and scenario state.
+- [ ] All controls are keyboard accessible and labelled.
+
+**Files:** `src/ui/xray/Controls.tsx`.
+
+---
+
+### U-019 — App-to-process lifecycle and terminated overlay
+
+- **Priority:** P0
+- **Depends on:** U-005, U-007–U-011
+- **Size:** M
+- **Feature IDs:** F-025
+
+**Goal:** Windows and PCBs stay in sync in every direction.
+
+**Scope:**
+
+- Spawn: window created only after `spawnApp` returns a PID.
+- Close: confirmation → `closeApp` → remove window on success.
+- Kernel-initiated death (OOM, deadlock, terminal kill): terminated overlay with reason and close button.
+- Reopen after death creates a new PID/window.
+- Handle spawn failure (limit, memory) with a toast.
+- Reconcile orphan windows on reset.
+
+**Acceptance criteria:**
+
+- [ ] One window per live process.
+- [ ] Killing from Terminal updates the window, taskbar, and Task Manager.
+- [ ] Closing a window frees memory and resources.
+- [ ] A failed spawn shows an error and creates no window.
+- [ ] Reset closes all windows.
+- [ ] No duplicate windows after rapid clicks.
+
+**Files:** `src/ui/windows/**`, `src/runtime/**`, `src/apps/**`.
+
+---
+
+### U-020 — Responsive layout and accessibility
+
+- **Priority:** P1
+- **Depends on:** U-006, U-012
+- **Size:** M
+- **Feature IDs:** F-008, F-009
+
+**Goal:** The demo works on a laptop and a phone, and is usable with a keyboard.
+
+**Scope:**
+
+- Below 1024 px: X-Ray becomes a full-height drawer with a backdrop.
+- Below 640 px: windows use most of the viewport; taskbar condenses.
+- No page-level horizontal scroll.
+- Focus management for drawer and dialogs.
+- ARIA labels for icon buttons; live regions for critical status.
+- Contrast check; reduced motion.
+- Touch targets at least 40 px.
+
+**Acceptance criteria:**
+
+- [ ] 360 px, 768 px, 1024 px, and 1440 px layouts are usable.
+- [ ] Drawer opens/closes with keyboard and returns focus.
+- [ ] No horizontal page scroll at 360 px.
+- [ ] All interactive controls are reachable by Tab.
+- [ ] Status changes are announced where appropriate.
+- [ ] Reduced-motion preference disables non-essential animation.
+
+**Files:** `src/ui/**`, `src/styles/**`.
+
+---
+
+### U-021 — UI tests and visual polish
+
+- **Priority:** P1
+- **Depends on:** U-019
+- **Size:** L
+- **Feature IDs:** F-091, F-094
+
+**Goal:** Confidence in the interactive surface and a demo that looks finished.
+
+**Scope:**
+
+- React Testing Library: window manager, taskbar, terminal, task manager, X-Ray panels, controls.
+- Mock snapshots/events from U-003.
+- Visual polish: spacing, typography, hover/active states, empty states, loading states.
+- Toast system for errors.
+- Consistent icon set (inline SVG, no icon font).
+- Snapshot tests only where they add value.
+
+**Acceptance criteria:**
+
+- [ ] Critical interactions have tests.
+- [ ] Tests do not depend on implementation details or timing.
+- [ ] No console errors in tests.
+- [ ] Empty/loading/error states exist for every panel.
+- [ ] The demo looks coherent at 100% and 125% zoom.
+
+**Files:** `tests/ui/**`, `src/ui/**`, `src/styles/**`.
+
+---
+
+### U-022 — Real kernel integration
+
+- **Priority:** P0
+- **Depends on:** K-021, U-019
+- **Size:** L
+- **Feature IDs:** F-025, F-097
+
+**Goal:** Replace the mock with the real kernel without changing UI components.
+
+**Scope:**
+
+- Switch `VITE_USE_MOCK_KERNEL=false` in development and production.
+- Fix shape mismatches at the boundary, not by editing kernel internals.
+- Verify every panel against real events.
+- Run the contract suite against both.
+- Remove demo-only assumptions from the UI.
+- File requests for any missing kernel event; do not work around it.
+
+**Acceptance criteria:**
+
+- [ ] The full demo runs on the real kernel.
+- [ ] No UI import of kernel internals.
+- [ ] No hardcoded demo values remain.
+- [ ] Contract tests pass for real and mock.
+- [ ] Performance is smooth at 8× speed.
+- [ ] Mock remains available for tests only.
+
+**Files:** `src/runtime/**`, `src/ui/**`, `src/apps/**`.
+
+---
+
+### U-023 — Deployment, demo polish, release
+
+- **Priority:** P0
+- **Depends on:** U-022, K-022
+- **Size:** M
+- **Feature IDs:** F-093, F-098
+
+**Goal:** A public link and a rehearsed three-minute demo.
+
+**Scope:**
+
+- Vite `base` for GitHub Pages; deploy workflow on `main`.
+- Verify the hosted build in a clean browser profile.
+- Write/refresh the demo checklist.
+- Rehearse the script three times; fix visual or timing issues.
+- Add a small "About / Controls" help overlay.
+- Tag `v0.1.0-demo`.
+
+**Acceptance criteria:**
+
+- [ ] Public URL loads with no backend and no console errors.
+- [ ] Boot → apps → scheduler → memory → deadlock → `ps`/`kill` → reset works.
+- [ ] Works in Chrome, Edge, Firefox, and Safari (latest).
+- [ ] Local production build is kept as a backup.
+- [ ] Both owners can run the demo without notes.
+
+**Files:** `.github/workflows/deploy.yml`, `vite.config.ts`, `README.md`, demo notes.
+
+---
+
+## 5. Cross-cutting UI rules
+
+1. **No kernel imports.** Only `src/shared/**` and the runtime client.
+2. **Snapshots are read-only.** Never mutate; derive with selectors.
+3. **Window state is UI state.** Never store geometry in the PCB.
+4. **One window per process.** Terminated processes get an overlay, not a silent removal.
+5. **Bounded DOM.** Log 200 rows, timeline 120 blocks, terminal 500 lines.
+6. **Stable colours.** Same PID = same colour in timeline, memory, graph, and chips.
+7. **Accessible by default.** Labels, focus, keyboard, contrast, reduced motion.
+8. **No hardcoded demo data.** Mock data lives in `src/mocks/**` and is flag-gated.
+9. **No layout thrash.** Transform-based dragging, memoised panels.
+10. **Errors are visible.** Toast or inline; never a silent failure.
+
+---
+
+## 6. Handoff checklist
+
+Before ending a UI session:
+
+- [ ] Task status updated.
+- [ ] Branch pushed.
+- [ ] PR opened with screenshots/GIF for visual changes.
+- [ ] `npm run typecheck`, `lint`, `test`, `build` pass.
+- [ ] Log entry appended to `docs/logs/ui.md`.
+- [ ] Requests written to `docs/requests/from-ui.md`.
+- [ ] Next task named explicitly.
+- [ ] No uncommitted work left behind.
+
+---
+
+## 7. Notes for the Kernel Owner
+
+- Do not edit this file; open a request in `docs/requests/from-kernel.md`.
+- The UI consumes only `ObserverAPI` and `KernelClient`.
+- Every visual panel needs a snapshot field or event; if it is missing, expect a request.
+- The UI will not read kernel internals to work around a missing event.
+- Keep event payloads display-ready: PIDs, names where cheap, reasons, and units.
+
+---
+
+**Board rule:** a screen is not done because it renders. It is done when it shows real kernel state, handles the empty/error/terminated cases, and survives the demo script.
