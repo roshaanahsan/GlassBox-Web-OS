@@ -115,6 +115,17 @@ AGENTS.md
 .gitignore
 ```
 
+### Shared tooling — reviewed PR, no contract bump
+
+```text
+.opencode/**
+scripts/**
+```
+
+Autopilot commands and helper scripts. Any owner may propose a change, but it
+lands through a PR reviewed by the other owner. Tooling changes do not bump the
+contract version.
+
 ### Read-only for everyone
 
 ```text
@@ -149,6 +160,13 @@ Then read, in this order:
 9. `docs/WORKFLOW.md` — Git protocol
 
 If any of these files is missing or contradicts another, stop and report it. Do not guess.
+
+### Shortcut: `/build`
+
+If the human types `/build`, `/build ui`, `/build kernel`, “start building”, or
+“build the next task”, run the autopilot in `docs/AUTOPILOT.md` instead of the
+manual checklist. The autopilot performs this checklist, picks exactly one task,
+and stops at the pull request.
 
 ---
 
@@ -382,6 +400,9 @@ Rules:
 - [ ] Write any request in your outbox.
 - [ ] State the next task clearly in the log.
 - [ ] Do not leave uncommitted work unless it is truly experimental and labelled.
+
+**Autopilot runs end at the PR.** Do not merge, do not approve your own PR, and
+do not start the next task in the same session.
 
 Log entry format:
 

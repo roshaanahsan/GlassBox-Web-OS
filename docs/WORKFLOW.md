@@ -35,6 +35,7 @@ There is **one repository**, **one protected `main` branch**, and **two owners**
 | `src/kernel/**` | Kernel Owner | UI Owner may read |
 | `src/ui/**`, `src/apps/**`, `src/runtime/**` | UI Owner | Kernel Owner may read |
 | `src/shared/**` | Contract PR only | Both |
+| `.opencode/**`, `scripts/**` | Shared tooling — reviewed PR | Both |
 | `docs/tasks/kernel.md` | Kernel Owner | UI Owner may read |
 | `docs/tasks/ui.md` | UI Owner | Kernel Owner may read |
 | `docs/logs/kernel.md` | Kernel Owner | Anyone |
@@ -129,6 +130,8 @@ git status
 3. Read the latest entries in your own log.
 4. Check `git log --oneline -10` for recent changes.
 5. Pick exactly one task and mark it `IN_PROGRESS` in your task file.
+
+**Shortcut:** typing `/build` runs this whole section and stops at the PR. See [`AUTOPILOT.md`](AUTOPILOT.md).
 
 ### Create the branch
 
@@ -519,7 +522,15 @@ The full AI rules are in `AGENTS.md`. The human-facing checklist:
 
 ### Prompting the AI
 
-Give it the task ID, the branch, and the docs to read. Example:
+The default is one command:
+
+```text
+/build
+```
+
+It expands into the full protocol in [`AUTOPILOT.md`](AUTOPILOT.md): sync, pick one task, build, test, push, open a PR, and stop.
+
+If you prefer to prompt manually, give it the task ID, the branch, and the docs to read. Example:
 
 > You are the Kernel Owner. Read `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/INTERFACES.md`, and `docs/tasks/kernel.md`. Work on K-004 only. Create branch `kernel/K-004-round-robin`. Do not edit UI files or shared contracts. Run tests before committing.
 
@@ -537,7 +548,7 @@ Required on `main`:
 - No direct pushes.
 - Branch deleted after merge.
 
-Emergency bypass is allowed only for the repository owner, only to restore a broken `main`, and must be followed by a PR that documents the fix.
+Administrator enforcement is on, so even the repository owner cannot bypass the rules. If `main` must be repaired, the owner may temporarily relax protection through the GitHub API, merge the fix, re-enable the exact settings, and record the exception in the UI or kernel log.
 
 ---
 

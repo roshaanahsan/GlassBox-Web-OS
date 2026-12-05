@@ -62,6 +62,18 @@
 - **Blockers:** U-001 depends on K-001.
 - **Next:** Review K-001 when the PR opens; then start **U-001 — App shell, layout, design tokens** on `ui/U-001-shell`.
 
+### 2026-12-05 — Session 1 — Autopilot tooling
+
+- **Branch:** `docs/autopilot`
+- **Done:** Added the `/build` command, `scripts/ai-start.ps1`, `scripts/ai-finish.ps1`, and `docs/AUTOPILOT.md`. Updated `AGENTS.md`, `README.md`, `WORKFLOW.md`, and `DECISIONS.md` (D-039) so one prompt runs sync → task → tests → branch push → PR.
+- **Decisions:** Autopilot stops at the PR; merge stays a human action. Tooling is shared and reviewed but does not bump the contract version.
+- **Tests:** Docs-only; no scaffold or npm checks yet.
+- **Commit/PR:** Opened as the first protected-`main` PR.
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** None; the PR needs the other owner's approval.
+- **Next:** After merge, run `/build` for **U-001 — App shell, layout, design tokens** on `ui/U-001-shell`.
+
 ---
 
 ## 3. Current state

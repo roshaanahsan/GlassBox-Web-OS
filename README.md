@@ -73,6 +73,7 @@ Read in this order.
 | [`docs/INTERFACES.md`](docs/INTERFACES.md) | **Frozen contract:** types, events, syscalls, snapshots, constants, invariants |
 | [`docs/OS_CONCEPTS.md`](docs/OS_CONCEPTS.md) | Chapter mapping, simplifications, 35 viva questions and answers |
 | [`docs/WORKFLOW.md`](docs/WORKFLOW.md) | Branches, PRs, sync, requests, logs, conflict handling |
+| [`docs/AUTOPILOT.md`](docs/AUTOPILOT.md) | One-command `/build` workflow: sync, pick task, build, test, push, PR |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Every scope/architecture/process decision and its rationale |
 | [`AGENTS.md`](AGENTS.md) | Binding rules for both AI assistants |
 | [`docs/tasks/kernel.md`](docs/tasks/kernel.md) | Kernel Owner's 22 tasks, in dependency order |
@@ -104,6 +105,7 @@ Both owners review shared contracts and each other's PRs. Role assignment is rec
 - Folder ownership prevents conflicts; shared contracts use a dedicated `contract/` PR.
 - Each owner writes only their own task file, log, and outbox.
 - The two AI sessions do not share context — the repository is the shared memory.
+- `/build` runs the whole task loop and stops at the pull request.
 
 Full protocol: [`docs/WORKFLOW.md`](docs/WORKFLOW.md).
 
@@ -115,6 +117,12 @@ Full protocol: [`docs/WORKFLOW.md`](docs/WORKFLOW.md).
 .
 ├── AGENTS.md                  # AI rules (binding)
 ├── README.md
+├── .opencode/
+│   └── commands/
+│       └── build.md           # /build autopilot command
+├── scripts/
+│   ├── ai-start.ps1           # safety gate + sync
+│   └── ai-finish.ps1          # checks + commit + push
 ├── docs/
 │   ├── PRD.md
 │   ├── FEATURES.md
@@ -122,6 +130,7 @@ Full protocol: [`docs/WORKFLOW.md`](docs/WORKFLOW.md).
 │   ├── INTERFACES.md
 │   ├── OS_CONCEPTS.md
 │   ├── WORKFLOW.md
+│   ├── AUTOPILOT.md
 │   ├── DECISIONS.md
 │   ├── tasks/
 │   │   ├── kernel.md
@@ -168,7 +177,22 @@ Planned scripts:
 
 ## How to drive an AI session
 
-Give the assistant one task, not the whole project.
+Type one command in OpenCode:
+
+```text
+/build
+```
+
+The AI syncs `main`, picks the next eligible task from your board, builds it, runs the checks, pushes a branch, opens a PR, updates the task file and log, and stops. It never merges.
+
+If the role cannot be inferred from `git config user.name`, use:
+
+```text
+/build ui
+/build kernel
+```
+
+The full protocol is in [`docs/AUTOPILOT.md`](docs/AUTOPILOT.md). The manual fallback is the same one-task prompt:
 
 > You are the **Kernel Owner**. Read `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/INTERFACES.md`, and `docs/tasks/kernel.md`. Work on **K-004 only**. Branch: `kernel/K-004-process-manager`. Do not edit UI files or shared contracts. Run typecheck, lint, tests, and build. Update the task file and log, push, and open a PR.
 

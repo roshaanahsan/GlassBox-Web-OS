@@ -407,6 +407,24 @@
   - Role changes require a new decision entry, not a silent edit.
 - **References:** `README.md` team table; `AGENTS.md` §2–3; `WORKFLOW.md` §2.
 
+### D-039 — One-command autopilot, PR-gated
+
+- **Date:** 2026-12-05
+- **Status:** Accepted
+- **Owners:** Both
+- **Context:** Both owners drive their AI with a single prompt and do not want to run Git or npm commands by hand. The manual pull/branch/test/push ritual is easy to skip, but `main` is protected and two-person review is deliberate.
+- **Decision:**
+  - Add `/build` (`.opencode/commands/build.md`), backed by `scripts/ai-start.ps1` and `scripts/ai-finish.ps1` and specified in `AUTOPILOT.md`.
+  - One run = one task. The AI pulls `main`, picks the first eligible `TODO`, branches, builds, tests, records, pushes the branch, opens a PR, and stops.
+  - The autopilot never merges, never approves its own PR, and never force-pushes.
+  - Merge remains a human action after the other owner reviews.
+- **Consequences:**
+  - The human types one command per task and reviews the PR.
+  - `main` stays protected and every change keeps a review record.
+  - The scripts are Windows PowerShell because both owners use Windows; another platform needs a port.
+  - A wrong role would write the wrong files, so role inference is explicit and stops when unclear.
+- **References:** `docs/AUTOPILOT.md`; `.opencode/commands/build.md`; `scripts/ai-start.ps1`; `scripts/ai-finish.ps1`; `AGENTS.md` §4, §12.
+
 ---
 
 ## 5. Open questions
