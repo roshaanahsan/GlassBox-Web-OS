@@ -6,6 +6,7 @@
 | Version | 1.0 |
 | Status | Active |
 | Date | 2026-12-05 |
+| Owner | Azaz Haider Naqvi (Kernel Owner) |
 | Writer | Kernel Owner only |
 | Reader | Both owners (read-only for UI Owner) |
 | Related | `FEATURES.md`, `ARCHITECTURE.md`, `INTERFACES.md`, `WORKFLOW.md`, `AGENTS.md` |

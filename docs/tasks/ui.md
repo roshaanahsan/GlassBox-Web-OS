@@ -6,6 +6,7 @@
 | Version | 1.0 |
 | Status | Active |
 | Date | 2026-12-05 |
+| Owner | Roshaan Ahsan (UI Owner) |
 | Writer | UI Owner only |
 | Reader | Both owners (read-only for Kernel Owner) |
 | Related | `FEATURES.md`, `ARCHITECTURE.md`, `INTERFACES.md`, `WORKFLOW.md`, `AGENTS.md` |

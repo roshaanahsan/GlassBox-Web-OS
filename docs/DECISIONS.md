@@ -391,13 +391,29 @@
 - **Consequences:** CI becomes the shared referee. It must stay fast (target under 5 minutes).
 - **References:** `FEATURES.md` F-092; `ARCHITECTURE.md` §15.
 
+### D-038 — Role assignment: Roshaan UI, Azaz Kernel
+
+- **Date:** 2026-12-05
+- **Status:** Accepted
+- **Owners:** Both humans
+- **Context:** The workflow depends on folder ownership, but the two roles had not been assigned.
+- **Decision:**
+  - **Roshaan Ahsan** — Repository Owner and **UI Owner**: `src/ui/**`, `src/apps/**`, `src/runtime/**`, `src/styles/**`, `src/mocks/**`, UI tests, UI log/outbox.
+  - **Azaz Haider Naqvi** — **Kernel Owner**: `src/kernel/**`, kernel and integration tests, kernel log/outbox.
+  - Shared contracts, CI, root config, and shared docs are reviewed by both.
+- **Consequences:**
+  - Task boards and logs are now owned by a named person.
+  - PRs require the other owner's review; neither owner merges their own work unreviewed.
+  - Role changes require a new decision entry, not a silent edit.
+- **References:** `README.md` team table; `AGENTS.md` §2–3; `WORKFLOW.md` §2.
+
 ---
 
 ## 5. Open questions
 
 | ID | Question | Owner | Needed by | Status |
 |---|---|---|---|---|
-| OQ-01 | Who is Kernel Owner and who is UI Owner? | Both humans | Before first coding task | Open |
+| OQ-01 | Who is Kernel Owner and who is UI Owner? | Both humans | Before first coding task | Resolved: Roshaan UI, Azaz Kernel (D-038) |
 | OQ-02 | GitHub Pages or Vercel/Netlify for the final host? | Both | M0 | Proposed: Pages (D-028) |
 | OQ-03 | Dark-only or dark + light toggle? | UI | M1 | Decided: dark-only (D-005) |
 | OQ-04 | Add `localStorage` persistence after MVP? | Both | M5 | Open (P2) |

@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | GBW-LOG-U-001 |
+| Owner | Roshaan Ahsan (UI Owner) |
 | Writer | UI Owner only |
 | Reader | Both owners |
 | Format | Append-only, newest at the bottom |
@@ -52,6 +53,15 @@
 - **Blockers:** Role assignment still to be confirmed; U-001 depends on K-001.
 - **Next:** UI Owner confirms role, reviews `INTERFACES.md`, and starts **U-001 — App shell, layout, design tokens** once K-001 lands.
 
+### 2026-12-05 — Role assignment
+
+- **Branch:** `main`
+- **Done:** Roles confirmed by both owners. **Roshaan Ahsan is UI Owner and Repository Owner**; **Azaz Haider Naqvi is Kernel Owner**. Recorded in `DECISIONS.md` D-038, `README.md`, and `WORKFLOW.md`.
+- **Decisions:** UI waits for K-001's shared contracts, then builds against the mock kernel; no kernel imports.
+- **Commit/PR:** Documentation commit on `main`.
+- **Blockers:** U-001 depends on K-001.
+- **Next:** Review K-001 when the PR opens; then start **U-001 — App shell, layout, design tokens** on `ui/U-001-shell`.
+
 ---
 
 ## 3. Current state
@@ -63,7 +73,7 @@
 | Last merged UI PR | none |
 | Next UI task | U-001 |
 | Open UI requests | none |
-| Known blockers | role assignment; K-001 contracts |
+| Known blockers | K-001 contracts |
 
 Update this table at the end of every session.
 

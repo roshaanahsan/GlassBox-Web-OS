@@ -348,7 +348,7 @@ The project is successful when all of the following are true:
 
 | ID | Question | Owner | Needed by | Status |
 |---|---|---|---|---|
-| OQ-01 | Who takes the Kernel Owner role and who takes the UI Owner role? | Both | Kickoff | **Open** |
+| OQ-01 | Who takes the Kernel Owner role and who takes the UI Owner role? | Both | Kickoff | Resolved: Roshaan UI, Azaz Kernel (D-038) |
 | OQ-02 | GitHub Pages or Vercel/Netlify for the final host? | Both | M0 | Proposed: GitHub Pages (D-028) |
 | OQ-03 | Dark-only theme or dark + light toggle? | UI Owner | M1 | Resolved: dark-only (D-005) |
 | OQ-04 | Is `localStorage` file-system persistence worth adding after MVP? | Both | M5 | Open (P2) |
@@ -363,7 +363,7 @@ The project is successful when all of the following are true:
 |---|---|---|---|
 | Repository owner | Roshaan Ahsan | ____________________ | __________ |
 | Collaborator | Azaz Haider Naqvi | ____________________ | __________ |
-| Kernel Owner | ____________________ | ____________________ | __________ |
-| UI Owner | ____________________ | ____________________ | __________ |
+| Kernel Owner | Azaz Haider Naqvi | ____________________ | __________ |
+| UI Owner | Roshaan Ahsan | ____________________ | __________ |
 
 **Change control:** any change to goals, MVP scope, or success criteria requires a PR to this document and approval from both owners. Interface changes follow the process in `docs/INTERFACES.md` and `docs/WORKFLOW.md`.

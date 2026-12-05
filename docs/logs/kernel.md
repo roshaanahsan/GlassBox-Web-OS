@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | GBW-LOG-K-001 |
+| Owner | Azaz Haider Naqvi (Kernel Owner) |
 | Writer | Kernel Owner only |
 | Reader | Both owners |
 | Format | Append-only, newest at the bottom |
@@ -52,6 +53,15 @@
 - **Blockers:** Role assignment (Kernel vs UI) still to be confirmed by the two owners.
 - **Next:** Kernel Owner confirms role, reviews `INTERFACES.md`, and starts **K-001 — Shared scaffold and contracts**.
 
+### 2026-12-05 — Role assignment
+
+- **Branch:** `main`
+- **Done:** Roles confirmed by both owners. **Azaz Haider Naqvi is Kernel Owner**; **Roshaan Ahsan is UI Owner and Repository Owner**. Recorded in `DECISIONS.md` D-038, `README.md`, and `WORKFLOW.md`.
+- **Decisions:** Shared scaffold and CI remain Build Owner work for M0 (Kernel Owner), with UI Owner review.
+- **Commit/PR:** Documentation commit on `main`.
+- **Blockers:** none.
+- **Next:** Start **K-001 — Shared scaffold and contracts** on `kernel/K-001-scaffold`; announce the shared PR in `docs/requests/from-kernel.md`.
+
 ---
 
 ### 2026-12-05 — Session 0 — UI baseline
@@ -77,7 +87,7 @@
 | Last merged kernel PR | none |
 | Next kernel task | K-001 |
 | Open kernel requests | none |
-| Known blockers | role assignment |
+| Known blockers | none |
 
 Update this table at the end of every session.
 

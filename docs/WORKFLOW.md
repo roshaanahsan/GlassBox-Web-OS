@@ -23,8 +23,8 @@ There is **one repository**, **one protected `main` branch**, and **two owners**
 | Role | Responsibility | Default person |
 |---|---|---|
 | Repository Owner | GitHub settings, branch protection, final release | Roshaan Ahsan |
-| Kernel Owner | `src/kernel/**`, kernel tests, scheduler/memory/deadlock/syscall/FS logic | To be confirmed at kickoff |
-| UI Owner | `src/ui/**`, `src/apps/**`, `src/runtime/**`, `src/styles/**`, UI tests | To be confirmed at kickoff |
+| Kernel Owner | `src/kernel/**`, kernel tests, scheduler/memory/deadlock/syscall/FS logic | Azaz Haider Naqvi |
+| UI Owner | `src/ui/**`, `src/apps/**`, `src/runtime/**`, `src/styles/**`, UI tests | Roshaan Ahsan |
 | Build Owner | Scaffold, `package.json`, CI, deployment | Kernel Owner for M0, then shared |
 | Contract Owner | Keeps `src/shared/**` and `INTERFACES.md` in sync | Both review; one merge at a time |
 

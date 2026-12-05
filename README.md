@@ -91,10 +91,10 @@ Read in this order.
 | Role | Owns | Person |
 |---|---|---|
 | Repository Owner | GitHub settings, branch protection, release | Roshaan Ahsan |
-| Kernel Owner | `src/kernel/**`, kernel and integration tests | _to be confirmed_ |
-| UI Owner | `src/ui/**`, `src/apps/**`, `src/runtime/**`, `src/styles/**`, `src/mocks/**`, UI tests | _to be confirmed_ |
+| UI Owner | `src/ui/**`, `src/apps/**`, `src/runtime/**`, `src/styles/**`, `src/mocks/**`, UI tests | Roshaan Ahsan |
+| Kernel Owner | `src/kernel/**`, kernel and integration tests | Azaz Haider Naqvi |
 
-Both owners review shared contracts and each other's PRs. Role assignment is tracked in [`docs/DECISIONS.md`](docs/DECISIONS.md) (OQ-01).
+Both owners review shared contracts and each other's PRs. Role assignment is recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md) (D-038).
 
 ### How we work
 

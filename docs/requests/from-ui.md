@@ -3,8 +3,8 @@
 | Field | Value |
 |---|---|
 | Document ID | GBW-REQ-U-001 |
-| Writer | UI Owner only |
-| Reader | Kernel Owner |
+| Writer | Roshaan Ahsan (UI Owner) |
+| Reader | Azaz Haider Naqvi (Kernel Owner) |
 | Direction | UI requests, questions, and replies for Kernel |
 | Related | `WORKFLOW.md` §9, `AGENTS.md` §9 |
 | Reply location | Kernel Owner replies in `docs/requests/from-kernel.md` |
