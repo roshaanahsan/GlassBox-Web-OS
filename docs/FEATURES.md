@@ -140,10 +140,10 @@ P1 features are added only after the MVP demo passes end-to-end.
 |---|---|---|---|---|---|
 | F-060 | In-memory file system | P0 | K | — | A folder tree exists in memory with seeded files; files have text content; operations are deterministic; reset restores the seed; no real disk or network access. |
 | F-061 | File-system syscalls | P0 | K | F-060, F-063 | `readdir`, `stat`, `mkdir`, `unlink`, `open`, `read`, `write`, and `close` are available through the syscall layer; invalid paths/handles return documented errors. |
-| F-062 | File I/O wait | P1 | K | F-061 | Read/write operations mark the process WAITING for 2 ticks to represent I/O latency; the operation result is immediate for the simulation; a completion event moves the process back to READY. |
+| F-062 | File I/O wait | P0 | K | F-061 | Read/write operations mark the process WAITING for 2 ticks to represent I/O latency; the operation result is immediate for the simulation; a completion event moves the process back to READY. |
 | F-063 | Syscall layer and modes | P0 | K | F-031 | Apps call syscalls through the client; each call emits `syscall:entered`/`syscall:exited`; the mode badge shows USER vs KERNEL; invalid arguments return typed error codes and never throw into the UI. |
 | F-064 | Syscall error handling | P0 | K | F-063 | Errors include `INVALID_ARGUMENT`, `NOT_FOUND`, `PROCESS_LIMIT`, `OUT_OF_MEMORY`, `RESOURCE_BUSY`, `IO_ERROR`, `NOT_IMPLEMENTED`; errors are logged and shown in the app when relevant. |
-| F-065 | Seed file system | P1 | K | F-060 | The seed includes `/home/readme.txt`, `/home/notes/os-notes.txt`, `/home/notes/scheduling.txt`, and `/tmp`; Notepad and File Explorer use these paths in the demo. |
+| F-065 | Seed file system | P0 | K | F-060 | The seed includes `/home/readme.txt`, `/home/notes/os-notes.txt`, `/home/notes/scheduling.txt`, and `/tmp`; Notepad and File Explorer use these paths in the demo. |
 | F-066 | Terminal command set | P0 | U | F-020, F-063 | Required: `help`, `ps`, `kill <pid>`, `ls [path]`, `cat <path>`, `clear`. Optional: `spawn <app>`, `echo`, `date` (tick). Unknown commands and bad PIDs show helpful errors. |
 
 ### 3.7 X-Ray panel

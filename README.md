@@ -98,7 +98,7 @@ Both owners review shared contracts and each other's PRs. Role assignment is tra
 
 ### How we work
 
-- One public repo, one protected `main`.
+- One public repo, one protected `main` (protection is enabled during M0 setup).
 - Short-lived branches, one task per branch, one task per AI session.
 - Pull before a task, push after a task, merge small PRs frequently.
 - Folder ownership prevents conflicts; shared contracts use a dedicated `contract/` PR.
