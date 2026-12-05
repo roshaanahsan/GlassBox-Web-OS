@@ -559,7 +559,7 @@ Terminal command
 ### 8.6 Pause / step
 
 ```text
-Pause → clockDriver.pause(); snapshot.running = false
+Pause → clockDriver.pause(); snapshot.paused = true
 Step  → clockDriver.step(); kernel.tick() once; snapshot updates
 Resume→ clockDriver.resume(); timeout chain continues
 Speed → clockDriver.setSpeed(x); next delay = 500 / x
