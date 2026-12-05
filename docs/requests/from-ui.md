@@ -1,0 +1,115 @@
+# UI → Kernel Outbox
+
+| Field | Value |
+|---|---|
+| Document ID | GBW-REQ-U-001 |
+| Writer | UI Owner only |
+| Reader | Kernel Owner |
+| Direction | UI requests, questions, and replies for Kernel |
+| Related | `WORKFLOW.md` §9, `AGENTS.md` §9 |
+| Reply location | Kernel Owner replies in `docs/requests/from-kernel.md` |
+
+---
+
+## 1. Rules
+
+- This file is a **single-writer outbox**. Only the UI Owner writes here.
+- Kernel Owner reads it and replies in `docs/requests/from-kernel.md`.
+- One request per topic. Use a new ID for a new topic.
+- IDs are `U2K-001`, `U2K-002`, …
+- Never rewrite or delete a closed request; add a status update below it.
+- Do not use this file for chat. Use it for work that needs a decision or an action.
+- If a request changes a contract, link the `contract/` PR.
+
+### Priority
+
+| Priority | Meaning | Expected response |
+|---|---|---|
+| P0 | Blocks the other side or the demo | Immediately after the current commit |
+| P1 | Needed for the current milestone | At the next task boundary |
+| P2 | Nice to have | When free |
+
+### Status
+
+`OPEN` → `ACK` → `IN_PROGRESS` → `DONE` / `DECLINED` / `BLOCKED`
+
+The requester marks its own request `DONE` after reading the reply in the other outbox.
+
+---
+
+## 2. Request template
+
+```markdown
+## U2K-000 — Short title
+
+- From: UI
+- To: Kernel
+- Priority: P1
+- Status: OPEN
+- Created: YYYY-MM-DD
+- Blocks: what is blocked
+- Need: the exact action or decision
+- Contract: event/API/type reference
+- Acceptance: how we know it is done
+- Notes: context, constraints, links
+```
+
+### Reply template (used by Kernel in its outbox)
+
+```markdown
+## K2U-000 — Re: U2K-000
+
+- Status: DONE
+- Commit: abc1234
+- PR: #00
+- Notes: what was done and anything the UI owner must verify
+```
+
+---
+
+## 3. Open requests
+
+_No open requests._
+
+When you open one, put it here and update the summary table.
+
+| ID | Title | Priority | Status | Opened | Blocks |
+|---|---|---|---|---|---|
+| — | — | — | — | — | — |
+
+---
+
+## 4. Closed requests
+
+_No closed requests yet._
+
+---
+
+## 5. Example (not an open request)
+
+The block below is illustrative only. Do not treat it as active work.
+
+```markdown
+## U2K-000 — Example: need the eviction policy in the fault event
+
+- From: UI
+- To: Kernel
+- Priority: P1
+- Status: OPEN
+- Created: 2026-12-05
+- Blocks: memory panel tooltip and log line
+- Need: include `policy` in `memory:page-swapped-out`
+- Contract: `memory:page-swapped-out` payload
+- Acceptance: event shows `FIFO` or `LRU`; contract test passes
+- Notes: the UI already labels the policy in the panel header
+```
+
+---
+
+## 6. Notes for the Kernel Owner
+
+- You may read this file at any time; do not edit it.
+- Reply in `docs/requests/from-kernel.md` with the matching `U2K-###` reference.
+- If a request is unclear, reply with a question instead of guessing.
+- P0 requests should interrupt planned work only after your current commit is safe.
+- If a request requires a contract change, open the `contract/` PR and link it in the reply.
