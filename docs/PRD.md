@@ -346,14 +346,14 @@ The project is successful when all of the following are true:
 
 ## 16. Open questions
 
-| ID | Question | Owner | Needed by |
-|---|---|---|---|
-| OQ-01 | Who takes the Kernel Owner role and who takes the UI Owner role? | Both | Kickoff |
-| OQ-02 | GitHub Pages or Vercel/Netlify for the final host? | Both | M0 |
-| OQ-03 | Dark-only theme or dark + light toggle? | UI Owner | M1 |
-| OQ-04 | Is `localStorage` file-system persistence worth adding after MVP? | Both | M5 |
-| OQ-05 | Should priority scheduling include aging in the MVP? | Kernel Owner | M2 |
-| OQ-06 | Should the terminal support `spawn <app>` in addition to the required commands? | UI Owner | M2 |
+| ID | Question | Owner | Needed by | Status |
+|---|---|---|---|---|
+| OQ-01 | Who takes the Kernel Owner role and who takes the UI Owner role? | Both | Kickoff | **Open** |
+| OQ-02 | GitHub Pages or Vercel/Netlify for the final host? | Both | M0 | Proposed: GitHub Pages (D-028) |
+| OQ-03 | Dark-only theme or dark + light toggle? | UI Owner | M1 | Resolved: dark-only (D-005) |
+| OQ-04 | Is `localStorage` file-system persistence worth adding after MVP? | Both | M5 | Open (P2) |
+| OQ-05 | Should priority scheduling include aging in the MVP? | Kernel Owner | M2 | Proposed: no; P2 (D-018) |
+| OQ-06 | Should the terminal support `spawn <app>` in addition to the required commands? | UI Owner | M2 | Open (optional) |
 
 ---
 

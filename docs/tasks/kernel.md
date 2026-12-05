@@ -150,7 +150,7 @@
 
 **Acceptance criteria:**
 
-- [ ] Event history never exceeds the limit and returns newest-first? **No — chronological order, oldest-to-newest within the returned slice.**
+- [ ] Event history never exceeds the limit; `getEvents(limit)` returns the newest events in chronological order (oldest-to-newest within the returned slice).
 - [ ] `seq` increases by 1 per event.
 - [ ] Unsubscribing one listener does not affect others.
 - [ ] Invalid config throws at creation with a clear message.

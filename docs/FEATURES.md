@@ -77,7 +77,7 @@ P1 features are added only after the MVP demo passes end-to-end.
 | F-004 | Taskbar | P0 | U | F-003, F-025 | Taskbar shows the launcher button, one button per open window, the current tick, the X-Ray toggle, and reset. Clicking a taskbar button focuses or restores the window. |
 | F-005 | App launcher | P0 | U | F-025 | A start menu lists the five apps; clicking one spawns a process and opens its window; opening an already-running app focuses it instead of spawning a duplicate, unless duplicates are explicitly allowed. |
 | F-006 | X-Ray layout and toggle | P0 | U | F-070 | X-Ray appears to the right of the desktop on wide screens; a button hides/shows it; its state persists during the session. |
-| F-007 | Reset simulation | P1 | U | F-030, F-060 | Reset clears windows, processes, memory, resources, deadlocks, and logs; the kernel reboots; the demo can be repeated. |
+| F-007 | Reset simulation | P0 | U | F-030, F-060 | Reset clears windows, processes, memory, resources, deadlocks, and logs; the kernel reboots; the demo can be repeated. |
 | F-008 | Responsive layout | P1 | U | F-006 | Below 1024 px, X-Ray becomes a full-height drawer activated by the toggle; below 640 px, windows use most of the viewport and controls remain reachable. No page-level horizontal scroll. |
 | F-009 | Accessibility baseline | P1 | U | F-003, F-077 | All buttons and form controls are keyboard reachable; icon buttons have `aria-label`; focus rings are visible; colour is not the only way to identify a running process or a deadlock. |
 
@@ -117,9 +117,9 @@ P1 features are added only after the MVP demo passes end-to-end.
 | F-043 | FIFO page replacement | P0 | K | F-041 | When no frame is free, the resident page with the oldest load tick is chosen as victim; the victim is swapped out if swap space exists; the event names the victim. |
 | F-044 | LRU page replacement | P0 | K | F-041 | When no frame is free, the resident page with the oldest last-access tick is chosen as victim; access ticks update on every simulated memory access; the event names the victim. |
 | F-045 | Swapping | P0 | K | F-040, F-041 | Swap space is 2048 MB (32 slots of 64 MB); swapped-out pages free their frames and occupy a swap slot; swap-in frees the slot; the memory panel shows swap usage. |
-| F-046 | Fragmentation metrics | P1 | K | F-040 | Internal fragmentation is `allocated frames × 64 MB − requested MB` summed over processes; external fragmentation is reported as 0 because paging is used; the values are visible in the memory panel/tooltip. |
+| F-046 | Fragmentation metrics | P0 | K | F-040 | Internal fragmentation is `allocated frames × 64 MB − requested MB` summed over processes; external fragmentation is reported as 0 because paging is used; the values are visible in the memory panel/tooltip. |
 | F-047 | OOM killer | P0 | K | F-040, F-045 | If a process cannot get memory after swap attempts, the kernel selects a victim (lowest priority, then largest resident memory, then highest PID), kills it, frees frames/swap/resources, and retries once; the event names the victim and reason. |
-| F-048 | Memory policy switch | P1 | K | F-043, F-044 | FIFO and LRU can be selected at runtime; the switch emits an event; the next eviction uses the new policy; the choice is shown in the X-Ray controls. |
+| F-048 | Memory policy switch | P0 | K | F-043, F-044 | FIFO and LRU can be selected at runtime; the switch emits an event; the next eviction uses the new policy; the choice is shown in the X-Ray controls. |
 | F-049 | Simulated memory access | P0 | K | F-041 | A running process accesses one of its virtual pages every N ticks according to its workload profile; resident access updates LRU metadata; swapped access triggers a page fault. No event spam for ordinary resident accesses. |
 
 ### 3.5 Resources and deadlock

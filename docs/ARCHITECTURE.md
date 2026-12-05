@@ -185,10 +185,10 @@ src/
 │   │   ├── ModeBadge.tsx
 │   │   └── Controls.tsx
 │   ├── components/               # buttons, select, tooltip, badge
-│   ├── hooks/
-│   └── styles/
-│       ├── tokens.css
-│       └── global.css
+│   └── hooks/
+├── styles/
+│   ├── tokens.css
+│   └── global.css
 ├── apps/
 │   ├── terminal/
 │   ├── notepad/
@@ -209,7 +209,12 @@ tests/
 │   └── fs.test.ts
 ├── integration/
 │   ├── scenarios.test.ts
-│   └── invariants.test.ts
+│   ├── chaos.test.ts
+│   ├── invariants.test.ts
+│   └── performance.test.ts
+├── contract/
+│   ├── contract.test.ts
+│   └── mock.test.ts
 └── ui/
     ├── window-manager.test.tsx
     ├── terminal.test.tsx

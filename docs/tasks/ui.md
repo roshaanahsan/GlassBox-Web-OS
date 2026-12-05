@@ -85,7 +85,7 @@
 | U-020 | Responsive layout and accessibility | P1 | U-006, U-012 | M | TODO | — |
 | U-021 | UI tests and visual polish | P1 | U-019 | L | TODO | — |
 | U-022 | Real kernel integration | P0 | K-021, U-019 | L | TODO | — |
-| U-023 | Deployment, demo polish, release | P0 | U-022, K-022 | M | TODO | — |
+| U-023 | Deployment, demo polish, release | P0 | U-022, K-021 | M | TODO | — |
 
 **Total:** 23 tasks. P0 count: 21. U-020, U-021, U-023 are required for release quality even where marked P1.
 
