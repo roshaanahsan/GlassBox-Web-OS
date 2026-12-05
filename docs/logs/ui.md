@@ -1,0 +1,78 @@
+# UI Owner — Session Log
+
+| Field | Value |
+|---|---|
+| Document ID | GBW-LOG-U-001 |
+| Writer | UI Owner only |
+| Reader | Both owners |
+| Format | Append-only, newest at the bottom |
+| Related | `tasks/ui.md`, `requests/from-ui.md`, `WORKFLOW.md` |
+
+---
+
+## 1. Rules
+
+- One entry per working session.
+- Keep it short: what changed, what was decided, what is next.
+- Do not log every command; Git history and PRs hold the detail.
+- Always include the branch and commit/PR.
+- Record blockers and the request ID that unblocks you.
+- Never edit or delete another owner's log.
+- Archive entries older than the current milestone to `docs/logs/archive/ui-<milestone>.md` if this file exceeds ~500 lines.
+
+### Entry template
+
+```markdown
+## YYYY-MM-DD — Session N
+
+- Branch: ui/U-00x-short-name
+- Done: ...
+- Decisions: ...
+- Tests: ...
+- Commit/PR: ...
+- Requests handled: ...
+- Requests opened: ...
+- Blockers: ...
+- Next: ...
+```
+
+---
+
+## 2. Entries
+
+### 2026-12-05 — Session 0 — UI baseline
+
+- **Branch:** `main`
+- **Done:** UI task board created with 23 tasks. Panel requirements checked against the snapshot fields: CPU timeline, memory frames and swap, process states, resource graph, kernel log, mode badge, stats, and controls.
+- **Decisions:** Mock-first development; `useSyncExternalStore` for snapshots; split state/action contexts; window state stays in the UI; bounded DOM for log and timeline.
+- **Tests:** None yet — no application code.
+- **Commit/PR:** Documentation commits on `main`.
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** Role assignment still to be confirmed; U-001 depends on K-001.
+- **Next:** UI Owner confirms role, reviews `INTERFACES.md`, and starts **U-001 — App shell, layout, design tokens** once K-001 lands.
+
+---
+
+## 3. Current state
+
+| Item | Value |
+|---|---|
+| Current milestone | M0 — Foundation |
+| UI task in progress | none |
+| Last merged UI PR | none |
+| Next UI task | U-001 |
+| Open UI requests | none |
+| Known blockers | role assignment; K-001 contracts |
+
+Update this table at the end of every session.
+
+---
+
+## 4. Handoff notes
+
+Leave the next session a single clear sentence:
+
+> Next: build U-002 runtime provider against the mock kernel on `ui/U-002-runtime`; U-001 is merged.
+
+If you are mid-task, say exactly where you stopped and what remains.
