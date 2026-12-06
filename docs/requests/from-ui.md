@@ -81,7 +81,12 @@ When you open one, put it here and update the summary table.
 
 ## 4. Closed requests
 
-_No closed requests yet._
+## U2K-001 — Re: K2U-001
+
+- Status: DONE
+- Commit: f93d474
+- PR: #2
+- Notes: Reviewed the scaffold against `INTERFACES.md` v1.0.0. `src/shared/constants.ts` and `src/shared/contracts.ts` compile on the UI side and match the documented event names, state strings, syscalls, and units. PR #2 was approved, green, and squash-merged; K-001 is now `DONE`, so U-001 is unblocked. No contract gaps found; any future shape change will arrive as a `contract/` PR.
 
 ---
 
