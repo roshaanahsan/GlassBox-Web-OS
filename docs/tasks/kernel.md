@@ -64,7 +64,7 @@
 
 | ID | Task | Priority | Depends on | Size | Status | Branch |
 |---|---|---|---|---|---|---|
-| K-001 | Shared scaffold and contracts | P0 | — | M | TODO | — |
+| K-001 | Shared scaffold and contracts | P0 | — | M | REVIEW | kernel/K-001-scaffold |
 | K-002 | Event bus, config, kernel facade skeleton | P0 | K-001 | M | TODO | — |
 | K-003 | Tick lifecycle and boot/reset | P0 | K-002 | M | TODO | — |
 | K-004 | PCB, process manager, spawn/kill/states | P0 | K-003 | L | TODO | — |
@@ -118,11 +118,11 @@
 
 **Acceptance criteria:**
 
-- [ ] `npm ci && npm run typecheck && npm run lint && npm test && npm run build` passes locally.
-- [ ] CI passes on the PR.
-- [ ] `src/shared/contracts.ts` matches `INTERFACES.md` exactly (names, fields, unions).
-- [ ] No React import in `src/shared/**`.
-- [ ] `strict: true`, no implicit `any`.
+- [x] `npm ci && npm run typecheck && npm run lint && npm test && npm run build` passes locally.
+- [x] CI passes on the PR.
+- [x] `src/shared/contracts.ts` matches `INTERFACES.md` exactly (names, fields, unions).
+- [x] No React import in `src/shared/**`.
+- [x] `strict: true`, no implicit `any`.
 - [ ] UI Owner has reviewed and approved.
 
 **Files:** root config, `src/shared/**`, `src/main.tsx`, `src/App.tsx`, `.github/workflows/ci.yml`, `tests/contract/**`.

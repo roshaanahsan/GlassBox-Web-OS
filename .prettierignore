@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+package-lock.json
+docs/
+*.md
+.opencode/
+scripts/
+.github/

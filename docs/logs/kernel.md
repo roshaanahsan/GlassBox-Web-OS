@@ -76,6 +76,18 @@
 - **Blockers:** Role assignment still to be confirmed; mock kernel depends on K-001 contracts.
 - **Next:** UI Owner confirms role, reviews `INTERFACES.md`, and starts **U-001 — App shell, layout, design tokens** once K-001 lands.
 
+### 2026-12-06 — Session 1 — K-001 shared scaffold
+
+- **Branch:** `kernel/K-001-scaffold`
+- **Done:** Initialised npm + Vite + React + TypeScript + Vitest + ESLint (flat) + Prettier. Added `src/shared/constants.ts` (§3) and `src/shared/contracts.ts` (§4–§15, including `DEFAULT_WORKLOAD_PROFILES` and `DEFAULT_KERNEL_CONFIG`), strict `tsconfig.json`, minimal `index.html`, `src/main.tsx`, `src/App.tsx`, placeholder `tests/contract/contract.test.ts`, and GitHub Actions CI.
+- **Decisions:** Kept `src/shared` limited to the frozen contract; contract tests assert the constants, workload profiles, event union, and the no-React-import rule. Deferred the optional `@kernel`/`@shared`/`@ui` path aliases until both owners agree. The local PowerShell npm shim is blocked by execution policy, so checks ran through `npm.cmd`; CI is unaffected. `no-empty-object-type` is relaxed only for `contracts.ts` because §12 intentionally uses `{}`.
+- **Tests:** `npm ci`; `npm run typecheck`; `npm run lint`; `npm test` (8 contract tests); `npm run build` — all pass locally. CI on PR #2 also passes (run `47662526530`).
+- **Commit/PR:** `1b94ba8` / [#2](https://github.com/roshaanahsan/GlassBox-Web-OS/pull/2)
+- **Requests handled:** None.
+- **Requests opened:** `K2U-001` — review the shared scaffold and contracts.
+- **Blockers:** Waiting on UI Owner review and CI on the PR.
+- **Next:** After K-001 merges, start **K-002 — Event bus, config, kernel facade skeleton** on `kernel/K-002-event-bus`.
+
 ---
 
 ## 3. Current state
@@ -83,11 +95,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | none |
+| Kernel task in progress | K-001 — REVIEW (PR pending) |
 | Last merged kernel PR | none |
-| Next kernel task | K-001 |
-| Open kernel requests | none |
-| Known blockers | none |
+| Next kernel task | K-002 |
+| Open kernel requests | K2U-001 |
+| Known blockers | K-001 awaiting UI review and CI |
 
 Update this table at the end of every session.
 
@@ -97,6 +109,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: implement K-002 event bus and config validation on `kernel/K-002-event-bus`; K-001 is merged.
+> Next: wait for K2U-001 review and K-001 merge on `kernel/K-001-scaffold`; then implement K-002 event bus and config validation on `kernel/K-002-event-bus`.
 
 If you are mid-task, say exactly where you stopped and what remains.
