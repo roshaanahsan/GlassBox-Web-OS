@@ -119,7 +119,7 @@
 **Acceptance criteria:**
 
 - [x] `npm ci && npm run typecheck && npm run lint && npm test && npm run build` passes locally.
-- [ ] CI passes on the PR.
+- [x] CI passes on the PR.
 - [x] `src/shared/contracts.ts` matches `INTERFACES.md` exactly (names, fields, unions).
 - [x] No React import in `src/shared/**`.
 - [x] `strict: true`, no implicit `any`.
