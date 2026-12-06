@@ -82,7 +82,7 @@
 - **Done:** Initialised npm + Vite + React + TypeScript + Vitest + ESLint (flat) + Prettier. Added `src/shared/constants.ts` (§3) and `src/shared/contracts.ts` (§4–§15, including `DEFAULT_WORKLOAD_PROFILES` and `DEFAULT_KERNEL_CONFIG`), strict `tsconfig.json`, minimal `index.html`, `src/main.tsx`, `src/App.tsx`, placeholder `tests/contract/contract.test.ts`, and GitHub Actions CI.
 - **Decisions:** Kept `src/shared` limited to the frozen contract; contract tests assert the constants, workload profiles, event union, and the no-React-import rule. Deferred the optional `@kernel`/`@shared`/`@ui` path aliases until both owners agree. The local PowerShell npm shim is blocked by execution policy, so checks ran through `npm.cmd`; CI is unaffected. `no-empty-object-type` is relaxed only for `contracts.ts` because §12 intentionally uses `{}`.
 - **Tests:** `npm ci`; `npm run typecheck`; `npm run lint`; `npm test` (8 contract tests); `npm run build` — all pass locally.
-- **Commit/PR:** `1b94ba8` / PR pending (no `gh` CLI or token in this environment); compare link announced in K2U-001.
+- **Commit/PR:** `1b94ba8` / [#2](https://github.com/roshaanahsan/GlassBox-Web-OS/pull/2)
 - **Requests handled:** None.
 - **Requests opened:** `K2U-001` — review the shared scaffold and contracts.
 - **Blockers:** Waiting on UI Owner review and CI on the PR.

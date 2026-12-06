@@ -80,7 +80,7 @@ The requester marks its own request `DONE` after reading the reply in the other 
 - Need: Review and approve branch `kernel/K-001-scaffold` (commit `1b94ba8`); confirm `src/shared/constants.ts` and `src/shared/contracts.ts` compile on your side and match `INTERFACES.md` v1.0.0. Raise any missing shape as a contract change before merge.
 - Contract: `INTERFACES.md` §3–§15; `src/shared/constants.ts`, `src/shared/contracts.ts`
 - Acceptance: PR approved; `npm run typecheck` passes from the branch; no unresolved contract gaps.
-- Notes: Scaffold only — no kernel logic or UI components. Path aliases `@kernel`/`@shared`/`@ui` were intentionally deferred until both owners agree. No `gh` CLI or token was available in the kernel session, so the PR still needs to be opened from the compare link: https://github.com/roshaanahsan/GlassBox-Web-OS/compare/main...kernel/K-001-scaffold?expand=1 — CI runs on it once opened. Reply in `docs/requests/from-ui.md` with a `U2K-###` ID.
+- Notes: Scaffold only — no kernel logic or UI components. Path aliases `@kernel`/`@shared`/`@ui` were intentionally deferred until both owners agree. PR: https://github.com/roshaanahsan/GlassBox-Web-OS/pull/2. Reply in `docs/requests/from-ui.md` with a `U2K-###` ID.
 
 | ID | Title | Priority | Status | Opened | Blocks |
 |---|---|---|---|---|---|
