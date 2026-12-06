@@ -88,6 +88,16 @@
 - **Blockers:** Waiting on UI Owner review and CI on the PR.
 - **Next:** After K-001 merges, start **K-002 — Event bus, config, kernel facade skeleton** on `kernel/K-002-event-bus`.
 
+### 2026-12-06 — K-001 merged
+
+- **Branch:** `docs/K-001-done`
+- **Done:** K-001 merged to `main` as `f93d474` (PR #2). Task board marks K-001 `DONE` and ticks the UI review box.
+- **Tests:** CI on PR #2 passed; this follow-up changes docs only.
+- **Commit/PR:** Docs-only follow-up on `docs/K-001-done`.
+- **Requests handled:** None; `K2U-001` stays `OPEN` until a reply appears in `from-ui.md`.
+- **Blockers:** none.
+- **Next:** start **K-002 — Event bus, config, kernel facade skeleton** on `kernel/K-002-event-bus`.
+
 ---
 
 ## 3. Current state
@@ -95,11 +105,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-001 — REVIEW (PR pending) |
-| Last merged kernel PR | none |
+| Kernel task in progress | none |
+| Last merged kernel PR | #2 — K-001 (`f93d474`) |
 | Next kernel task | K-002 |
 | Open kernel requests | K2U-001 |
-| Known blockers | K-001 awaiting UI review and CI |
+| Known blockers | none |
 
 Update this table at the end of every session.
 
@@ -109,6 +119,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: wait for K2U-001 review and K-001 merge on `kernel/K-001-scaffold`; then implement K-002 event bus and config validation on `kernel/K-002-event-bus`.
+> Next: K-001 is merged as `f93d474`; start K-002 event bus and config validation on `kernel/K-002-event-bus`.
 
 If you are mid-task, say exactly where you stopped and what remains.

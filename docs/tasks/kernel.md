@@ -64,7 +64,7 @@
 
 | ID | Task | Priority | Depends on | Size | Status | Branch |
 |---|---|---|---|---|---|---|
-| K-001 | Shared scaffold and contracts | P0 | — | M | REVIEW | kernel/K-001-scaffold |
+| K-001 | Shared scaffold and contracts | P0 | — | M | DONE | kernel/K-001-scaffold |
 | K-002 | Event bus, config, kernel facade skeleton | P0 | K-001 | M | TODO | — |
 | K-003 | Tick lifecycle and boot/reset | P0 | K-002 | M | TODO | — |
 | K-004 | PCB, process manager, spawn/kill/states | P0 | K-003 | L | TODO | — |
@@ -123,7 +123,7 @@
 - [x] `src/shared/contracts.ts` matches `INTERFACES.md` exactly (names, fields, unions).
 - [x] No React import in `src/shared/**`.
 - [x] `strict: true`, no implicit `any`.
-- [ ] UI Owner has reviewed and approved.
+- [x] UI Owner has reviewed and approved.
 
 **Files:** root config, `src/shared/**`, `src/main.tsx`, `src/App.tsx`, `.github/workflows/ci.yml`, `tests/contract/**`.
 
