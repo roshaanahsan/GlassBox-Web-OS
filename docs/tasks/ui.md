@@ -65,8 +65,8 @@
 | ID | Task | Priority | Depends on | Size | Status | Branch |
 |---|---|---|---|---|---|---|
 | U-001 | App shell, layout, design tokens | P0 | K-001 | M | DONE | ui/U-001-shell |
-| U-002 | Runtime provider, clock driver, hooks | P0 | U-001 | L | REVIEW | ui/U-002-runtime |
-| U-003 | Mock kernel and fixtures | P0 | U-002 | M | TODO | — |
+| U-002 | Runtime provider, clock driver, hooks | P0 | U-001 | L | DONE | ui/U-002-runtime |
+| U-003 | Mock kernel and fixtures | P0 | U-002 | M | REVIEW | ui/U-003-mock |
 | U-004 | Boot screen and desktop shell | P0 | U-002 | M | TODO | — |
 | U-005 | Window manager | P0 | U-004 | L | TODO | — |
 | U-006 | Taskbar, launcher, reset | P0 | U-005 | M | TODO | — |
@@ -174,11 +174,11 @@
 
 **Acceptance criteria:**
 
-- [ ] Mock satisfies the shared interfaces at compile time.
-- [ ] Mock and fixtures import only `src/shared/**`.
-- [ ] Scenario data includes every panel's needs: timeline, frames, states, graph, log, stats.
-- [ ] The same contract test suite can run against the mock.
-- [ ] Mock is excluded from production when the flag is off.
+- [x] Mock satisfies the shared interfaces at compile time.
+- [x] Mock and fixtures import only `src/shared/**`.
+- [x] Scenario data includes every panel's needs: timeline, frames, states, graph, log, stats.
+- [x] The same contract test suite can run against the mock.
+- [x] Mock is excluded from production when the flag is off.
 
 **Files:** `src/mocks/**`, `tests/contract/mock.test.ts`.
 
