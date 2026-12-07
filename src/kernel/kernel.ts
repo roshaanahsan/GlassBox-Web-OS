@@ -1,10 +1,10 @@
 /**
- * Kernel facade — ARCHITECTURE.md §6.1 and INTERFACES.md §14–§15.
+ * Kernel facade — ARCHITECTURE.md §6.1–§6.2 and INTERFACES.md §14–§15.
  *
  * K-002 provides the event bus, validated configuration, boot/reset, and a
- * cached snapshot skeleton. Tick-driven execution and process management
- * arrive in K-003 onward, so actions that mutate the simulated machine return
- * `NOT_IMPLEMENTED` for now.
+ * cached snapshot skeleton. K-003 adds the simulated integer clock and the
+ * exact per-tick phase order. Execution inside each phase is still stubbed:
+ * the hooks are the seams that process, memory, deadlock, and I/O tasks fill.
  */
 
 import { SPEED_DEFAULT } from "../shared/constants";
@@ -12,6 +12,7 @@ import {
   type ActionResult,
   type AppKind,
   type ChaosKind,
+  type CpuSlice,
   type FrameSnapshot,
   type KernelClient,
   type KernelConfig,
@@ -29,6 +30,7 @@ import {
   type SyscallResult,
   type Unsubscribe,
 } from "../shared/contracts";
+import { createClock } from "./clock";
 import { createConfig } from "./config";
 import { createEventBus } from "./events/event-bus";
 
@@ -37,7 +39,29 @@ export type ResetReason = "user" | "test";
 export interface KernelFacade extends KernelClient {
   boot(): void;
   reset(reason?: ResetReason): void;
+  /** Advance exactly one simulated tick. No-op while the kernel is not booted. */
+  tick(): void;
 }
+
+/**
+ * Per-tick phase order from ARCHITECTURE.md §6.2 steps 3–10.
+ *
+ * Steps 1–2 (guard, advance) run in `tick()` before the loop. This array is the
+ * executable copy of the spec: `tick()` drives its switch from it, so changing
+ * the order is a deliberate, reviewable edit rather than an accident.
+ */
+export const TICK_PHASES = [
+  "resolve-completions",
+  "freeze-check",
+  "scheduler",
+  "execute",
+  "post-tick",
+  "deadlock-check",
+  "stats-timeline",
+  "publish",
+] as const;
+
+export type TickPhase = (typeof TICK_PHASES)[number];
 
 const ZERO_STATS: KernelStatsSnapshot = {
   processesCreated: 0,
@@ -63,13 +87,18 @@ const ZERO_STATS: KernelStatsSnapshot = {
  */
 export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacade {
   const config = createConfig(overrides);
+  const clock = createClock();
   const bus = createEventBus(config.eventHistoryLimit);
+  // Pause and speed are runtime clock-driver state (ARCHITECTURE.md §6.3); the
+  // kernel only publishes the defaults until the runtime overlays its own copy.
   const paused = false;
   const speed = SPEED_DEFAULT;
   const snapshotListeners = new Set<() => void>();
 
-  let booted = false;
-  let tick = 0;
+  let stats: KernelStatsSnapshot = { ...ZERO_STATS };
+  let cpuTimeline: CpuSlice[] = [];
+  let currentPid: Pid | null = null;
+  let freezeUntilTick: number | null = null;
   let snapshot: RuntimeSnapshot = buildSnapshot();
 
   function frameCount(): number {
@@ -93,8 +122,8 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
       kernel: {
         version: config.version,
         contractVersion: config.contractVersion,
-        booted,
-        tick,
+        booted: clock.booted,
+        tick: clock.tick,
         mode: "USER",
         activeSyscall: null,
         processes: [],
@@ -102,7 +131,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
           algorithm: config.defaultScheduler,
           quantumTicks: config.defaultQuantumTicks,
           readyQueue: [],
-          currentPid: null,
+          currentPid,
         },
         memory: {
           totalMB: config.memoryTotalMB,
@@ -130,7 +159,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
           cycle: [],
           resources: [],
           detectedAtTick: null,
-          freezeUntilTick: null,
+          freezeUntilTick,
           victimPid: null,
           recoveredAtTick: null,
         },
@@ -142,29 +171,30 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
           modifiedAtTick: 0,
           children: [],
         },
-        stats: { ...ZERO_STATS },
-        cpuTimeline: [],
+        stats: { ...stats },
+        cpuTimeline: [...cpuTimeline],
         lastEventSeq: bus.lastSeq,
       },
     };
   }
 
-  function refreshSnapshot(): void {
-    snapshot = buildSnapshot();
-
+  function notifySnapshot(): void {
     for (const listener of [...snapshotListeners]) {
       listener();
     }
   }
 
+  function refreshSnapshot(): void {
+    snapshot = buildSnapshot();
+    notifySnapshot();
+  }
+
   function boot(): void {
-    if (booted) {
+    if (!clock.boot()) {
       return;
     }
 
-    booted = true;
-    tick = 0;
-    bus.emit(tick, "kernel:booted", {
+    bus.emit(clock.tick, "kernel:booted", {
       version: config.version,
       contractVersion: config.contractVersion,
     });
@@ -173,15 +203,153 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
 
   function reset(reason: ResetReason = "user"): void {
     bus.clear();
-    tick = 0;
-    booted = true;
+    clock.reset();
 
-    bus.emit(tick, "kernel:reset", { reason });
-    bus.emit(tick, "kernel:booted", {
+    stats = { ...ZERO_STATS };
+    cpuTimeline = [];
+    currentPid = null;
+    freezeUntilTick = null;
+
+    // INTERFACES.md §14.1: reset emits reset then booted, and leaves the
+    // machine in the same state as a fresh boot (only `seq` continues).
+    bus.emit(clock.tick, "kernel:reset", { reason });
+    bus.emit(clock.tick, "kernel:booted", {
       version: config.version,
       contractVersion: config.contractVersion,
     });
     refreshSnapshot();
+  }
+
+  // -------------------------------------------------------------------------
+  // Tick lifecycle — ARCHITECTURE.md §6.2
+  // -------------------------------------------------------------------------
+
+  function tick(): void {
+    // Steps 1–2: guard, then advance the integer clock. An un-booted kernel
+    // cannot move, and a failed advance must not emit or notify.
+    if (!clock.advance()) {
+      return;
+    }
+
+    const tickNow = clock.tick;
+    const seqBefore = bus.lastSeq;
+    let frozen = false;
+
+    for (const phase of TICK_PHASES) {
+      switch (phase) {
+        case "resolve-completions":
+          resolveCompletions();
+          break;
+
+        case "freeze-check":
+          if (freezeUntilTick !== null && tickNow < freezeUntilTick) {
+            // Step 4: freeze skips scheduling/execution but still records an
+            // idle CPU slot and publishes the tick summary.
+            frozen = true;
+            recordCpuSlice(tickNow, null);
+          } else if (freezeUntilTick !== null && tickNow === freezeUntilTick) {
+            recoverFromDeadlock();
+          }
+          break;
+
+        case "scheduler":
+          if (!frozen) {
+            evaluateScheduler();
+          }
+          break;
+
+        case "execute":
+          if (!frozen) {
+            executeTick();
+          }
+          break;
+
+        case "post-tick":
+          if (!frozen) {
+            runPostTick();
+          }
+          break;
+
+        case "deadlock-check":
+          if (!frozen) {
+            detectDeadlock();
+          }
+          break;
+
+        case "stats-timeline":
+          if (!frozen) {
+            recordCpuSlice(tickNow, currentPid);
+          }
+          break;
+
+        case "publish":
+          publishTick(tickNow, seqBefore);
+          break;
+
+        default:
+          assertNever(phase);
+      }
+    }
+  }
+
+  /** Step 3 — sleep, file-I/O, and resource waits whose wake tick has arrived. */
+  function resolveCompletions(): void {
+    // K-004/K-006/K-018 move WAITING → READY and reset burst/quantum counters.
+  }
+
+  /** Step 5 — quantum/higher-priority preemption and dispatch. */
+  function evaluateScheduler(): void {
+    // K-006/K-007 choose the next READY process; K-003 has none.
+  }
+
+  /** Step 6 — one tick of the current process. */
+  function executeTick(): void {
+    // K-005 decrements remainingTicks and performs simulated memory access.
+  }
+
+  /** Step 7 — faults, evictions, resource requests, and OOM handling. */
+  function runPostTick(): void {
+    // K-011/K-013/K-014/K-015 own the post-tick subsystems.
+  }
+
+  /** Step 8 — wait-for graph and cycle detection. */
+  function detectDeadlock(): void {
+    // K-016 owns detection; no waits exist before K-015.
+  }
+
+  /** Step 4 (final freeze tick) — recovery runs before execution resumes. */
+  function recoverFromDeadlock(): void {
+    // K-017 picks a victim and clears freezeUntilTick.
+  }
+
+  /** Step 9 — CPU counters and the capped timeline slice. */
+  function recordCpuSlice(tickNow: number, pid: Pid | null): void {
+    cpuTimeline.push({ tick: tickNow, pid });
+
+    const overflow = cpuTimeline.length - config.cpuTimelineLimit;
+    if (overflow > 0) {
+      cpuTimeline = cpuTimeline.slice(overflow);
+    }
+
+    if (pid === null) {
+      stats.cpuIdleTicks += 1;
+    } else {
+      stats.cpuBusyTicks += 1;
+    }
+  }
+
+  /** Step 10 — summary event, then snapshot, then subscribers. */
+  function publishTick(tickNow: number, seqBefore: number): void {
+    const runningPid = currentPid;
+    // Counts every event emitted before the summary, so an idle tick reports 0
+    // and the summary never counts itself.
+    const eventCount = bus.lastSeq - seqBefore;
+
+    // The summary is the last event of the tick. Rebuilding the snapshot after
+    // it keeps `lastEventSeq` equal to the summary's `seq`.
+    bus.emit(tickNow, "kernel:tick", { tick: tickNow, runningPid, eventCount });
+    snapshot = buildSnapshot();
+    notifySnapshot();
   }
 
   function getSnapshot(): RuntimeSnapshot {
@@ -204,18 +372,19 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     return bus.subscribe(listener);
   }
 
-  // The clock and pause/step/speed controls are wired in K-003 and the UI
-  // runtime task. Until then these are explicit no-ops instead of fake state.
+  // Pause/speed/step are runtime clock-driver concerns (ARCHITECTURE.md §6.3).
+  // The facade keeps them as explicit no-ops instead of duplicating the
+  // runtime's overlay state.
   function pause(): void {
-    // Intentionally empty until the clock driver exists.
+    // Intentionally empty: the runtime stops calling tick().
   }
 
   function resume(): void {
-    // Intentionally empty until the clock driver exists.
+    // Intentionally empty: the runtime restarts its timer chain.
   }
 
   function step(): void {
-    // Intentionally empty until the tick lifecycle exists.
+    // Intentionally empty: the runtime calls tick() once while paused.
   }
 
   function setSpeed(nextSpeed: number): void {
@@ -259,6 +428,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
   return {
     boot,
     reset,
+    tick,
     getSnapshot,
     getEvents,
     subscribe,
@@ -274,6 +444,10 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     closeApp,
     syscall,
   };
+}
+
+function assertNever(value: never): never {
+  throw new Error(`Unhandled tick phase: ${String(value)}`);
 }
 
 function notImplemented(feature: string): SyscallError {

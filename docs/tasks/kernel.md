@@ -66,7 +66,7 @@
 |---|---|---|---|---|---|---|
 | K-001 | Shared scaffold and contracts | P0 | — | M | DONE | kernel/K-001-scaffold |
 | K-002 | Event bus, config, kernel facade skeleton | P0 | K-001 | M | DONE | kernel/K-002-event-bus |
-| K-003 | Tick lifecycle and boot/reset | P0 | K-002 | M | TODO | — |
+| K-003 | Tick lifecycle and boot/reset | P0 | K-002 | M | REVIEW | kernel/K-003-tick |
 | K-004 | PCB, process manager, spawn/kill/states | P0 | K-003 | L | TODO | — |
 | K-005 | Workload profiles and per-tick execution | P0 | K-004 | M | TODO | — |
 | K-006 | Round Robin scheduler and dispatch | P0 | K-005 | M | TODO | — |
@@ -182,11 +182,11 @@
 
 **Acceptance criteria:**
 
-- [ ] `tick()` before boot is a no-op.
-- [ ] Tick order matches the documented sequence.
-- [ ] `kernel:tick` is the last event of the tick and reports the event count.
-- [ ] Reset produces a snapshot identical to a fresh boot except `seq`.
-- [ ] No timers, `Date.now`, or `Math.random`.
+- [x] `tick()` before boot is a no-op.
+- [x] Tick order matches the documented sequence.
+- [x] `kernel:tick` is the last event of the tick and reports the event count.
+- [x] Reset produces a snapshot identical to a fresh boot except `seq`.
+- [x] No timers, `Date.now`, or `Math.random`.
 
 **Files:** `src/kernel/clock.ts`, `src/kernel/kernel.ts`, `tests/kernel/tick.test.ts`.
 
