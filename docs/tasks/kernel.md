@@ -65,7 +65,7 @@
 | ID | Task | Priority | Depends on | Size | Status | Branch |
 |---|---|---|---|---|---|---|
 | K-001 | Shared scaffold and contracts | P0 | — | M | DONE | kernel/K-001-scaffold |
-| K-002 | Event bus, config, kernel facade skeleton | P0 | K-001 | M | TODO | — |
+| K-002 | Event bus, config, kernel facade skeleton | P0 | K-001 | M | REVIEW | kernel/K-002-event-bus |
 | K-003 | Tick lifecycle and boot/reset | P0 | K-002 | M | TODO | — |
 | K-004 | PCB, process manager, spawn/kill/states | P0 | K-003 | L | TODO | — |
 | K-005 | Workload profiles and per-tick execution | P0 | K-004 | M | TODO | — |
@@ -151,12 +151,12 @@
 
 **Acceptance criteria:**
 
-- [ ] Event history never exceeds the limit; `getEvents(limit)` returns the newest events in chronological order (oldest-to-newest within the returned slice).
-- [ ] `seq` increases by 1 per event.
-- [ ] Unsubscribing one listener does not affect others.
-- [ ] Invalid config throws at creation with a clear message.
-- [ ] Snapshot is stable between changes (`getSnapshot() === getSnapshot()`).
-- [ ] Tests pass with no wall-clock usage.
+- [x] Event history never exceeds the limit; `getEvents(limit)` returns the newest events in chronological order (oldest-to-newest within the returned slice).
+- [x] `seq` increases by 1 per event.
+- [x] Unsubscribing one listener does not affect others.
+- [x] Invalid config throws at creation with a clear message.
+- [x] Snapshot is stable between changes (`getSnapshot() === getSnapshot()`).
+- [x] Tests pass with no wall-clock usage.
 
 **Files:** `src/kernel/config.ts`, `src/kernel/events/**`, `src/kernel/kernel.ts`, `tests/kernel/event-bus.test.ts`, `tests/kernel/config.test.ts`.
 

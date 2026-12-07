@@ -108,6 +108,18 @@
 - **Blockers:** none.
 - **Next:** start **K-002 — Event bus, config, kernel facade skeleton** on `kernel/K-002-event-bus`.
 
+## 2026-12-07 — Session 2 — K-002 event bus and facade
+
+- **Branch:** `kernel/K-002-event-bus`
+- **Done:** `createConfig` with §15 validation; typed event bus with monotonic `seq` and a bounded ring buffer; narrative logger helper; `createKernel` facade with `boot()`/`reset()`, cached skeleton snapshot, snapshot and event subscriptions, and placeholder actions returning `NOT_IMPLEMENTED`. 33 kernel tests across config, event bus, and facade.
+- **Decisions:** Events and payloads are frozen on emit; `reset()` clears history but keeps `seq` monotonic; the skeleton snapshot already has `FRAME_COUNT` empty frames and R1–R3 so later invariants hold from boot; pause/step/speed and scheduler/policy actions remain explicit no-ops until their tasks.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (44 passing), and `npm run build` pass locally.
+- **Commit/PR:** `418d13e` / [#7](https://github.com/roshaanahsan/GlassBox-Web-OS/pull/7)
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** None; waiting for UI review.
+- **Next:** After K-002 merges, start **K-003 — Tick lifecycle and boot/reset** on `kernel/K-003-tick`.
+
 ---
 
 ## 3. Current state
@@ -115,9 +127,9 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | none |
-| Last merged kernel PR | #2 — K-001 (`f93d474`) |
-| Next kernel task | K-002 |
+| Kernel task in progress | K-002 — REVIEW (`kernel/K-002-event-bus`) |
+| Last merged kernel PR | #5 — K2U-001 close-out (`b2d8b8b`) |
+| Next kernel task | K-003 |
 | Open kernel requests | none |
 | Known blockers | none |
 
@@ -129,6 +141,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: K-001 is merged as `f93d474`; start K-002 event bus and config validation on `kernel/K-002-event-bus`.
+> Next: K-002 is in review on `kernel/K-002-event-bus`; after it merges, start K-003 tick lifecycle on `kernel/K-003-tick`.
 
 If you are mid-task, say exactly where you stopped and what remains.
