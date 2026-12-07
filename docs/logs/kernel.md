@@ -131,6 +131,18 @@
 - **Blockers:** None.
 - **Next:** Start **K-003 — Tick lifecycle and boot/reset** on `kernel/K-003-tick`.
 
+## 2026-12-07 — Session 3 — K-003 tick lifecycle
+
+- **Branch:** `kernel/K-003-tick`
+- **Done:** `src/kernel/clock.ts` (booted flag, integer tick, guarded `advance()`, reset to tick 0 while booted); `createKernel()` now exposes `tick()`; `TICK_PHASES` drives the §6.2 order (resolve completions → freeze check → scheduler → execute → post-tick → deadlock check → stats/timeline → publish); frozen ticks record an idle slice and still publish; `kernel:tick` is the last event and reports `eventCount`; `reset()` clears stats/timeline/PID/freeze state and emits `kernel:reset` then `kernel:booted`; 11 tests in `tests/kernel/tick.test.ts`.
+- **Decisions:** `eventCount` counts the events emitted before the summary, so an idle tick reports `0` and the summary never counts itself. The snapshot is rebuilt after the summary so `lastEventSeq` equals its `seq`, while `subscribe` still fires only once the snapshot is ready. Pause/speed/step remain runtime-owned (§6.3) and are explicit facade no-ops. The phase bodies are empty seams for K-004–K-017.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (74 passing), and `npm run build` pass locally.
+- **Commit/PR:** `ecec741` / [#10](https://github.com/roshaanahsan/GlassBox-Web-OS/pull/10)
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** None; waiting for UI review.
+- **Next:** After K-003 merges, start **K-004 — PCB, process manager, spawn/kill/states** on `kernel/K-004-process-manager`.
+
 ---
 
 ## 3. Current state
@@ -138,9 +150,9 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | none |
+| Kernel task in progress | K-003 — REVIEW (`kernel/K-003-tick`) |
 | Last merged kernel PR | #7 — K-002 (`aa1fe01`) |
-| Next kernel task | K-003 |
+| Next kernel task | K-004 |
 | Open kernel requests | none |
 | Known blockers | none |
 
@@ -152,6 +164,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: K-002 is merged as `aa1fe01`; start K-003 tick lifecycle on `kernel/K-003-tick`.
+> Next: K-003 is in review on `kernel/K-003-tick`; after it merges, start K-004 process manager on `kernel/K-004-process-manager`.
 
 If you are mid-task, say exactly where you stopped and what remains.
