@@ -385,7 +385,7 @@ describe("createClockDriver", () => {
     expect(clock.pending()).toBe(0);
     expect(clock.runNext()).toBe(false);
 
-    driver.start();
+    driver.resume();
     expect(clock.pending()).toBe(1);
     clock.runNext();
     expect(ticks).toBe(1);
@@ -495,6 +495,8 @@ describe("delayForSpeed", () => {
     expect(delayForSpeed(2)).toBe(250);
     expect(delayForSpeed(0)).toBe(2000);
     expect(delayForSpeed(100)).toBe(62.5);
+    expect(delayForSpeed(Number.POSITIVE_INFINITY)).toBe(62.5);
+    expect(delayForSpeed(Number.NEGATIVE_INFINITY)).toBe(2000);
   });
 });
 

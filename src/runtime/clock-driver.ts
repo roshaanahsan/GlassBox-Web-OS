@@ -25,7 +25,7 @@ const defaultTimers: ClockTimers = {
 };
 
 export function clampSpeed(speed: number): number {
-  if (!Number.isFinite(speed)) {
+  if (Number.isNaN(speed)) {
     return SPEED_DEFAULT;
   }
 
@@ -41,6 +41,8 @@ export interface ClockDriver {
   readonly speed: number;
   /** Start the timer chain. Idempotent while running. */
   start(): void;
+  /** Resume a paused chain. Alias for `start()`. */
+  resume(): void;
   /** Stop the timer chain and clear the pending timeout. */
   pause(): void;
   /** Run one tick while paused. Does nothing while running. */
@@ -116,6 +118,10 @@ export function createClockDriver(options: ClockDriverOptions): ClockDriver {
     schedule();
   }
 
+  function resume(): void {
+    start();
+  }
+
   function pause(): void {
     if (disposed) {
       return;
@@ -168,6 +174,7 @@ export function createClockDriver(options: ClockDriverOptions): ClockDriver {
       return speed;
     },
     start,
+    resume,
     pause,
     step,
     setSpeed,
