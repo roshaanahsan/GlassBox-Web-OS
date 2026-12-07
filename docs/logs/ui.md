@@ -110,6 +110,18 @@
 - **Blockers:** None for U-002. U-004's real-kernel wiring needs K-003's `tick()` or U-003's mock.
 - **Next:** After merge, build **U-003 — Mock kernel and fixtures** on `ui/U-003-mock`.
 
+### 2026-12-07 — Session 5 — U-002 close-out and U-003 mock kernel
+
+- **Branch:** `ui/U-003-mock`
+- **Done:** Closed out U-002 after PR #8 squash-merged as `e45abb6` and marked it `DONE`. Added `src/mocks/mock-kernel.ts`, a deterministic live simulation implementing `ObserverAPI`/`KernelClient`: boot/reset, app spawning, RR/priority/SJF scheduling with quantum preemption, FIFO/LRU paging with swap and OOM, resources with deadlock detection and recovery, an in-memory file system with typed syscalls and block/complete latency, chaos injection (memory leak, fork bomb, forced deadlock), bounded event history, and snapshot/event subscriptions. Added `src/mocks/scenarios.ts` with five panel-ready fixtures: boot, five apps, memory pressure, deadlock, and recovery. Added 28 contract tests in `tests/contract/mock.test.ts`, including a reusable observer/client suite, invariant checks across every tick, live control/chaos scenarios, and module-boundary checks.
+- **Decisions:** The live simulation lets control actions, syscalls, scheduling, paging, deadlock, and chaos mutate contract-shaped state instead of replaying static snapshots; the canned fixtures stay separate for panel tests. Tests remain Node-only. The exclusion test recursively scans `src/**` outside `src/mocks/**` so an accidental production import fails CI. No shared contract, config, kernel, or runtime files changed.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (91 passing), and `npm run build` pass.
+- **Commit/PR:** pending in this session.
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** None.
+- **Next:** Review and merge U-003 on `ui/U-003-mock`; then build **U-004 — Boot screen and desktop shell** on `ui/U-004-desktop`.
+
 ---
 
 ## 3. Current state
@@ -117,9 +129,9 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| UI task in progress | U-002 — `REVIEW` on `ui/U-002-runtime` |
-| Last merged UI PR | #4 — U-001 (`abaa8c6`) |
-| Next UI task | U-003 |
+| UI task in progress | U-003 — `REVIEW` on `ui/U-003-mock` |
+| Last merged UI PR | #8 — U-002 (`e45abb6`) |
+| Next UI task | U-004 |
 | Open UI requests | none |
 | Known blockers | none |
 
@@ -131,6 +143,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: review and merge U-002 on `ui/U-002-runtime`; then build U-003 mock kernel on `ui/U-003-mock`.
+> Next: review and merge U-003 on `ui/U-003-mock`; then build U-004 boot screen and desktop shell on `ui/U-004-desktop`.
 
 If you are mid-task, say exactly where you stopped and what remains.
