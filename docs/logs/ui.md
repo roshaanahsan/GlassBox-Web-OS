@@ -80,11 +80,23 @@
 - **Done:** Token file and global reset; `Button`, `IconButton`, `Select`, `Badge`, `Tooltip`, and `Panel` primitives; desktop and X-Ray placeholder regions; app-level error boundary; desktop/X-Ray split with toggle and sub-1024 px drawer; 3 shell tests.
 - **Decisions:** CSS Modules on top of one token source; X-Ray opens by default and becomes a drawer below 1024 px; placeholder panels describe the runtime work instead of faking kernel data; tests use `renderToStaticMarkup` because Vitest is still Node-only and RTL/jsdom are not installed.
 - **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (11 passing), and `npm run build` pass; headless Chrome at 1440×900 confirmed the layout and `/GlassBox-Web-OS/` base path.
-- **Commit/PR:** `ui/U-001-shell`; PR opened after this entry.
+- **Commit/PR:** `afdb674` + `002db76`; PR #4 squash-merged as `abaa8c6`.
 - **Requests handled:** K2U-001, replied as `U2K-001`.
 - **Requests opened:** None.
 - **Blockers:** None.
 - **Next:** After U-001 merges, build **U-002 — Runtime provider, clock driver, hooks** on `ui/U-002-runtime`.
+
+### 2026-12-07 — Session 3 — U-001 review close-out
+
+- **Branch:** `docs/U-001-done`
+- **Done:** Moved the shell module to `src/styles/app-shell.module.css` after review (`002db76`); PR #4 approved and squash-merged by Kernel as `abaa8c6`; reviewed and merged the K2U-001 close-out (PR #5, `b2d8b8b`); marked U-001 `DONE`.
+- **Decisions:** Left the optional `92vw`/`30rem` literals as-is; the reviewer marked them non-blocking and the review fix stayed minimal.
+- **Tests:** typecheck, lint, 11 tests, and build pass on `002db76`; CI green on the merged head.
+- **Commit/PR:** `002db76` / PR #4, merged as `abaa8c6`; PR #5 merged as `b2d8b8b`; this close-out PR opened after this entry.
+- **Requests handled:** `K2U-001` (reply `U2K-001` merged in PR #4); reviewed Kernel PR #5.
+- **Requests opened:** None.
+- **Blockers:** None.
+- **Next:** Build **U-002 — Runtime provider, clock driver, hooks** on `ui/U-002-runtime`.
 
 ---
 
@@ -93,8 +105,8 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| UI task in progress | U-001 — REVIEW (PR pending) |
-| Last merged UI PR | none |
+| UI task in progress | none |
+| Last merged UI PR | #4 — U-001 (`abaa8c6`) |
 | Next UI task | U-002 |
 | Open UI requests | none |
 | Known blockers | none |
@@ -107,6 +119,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: review and merge U-001 on `ui/U-001-shell`, then build U-002 runtime provider on `ui/U-002-runtime`; do not start U-002 before U-001 merges.
+> Next: build U-002 runtime provider on `ui/U-002-runtime`; U-001 is merged as `abaa8c6`.
 
 If you are mid-task, say exactly where you stopped and what remains.
