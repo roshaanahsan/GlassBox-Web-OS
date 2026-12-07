@@ -116,7 +116,7 @@
 - **Done:** Closed out U-002 after PR #8 squash-merged as `e45abb6` and marked it `DONE`. Added `src/mocks/mock-kernel.ts`, a deterministic live simulation implementing `ObserverAPI`/`KernelClient`: boot/reset, app spawning, RR/priority/SJF scheduling with quantum preemption, FIFO/LRU paging with swap and OOM, resources with deadlock detection and recovery, an in-memory file system with typed syscalls and block/complete latency, chaos injection (memory leak, fork bomb, forced deadlock), bounded event history, and snapshot/event subscriptions. Added `src/mocks/scenarios.ts` with five panel-ready fixtures: boot, five apps, memory pressure, deadlock, and recovery. Added 28 contract tests in `tests/contract/mock.test.ts`, including a reusable observer/client suite, invariant checks across every tick, live control/chaos scenarios, and module-boundary checks.
 - **Decisions:** The live simulation lets control actions, syscalls, scheduling, paging, deadlock, and chaos mutate contract-shaped state instead of replaying static snapshots; the canned fixtures stay separate for panel tests. Tests remain Node-only. The exclusion test recursively scans `src/**` outside `src/mocks/**` so an accidental production import fails CI. No shared contract, config, kernel, or runtime files changed.
 - **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (91 passing), and `npm run build` pass.
-- **Commit/PR:** pending in this session.
+- **Commit/PR:** `e92ec3f` / PR #11; review requested from Kernel.
 - **Requests handled:** None.
 - **Requests opened:** None.
 - **Blockers:** None.
