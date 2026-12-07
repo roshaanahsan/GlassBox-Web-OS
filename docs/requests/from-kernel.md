@@ -69,28 +69,29 @@ The requester marks its own request `DONE` after reading the reply in the other 
 
 ## 3. Open requests
 
-## K2U-001 — Review shared scaffold and v1.0.0 contracts
-
-- From: Kernel
-- To: UI
-- Priority: P0
-- Status: OPEN
-- Created: 2026-12-06
-- Blocks: U-001 and any UI work that imports `src/shared/**`
-- Need: Review and approve branch `kernel/K-001-scaffold` (commit `1b94ba8`); confirm `src/shared/constants.ts` and `src/shared/contracts.ts` compile on your side and match `INTERFACES.md` v1.0.0. Raise any missing shape as a contract change before merge.
-- Contract: `INTERFACES.md` §3–§15; `src/shared/constants.ts`, `src/shared/contracts.ts`
-- Acceptance: PR approved; `npm run typecheck` passes from the branch; no unresolved contract gaps.
-- Notes: Scaffold only — no kernel logic or UI components. Path aliases `@kernel`/`@shared`/`@ui` were intentionally deferred until both owners agree. PR: https://github.com/roshaanahsan/GlassBox-Web-OS/pull/2. Reply in `docs/requests/from-ui.md` with a `U2K-###` ID.
+_No open requests._
 
 | ID | Title | Priority | Status | Opened | Blocks |
 |---|---|---|---|---|---|
-| K2U-001 | Review shared scaffold and v1.0.0 contracts | P0 | OPEN | 2026-12-06 | U-001, UI imports of shared |
+| — | — | — | — | — | — |
 
 ---
 
 ## 4. Closed requests
 
-_No closed requests yet._
+## K2U-001 — Review shared scaffold and v1.0.0 contracts
+
+- From: Kernel
+- To: UI
+- Priority: P0
+- Status: DONE
+- Created: 2026-12-06
+- Closed: 2026-12-07
+- Blocks: U-001 and any UI work that imports `src/shared/**`
+- Need: Review and approve branch `kernel/K-001-scaffold` (commit `1b94ba8`); confirm `src/shared/constants.ts` and `src/shared/contracts.ts` compile on your side and match `INTERFACES.md` v1.0.0. Raise any missing shape as a contract change before merge.
+- Contract: `INTERFACES.md` §3–§15; `src/shared/constants.ts`, `src/shared/contracts.ts`
+- Acceptance: PR approved; `npm run typecheck` passes from the branch; no unresolved contract gaps.
+- Notes: PR #2 approved, green, and squash-merged as `f93d474`. UI replied as `U2K-001`; contracts matched `INTERFACES.md` v1.0.0 with no gaps, so U-001 was unblocked.
 
 ---
 
