@@ -65,7 +65,7 @@
 | ID | Task | Priority | Depends on | Size | Status | Branch |
 |---|---|---|---|---|---|---|
 | U-001 | App shell, layout, design tokens | P0 | K-001 | M | DONE | ui/U-001-shell |
-| U-002 | Runtime provider, clock driver, hooks | P0 | U-001 | L | TODO | — |
+| U-002 | Runtime provider, clock driver, hooks | P0 | U-001 | L | REVIEW | ui/U-002-runtime |
 | U-003 | Mock kernel and fixtures | P0 | U-002 | M | TODO | — |
 | U-004 | Boot screen and desktop shell | P0 | U-002 | M | TODO | — |
 | U-005 | Window manager | P0 | U-004 | L | TODO | — |
@@ -145,11 +145,11 @@
 
 **Acceptance criteria:**
 
-- [ ] StrictMode does not create two kernels or two timers.
-- [ ] Pause stops ticks; step advances exactly one and only while paused.
-- [ ] Speed changes delay only.
-- [ ] Unmount cleans up timers and subscriptions.
-- [ ] Action-only components do not re-render on every tick (split contexts).
+- [x] StrictMode does not create two kernels or two timers.
+- [x] Pause stops ticks; step advances exactly one and only while paused.
+- [x] Speed changes delay only.
+- [x] Unmount cleans up timers and subscriptions.
+- [x] Action-only components do not re-render on every tick (split contexts).
 
 **Files:** `src/runtime/**`, `tests/ui/runtime.test.tsx`.
 
