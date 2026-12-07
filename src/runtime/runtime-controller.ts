@@ -347,8 +347,8 @@ export interface AppRuntimeOptions {
 
 /**
  * Build the app runtime and choose the mock or real kernel from
- * `VITE_USE_MOCK_KERNEL`. The composition root calls this once, outside React,
- * so StrictMode cannot create a duplicate runtime.
+ * `VITE_USE_MOCK_KERNEL`. The controller is not started; `KernelProvider`
+ * starts it in an effect after mount.
  */
 export function createAppRuntime(
   options: AppRuntimeOptions,

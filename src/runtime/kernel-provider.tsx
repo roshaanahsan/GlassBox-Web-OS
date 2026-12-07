@@ -6,7 +6,10 @@ import type { RuntimeController } from "./runtime-controller";
 export type RuntimeFactory = () => RuntimeController;
 
 export interface KernelProviderProps {
-  /** Must be stable (a module-level function). The provider creates it once. */
+  /**
+   * Must be stable (a module-level function) and must return an unstarted
+   * runtime. The provider creates it once and starts it in an effect.
+   */
   createRuntime: RuntimeFactory;
   children: ReactNode;
 }
