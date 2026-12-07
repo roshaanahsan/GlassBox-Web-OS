@@ -120,6 +120,17 @@
 - **Blockers:** None; waiting for UI review.
 - **Next:** After K-002 merges, start **K-003 — Tick lifecycle and boot/reset** on `kernel/K-003-tick`.
 
+### 2026-12-07 — K-002 merged
+
+- **Branch:** `docs/K-002-done`
+- **Done:** K-002 merged to `main` as `aa1fe01` (PR #7); the task board marks it `DONE`. No code changed in this follow-up.
+- **Tests:** CI on PR #7 passed; this follow-up is docs only.
+- **Commit/PR:** Docs-only follow-up on `docs/K-002-done`.
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** None.
+- **Next:** Start **K-003 — Tick lifecycle and boot/reset** on `kernel/K-003-tick`.
+
 ---
 
 ## 3. Current state
@@ -127,8 +138,8 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-002 — REVIEW (`kernel/K-002-event-bus`) |
-| Last merged kernel PR | #5 — K2U-001 close-out (`b2d8b8b`) |
+| Kernel task in progress | none |
+| Last merged kernel PR | #7 — K-002 (`aa1fe01`) |
 | Next kernel task | K-003 |
 | Open kernel requests | none |
 | Known blockers | none |
@@ -141,6 +152,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: K-002 is in review on `kernel/K-002-event-bus`; after it merges, start K-003 tick lifecycle on `kernel/K-003-tick`.
+> Next: K-002 is merged as `aa1fe01`; start K-003 tick lifecycle on `kernel/K-003-tick`.
 
 If you are mid-task, say exactly where you stopped and what remains.
