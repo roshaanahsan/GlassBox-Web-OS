@@ -114,7 +114,7 @@
 - **Done:** `createConfig` with §15 validation; typed event bus with monotonic `seq` and a bounded ring buffer; narrative logger helper; `createKernel` facade with `boot()`/`reset()`, cached skeleton snapshot, snapshot and event subscriptions, and placeholder actions returning `NOT_IMPLEMENTED`. 33 kernel tests across config, event bus, and facade.
 - **Decisions:** Events and payloads are frozen on emit; `reset()` clears history but keeps `seq` monotonic; the skeleton snapshot already has `FRAME_COUNT` empty frames and R1–R3 so later invariants hold from boot; pause/step/speed and scheduler/policy actions remain explicit no-ops until their tasks.
 - **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (44 passing), and `npm run build` pass locally.
-- **Commit/PR:** Pending; filled in after the branch is pushed and the PR opens.
+- **Commit/PR:** `418d13e` / [#7](https://github.com/roshaanahsan/GlassBox-Web-OS/pull/7)
 - **Requests handled:** None.
 - **Requests opened:** None.
 - **Blockers:** None; waiting for UI review.
