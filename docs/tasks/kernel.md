@@ -65,7 +65,7 @@
 | ID | Task | Priority | Depends on | Size | Status | Branch |
 |---|---|---|---|---|---|---|
 | K-001 | Shared scaffold and contracts | P0 | — | M | DONE | kernel/K-001-scaffold |
-| K-002 | Event bus, config, kernel facade skeleton | P0 | K-001 | M | REVIEW | kernel/K-002-event-bus |
+| K-002 | Event bus, config, kernel facade skeleton | P0 | K-001 | M | DONE | kernel/K-002-event-bus |
 | K-003 | Tick lifecycle and boot/reset | P0 | K-002 | M | TODO | — |
 | K-004 | PCB, process manager, spawn/kill/states | P0 | K-003 | L | TODO | — |
 | K-005 | Workload profiles and per-tick execution | P0 | K-004 | M | TODO | — |
