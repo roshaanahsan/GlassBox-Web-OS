@@ -104,7 +104,7 @@
 - **Done:** Added `clock-driver.ts` (`setTimeout` chain, pause/step/speed clamp, reentrancy guard), `runtime-controller.ts` (tickable kernel + driver + observer/client proxy, runtime-owned pause/speed overlay), `kernel-provider.tsx` and split state/action contexts, and `use-kernel.ts` (`useSnapshot`, `useKernelActions`, `useEvents` with `lastSeq`, `useProcess`). `createAppRuntime` selects `real` or `mock` from `VITE_USE_MOCK_KERNEL`. 19 new tests use a manual timer and a tickable fake kernel.
 - **Decisions:** The provider caches one runtime by stable factory identity, so StrictMode's double render cannot duplicate the kernel; its effect starts/stops the clock on mount/unmount, which also survives StrictMode's setup → cleanup → setup cycle. The runtime requires a facade with `boot()` and `tick()`; real-kernel integration therefore lands after K-003, while U-003's mock can satisfy it first. Tests stay Node-only (manual timers + `renderToStaticMarkup`) because jsdom/RTL are not installed and adding them would be a shared-config change.
 - **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (63 passing), and `npm run build` pass.
-- **Commit/PR:** `8d3d558` / PR #8 (`feat(ui): add runtime clock driver and kernel provider`); review requested from Kernel.
+- **Commit/PR:** `8d3d558` + `df7cf23` / PR #8 (`feat(ui): add runtime clock driver and kernel provider`); review requested from Kernel.
 - **Requests handled:** None.
 - **Requests opened:** None.
 - **Blockers:** None for U-002. U-004's real-kernel wiring needs K-003's `tick()` or U-003's mock.
