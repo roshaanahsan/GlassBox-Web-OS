@@ -98,6 +98,16 @@
 - **Blockers:** none.
 - **Next:** start **K-002 — Event bus, config, kernel facade skeleton** on `kernel/K-002-event-bus`.
 
+### 2026-12-07 — K2U-001 closed
+
+- **Branch:** `docs/K2U-001-done`
+- **Done:** Read `U2K-001` in `from-ui.md`; contracts matched `INTERFACES.md` v1.0.0 with no gaps. `K2U-001` marked `DONE` and moved to closed requests.
+- **Tests:** None — docs only.
+- **Commit/PR:** Docs-only follow-up on `docs/K2U-001-done`.
+- **Requests handled:** `K2U-001`.
+- **Blockers:** none.
+- **Next:** start **K-002 — Event bus, config, kernel facade skeleton** on `kernel/K-002-event-bus`.
+
 ---
 
 ## 3. Current state
@@ -108,7 +118,7 @@
 | Kernel task in progress | none |
 | Last merged kernel PR | #2 — K-001 (`f93d474`) |
 | Next kernel task | K-002 |
-| Open kernel requests | K2U-001 |
+| Open kernel requests | none |
 | Known blockers | none |
 
 Update this table at the end of every session.
