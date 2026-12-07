@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import styles from "./App.module.css";
+import styles from "./styles/app-shell.module.css";
 import { DesktopPlaceholder } from "./ui/desktop/DesktopPlaceholder";
 import { XRayPlaceholder } from "./ui/xray/XRayPlaceholder";
 
