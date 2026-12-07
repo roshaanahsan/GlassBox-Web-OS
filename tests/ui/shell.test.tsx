@@ -1,27 +1,54 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import App from "../../src/App";
+import App, { DesktopShell } from "../../src/App";
 import { ErrorBoundary } from "../../src/ui/components/ErrorBoundary";
 
 describe("app shell", () => {
-  it("renders the desktop and X-Ray regions", () => {
+  it("starts on the boot screen", () => {
     const markup = renderToStaticMarkup(<App />);
 
+    expect(markup).toContain('aria-label="Boot sequence"');
+    expect(markup).toContain("Booting desktop");
+    expect(markup).toContain("Skip boot sequence");
+    expect(markup).not.toContain('aria-label="Desktop workspace"');
+  });
+
+  it("renders the desktop and X-Ray regions", () => {
+    const markup = renderToStaticMarkup(
+      <DesktopShell xrayOpen onToggleXRay={() => {}} onReset={() => {}} />,
+    );
+
     expect(markup).toContain("Desktop");
+    expect(markup).toContain('aria-label="Desktop workspace"');
+    expect(markup).toContain('aria-label="Taskbar"');
     expect(markup).toContain("X-Ray");
     expect(markup).toContain("CPU timeline");
     expect(markup).toContain("Memory and swap");
+    expect(markup).toContain('data-xray-open="true"');
   });
 
   it("exposes labelled shell controls", () => {
-    const markup = renderToStaticMarkup(<App />);
+    const markup = renderToStaticMarkup(
+      <DesktopShell xrayOpen onToggleXRay={() => {}} onReset={() => {}} />,
+    );
 
     expect(markup).toContain('aria-label="Toggle X-Ray panel"');
     expect(markup).toContain('aria-pressed="true"');
     expect(markup).toContain('aria-label="Close X-Ray panel"');
+    expect(markup).toContain('aria-label="Reset simulation"');
     expect(markup).toContain('aria-label="Desktop workspace"');
     expect(markup).toContain('aria-label="X-Ray panel"');
+  });
+
+  it("removes the X-Ray region when it is closed", () => {
+    const markup = renderToStaticMarkup(
+      <DesktopShell xrayOpen={false} onToggleXRay={() => {}} onReset={() => {}} />,
+    );
+
+    expect(markup).toContain('data-xray-open="false"');
+    expect(markup).toContain('aria-pressed="false"');
+    expect(markup).not.toContain('aria-label="X-Ray panel"');
   });
 
   it("renders its children while healthy", () => {
