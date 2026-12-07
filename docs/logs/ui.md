@@ -74,6 +74,18 @@
 - **Blockers:** None; the PR needs the other owner's approval.
 - **Next:** After merge, run `/build` for **U-001 — App shell, layout, design tokens** on `ui/U-001-shell`.
 
+### 2026-12-06 — Session 2 — U-001 app shell
+
+- **Branch:** `ui/U-001-shell`
+- **Done:** Token file and global reset; `Button`, `IconButton`, `Select`, `Badge`, `Tooltip`, and `Panel` primitives; desktop and X-Ray placeholder regions; app-level error boundary; desktop/X-Ray split with toggle and sub-1024 px drawer; 3 shell tests.
+- **Decisions:** CSS Modules on top of one token source; X-Ray opens by default and becomes a drawer below 1024 px; placeholder panels describe the runtime work instead of faking kernel data; tests use `renderToStaticMarkup` because Vitest is still Node-only and RTL/jsdom are not installed.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (11 passing), and `npm run build` pass; headless Chrome at 1440×900 confirmed the layout and `/GlassBox-Web-OS/` base path.
+- **Commit/PR:** `ui/U-001-shell`; PR opened after this entry.
+- **Requests handled:** K2U-001, replied as `U2K-001`.
+- **Requests opened:** None.
+- **Blockers:** None.
+- **Next:** After U-001 merges, build **U-002 — Runtime provider, clock driver, hooks** on `ui/U-002-runtime`.
+
 ---
 
 ## 3. Current state
@@ -81,11 +93,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| UI task in progress | none |
+| UI task in progress | U-001 — REVIEW (PR pending) |
 | Last merged UI PR | none |
-| Next UI task | U-001 |
+| Next UI task | U-002 |
 | Open UI requests | none |
-| Known blockers | K-001 contracts |
+| Known blockers | none |
 
 Update this table at the end of every session.
 
@@ -95,6 +107,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: build U-002 runtime provider against the mock kernel on `ui/U-002-runtime`; U-001 is merged.
+> Next: review and merge U-001 on `ui/U-001-shell`, then build U-002 runtime provider on `ui/U-002-runtime`; do not start U-002 before U-001 merges.
 
 If you are mid-task, say exactly where you stopped and what remains.

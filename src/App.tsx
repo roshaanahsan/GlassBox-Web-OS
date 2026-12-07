@@ -1,8 +1,22 @@
+import { useState } from "react";
+
+import styles from "./styles/app-shell.module.css";
+import { DesktopPlaceholder } from "./ui/desktop/DesktopPlaceholder";
+import { XRayPlaceholder } from "./ui/xray/XRayPlaceholder";
+
 export default function App() {
+  const [xrayOpen, setXrayOpen] = useState(true);
+
   return (
-    <main>
-      <h1>GlassBox Web OS</h1>
-      <p>Shared scaffold is in place. The kernel and desktop are not wired yet.</p>
-    </main>
+    <div className={styles.shell} data-xray-open={xrayOpen ? "true" : "false"}>
+      <div className={styles.desktopSlot}>
+        <DesktopPlaceholder xrayOpen={xrayOpen} onToggleXRay={() => setXrayOpen((open) => !open)} />
+      </div>
+      {xrayOpen ? (
+        <div className={styles.xraySlot}>
+          <XRayPlaceholder onClose={() => setXrayOpen(false)} />
+        </div>
+      ) : null}
+    </div>
   );
 }
