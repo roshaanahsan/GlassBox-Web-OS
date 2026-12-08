@@ -146,6 +146,18 @@
 - **Blockers:** None.
 - **Next:** Review and merge U-005; then build **U-006 — Taskbar, launcher, reset** on `ui/U-006-taskbar-launcher`.
 
+### 2026-12-08 — Session 8 — U-006 taskbar, launcher, reset
+
+- **Branch:** `ui/U-006-taskbar-launcher`
+- **Done:** Added `Taskbar.tsx` (brand, launcher, one window button per open window, live tick, X-Ray toggle, reset confirmation, launch-error alert) and `AppLauncher.tsx` (five-app menu, focus-first-item on open, arrow/Home/End/Escape/Tab keys, trigger focus restore). `Desktop.tsx` now renders the taskbar component instead of its shell-only footer. `App.tsx` mounts `KernelProvider` inside the desktop phase, reads `snapshot.kernel.tick`, spawns through `client.spawnApp`, focuses or restores an existing app window instead of duplicating it, and calls `kernel.reset()` before returning to boot. `WindowTaskList.tsx` now labels and marks running, minimised, and terminated windows distinctly. Added `launch-app.ts` for deterministic launch planning. 13 new taskbar/launcher tests plus updated shell and window-manager fixtures.
+- **Decisions:** The production composition root in `main.tsx` injects only the real kernel facade. The mock is injected by UI tests because the contract test forbids production source from importing `src/mocks/**`; the mock therefore stays out of the deployed bundle while every new interaction is tested against contract-compliant shapes. Reset calls the kernel first, then the phase switch unmounts both providers, which stops the clock and clears window state. Labels never rely on colour alone: minimised buttons say “Restore …” and terminated buttons strike the title and say “Show terminated …”. The existing Node-only test strategy is unchanged; no shared contract or config files were touched.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (165 passing), and `npm run build` pass. Headless Chrome at 1440×900 confirmed the full taskbar, live tick, launcher trigger, X-Ray layout, and watermark.
+- **Commit/PR:** PR #16 (https://github.com/roshaanahsan/GlassBox-Web-OS/pull/16); review requested from Kernel.
+- **Requests handled:** Closed out merged U-005 (`3a831f8`, PR #14) in the task board.
+- **Requests opened:** None.
+- **Blockers:** None.
+- **Next:** Review and merge U-006; then build **U-007 — Terminal app** on `ui/U-007-terminal`.
+
 ---
 
 ## 3. Current state
@@ -153,9 +165,9 @@
 | Item | Value |
 |---|---|
 | Current milestone | M1 — Desktop |
-| UI task in progress | U-005 — `REVIEW` on `ui/U-005-window-manager` |
-| Last merged UI PR | #12 — U-004 (`d2e4f7c`) |
-| Next UI task | U-006 |
+| UI task in progress | U-006 — `REVIEW` on `ui/U-006-taskbar-launcher` |
+| Last merged UI PR | #14 — U-005 (`3a831f8`) |
+| Next UI task | U-007 |
 | Open UI requests | none |
 | Known blockers | none |
 
@@ -167,6 +179,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: review and merge U-005 on `ui/U-005-window-manager`; then build U-006 taskbar, launcher, and reset on `ui/U-006-taskbar-launcher`.
+> Next: review and merge U-006 on `ui/U-006-taskbar-launcher`; then build U-007 Terminal on `ui/U-007-terminal`.
 
 If you are mid-task, say exactly where you stopped and what remains.

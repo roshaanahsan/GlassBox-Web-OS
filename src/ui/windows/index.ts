@@ -9,6 +9,7 @@ export type { CloseProcessHook, WindowActions } from "./window-context";
 export {
   APP_DESCRIPTIONS,
   APP_GLYPHS,
+  APP_LAUNCH_ORDER,
   APP_TITLES,
   EMPTY_WINDOW_BOUNDS,
   WINDOW_CASCADE_OFFSET,
@@ -21,8 +22,10 @@ export {
   clampWindowPosition,
   createWindowManagerState,
   defaultWindowGeometry,
+  findLiveWindowByApp,
   windowManagerReducer,
 } from "./window-state";
+export { taskButtonLabel } from "./window-task-label";
 export type {
   OpenWindowInput,
   WindowAction,

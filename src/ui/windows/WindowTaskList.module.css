@@ -97,6 +97,18 @@
   white-space: nowrap;
 }
 
+.endedLabel {
+  text-decoration: line-through;
+}
+
+.endedMark {
+  flex-shrink: 0;
+  color: var(--color-danger);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: var(--leading-none);
+}
+
 .minimized {
   opacity: var(--opacity-muted);
 }
