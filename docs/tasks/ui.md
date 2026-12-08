@@ -66,8 +66,8 @@
 |---|---|---|---|---|---|---|
 | U-001 | App shell, layout, design tokens | P0 | K-001 | M | DONE | ui/U-001-shell |
 | U-002 | Runtime provider, clock driver, hooks | P0 | U-001 | L | DONE | ui/U-002-runtime |
-| U-003 | Mock kernel and fixtures | P0 | U-002 | M | REVIEW | ui/U-003-mock |
-| U-004 | Boot screen and desktop shell | P0 | U-002 | M | TODO | — |
+| U-003 | Mock kernel and fixtures | P0 | U-002 | M | DONE | ui/U-003-mock |
+| U-004 | Boot screen and desktop shell | P0 | U-002 | M | REVIEW | ui/U-004-desktop |
 | U-005 | Window manager | P0 | U-004 | L | TODO | — |
 | U-006 | Taskbar, launcher, reset | P0 | U-005 | M | TODO | — |
 | U-007 | Terminal app | P0 | U-005, U-003 | L | TODO | — |
@@ -203,11 +203,11 @@
 
 **Acceptance criteria:**
 
-- [ ] Boot completes or can be skipped.
-- [ ] Desktop appears with taskbar and X-Ray.
-- [ ] Reduced-motion users see a static boot, not a long animation.
-- [ ] Reload starts clean.
-- [ ] No layout shift when the X-Ray appears.
+- [x] Boot completes or can be skipped.
+- [x] Desktop appears with taskbar and X-Ray.
+- [x] Reduced-motion users see a static boot, not a long animation.
+- [x] Reload starts clean.
+- [x] No layout shift when the X-Ray appears.
 
 **Files:** `src/ui/desktop/BootScreen.tsx`, `src/ui/desktop/Desktop.tsx`.
 

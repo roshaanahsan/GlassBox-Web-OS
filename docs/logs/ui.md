@@ -122,6 +122,18 @@
 - **Blockers:** None.
 - **Next:** Review and merge U-003 on `ui/U-003-mock`; then build **U-004 — Boot screen and desktop shell** on `ui/U-004-desktop`.
 
+### 2026-12-07 — Session 6 — U-004 boot screen and desktop shell
+
+- **Branch:** `ui/U-004-desktop`
+- **Done:** Added `BootScreen.tsx` (1.5 s animated progress/log, click or Enter/Space/Escape skip, timer cleanup, live `prefers-reduced-motion` detection) with `boot-timing.ts` and `use-reduced-motion.ts`; added `Desktop.tsx` (wallpaper/grid workspace, bottom taskbar, X-Ray toggle, reset control, window-layer slot) and its CSS module. `App.tsx` now runs a `booting → desktop` state machine, composes the desktop and X-Ray in one commit, and sends Reset back to boot with the X-Ray restored. Added static-markup tests for boot, timing, shell regions, controls, and the closed X-Ray state. 97 tests pass.
+- **Decisions:** The boot log shows `KERNEL_VERSION` and `CONTRACT_VERSION` from `src/shared` and contains no invented PIDs, ticks, or memory figures. The runtime provider is still not mounted: the real facade needs K-003's `tick()` before U-002's controller can start it, and U-004 depends only on U-002. The taskbar is intentionally shell-only; U-006 owns the launcher, live tick, and full reset wiring. `DesktopShell` is exported from `App.tsx` so composition is testable without driving the timer.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (97 passing), and `npm run build` pass.
+- **Commit/PR:** `e40ccc1` / PR #12; review requested from Kernel.
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** None. Runtime integration still waits for K-003 or a dedicated wiring task.
+- **Next:** Review and merge U-004 on `ui/U-004-desktop`; then build **U-005 — Window manager** on `ui/U-005-window-manager`.
+
 ---
 
 ## 3. Current state
@@ -129,9 +141,9 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| UI task in progress | U-003 — `REVIEW` on `ui/U-003-mock` |
-| Last merged UI PR | #8 — U-002 (`e45abb6`) |
-| Next UI task | U-004 |
+| UI task in progress | U-004 — `REVIEW` on `ui/U-004-desktop` |
+| Last merged UI PR | #11 — U-003 (`1822457`) |
+| Next UI task | U-005 |
 | Open UI requests | none |
 | Known blockers | none |
 
@@ -143,6 +155,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: review and merge U-003 on `ui/U-003-mock`; then build U-004 boot screen and desktop shell on `ui/U-004-desktop`.
+> Next: review and merge U-004 on `ui/U-004-desktop`; then build U-005 window manager on `ui/U-005-window-manager`.
 
 If you are mid-task, say exactly where you stopped and what remains.
