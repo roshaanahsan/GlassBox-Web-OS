@@ -183,7 +183,7 @@
 - **Done:** Added `src/kernel/process/workload.ts` (profile lookup, override resolution, priority clamping moved out of the PCB). The PCB now stores `idleTicks`, `memoryAccessEveryTicks`, and `accessCounter`. The process manager gained `accrueWaitTicks`, `wakeCompleted`, `executeCurrent`, and the `onMemoryAccess` hook. Facade tick step 3 now accrues wait time and wakes I/O sleeps; step 6 executes the RUNNING process, and CPU attribution comes from the PID that actually ran (Roshaan's integration note: `executeCurrent` re-checks the RUNNING state and clears a stale current PID instead of running a WAITING/DONE process).
 - **Decisions:** `waitTicks` counts READY as well as WAITING because both are non-running time (matches the mock kernel and F-037). Waking resets `remainingTicks` to `burstTicks` and `quantumUsed` to 0; `accessCounter` persists across bursts so the memory cadence is continuous. The memory hook receives `virtualPage = (pid + accessIndex) % ceil(memoryMB / frameSizeMB)`, so K-011 only has to map the page. `DEFAULT_WORKLOAD_PROFILES` stays in the shared contract and is re-exported from `workload.ts`, so the UI and mock keep reading one table.
 - **Tests:** `tests/kernel/workload.test.ts` (13 tests) covers the exact profile table, overrides and clamping, burst → wait → wake for all five apps, a second burst, `waitTicks` accounting, no execution while WAITING/DONE, the memory-hook interval, and facade wiring. Full local suite 165 tests; typecheck, lint, and build pass.
-- **Commit/PR:** PR pending on `kernel/K-005-workload`.
+- **Commit/PR:** `252643d` / [#15](https://github.com/roshaanahsan/GlassBox-Web-OS/pull/15)
 - **Requests handled:** None.
 - **Requests opened:** None.
 - **Blockers:** None.
