@@ -326,21 +326,33 @@
 - **Blockers:** #28 still needs one approval; #29 and #30 are stacked behind it. U-010/U-011 direction waits on U2K-003.
 - **Next:** Land #28, retarget and merge #29, retarget and merge #30, then start **U-021 — UI tests and visual polish**. If the apps are prioritised instead, rebuild U-010/U-011 per U2K-003. U-022 cannot start until K-021.
 
+### 2026-12-14 — Session 22 — U-010 file explorer resume
+
+- **Branch:** `ui/U-010-file-explorer`, rebased onto `main` at `59d3891` after U-018 and U-020 landed.
+- **Done:** Revived the parked U-010 branch instead of rebuilding it. Resolved the rebase conflicts so `Window.tsx` renders Calculator and File Explorer alongside Terminal and Notepad, kept the `fileRequest` path that opens a text file in a new or existing Notepad window, corrected U-018 and U-020 to `DONE` on the UI task board, and moved U-010 to `REVIEW`. File Explorer keeps its folder-tree sidebar, breadcrumb/up navigation, `readdir` entry list, inline new-file/new-folder creation, delete confirmation, `fs:*` live refresh, and empty/error/terminated states.
+- **Decisions:** Preserved the existing `fileRequest` token flow so unsaved Notepad drafts still prompt before redirecting. No shared contract, kernel, or configuration change; U-010 uses only the existing filesystem/syscall and `spawnApp`/`closeApp` contracts. U-011 stays `TODO` until U-010 merges.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (324 passing across 25 files), and `npm run build` pass on the rebased head. The nine U-010 tests cover tree/list navigation, keyboard movement, create/delete, blocked non-empty folder deletion, live filesystem refresh, Notepad handoff, and terminated state. Headless Chrome at 1440×900 with a temporary mock kernel confirmed the File Explorer tree/list, breadcrumb, status bar, and live X-Ray panel; `scrollWidth` matched `innerWidth` and the temporary wiring was reverted before commit.
+- **Commit/PR:** PR #44 (https://github.com/roshaanahsan/GlassBox-Web-OS/pull/44); review requested from Kernel.
+- **Requests handled:** U2K-002 (closed: #28, #29, and #30 merged) and U2K-003 (closed: human chose to resume the existing U-010/U-011 branches).
+- **Requests opened:** None; every field comes from the existing `filesystem` snapshot and syscall contract.
+- **Blockers:** Kernel PR #32 is still `dirty` on `docs/tasks/kernel.md` and `docs/logs/kernel.md`; #33–#42 are approved and green but wait on the stack. UI work is unblocked.
+- **Next:** Review and merge U-010; then build **U-011 — Task Manager app** on `ui/U-011-task-manager`.
+
 ---
 
 ## 3. Current state
 
 | Item | Value |
 |---|---|
-| Current milestone | M4 — Interaction (UI); kernel still completing M1 process core |
-| Overall completion | ~50% size-weighted estimate: UI ~72% including the open PRs, kernel ~27% |
-| Last merged UI PR | #29 — U-018 (`afb56bc`) |
-| UI task in progress | U-020 — `REVIEW` on `ui/U-020-responsive-a11y` (PR #30) |
-| Kernel state | K-001–K-006 merged, K-006 as `428fab6`; K-007 next |
-| PR stack | #30 only; retargeted to `main` by Kernel review |
-| Next UI task | U-021 after #30 merges; U-010/U-011 depend on the U2K-003 decision |
-| Open UI requests | U2K-002 (review #30), U2K-003 (U-010/U-011 approach), U2K-004 (kernel board sync) |
-| Known blockers | U-010/U-011 branches need an open-PR-or-rebuild decision |
+| Current milestone | M4 — Interaction (UI); kernel completing memory and paging |
+| Overall completion | ~50% size-weighted estimate: UI ~72% merged, kernel ~27% merged |
+| Last merged UI PR | #30 — U-020 (`62938d1`) |
+| UI task in progress | U-010 — `REVIEW` on `ui/U-010-file-explorer` (PR #44) |
+| Kernel state | K-001–K-006 merged; K-007 `/ #32` blocked by a docs conflict, #33–#42 approved and queued |
+| PR stack | #32 `dirty`; #33–#42 clean, green, approved, and waiting on their parents |
+| Next UI task | U-011 after U-010 merges |
+| Open UI requests | U2K-004 (kernel board sync) |
+| Known blockers | Kernel stack #32–#42 cannot land until #32's task/log conflict is resolved |
 
 Update this table at the end of every session.
 
@@ -350,6 +362,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: merge U-020/PR #30 after Kernel review, then start U-021 UI tests and visual polish; confirm the U-010/U-011 approach once U2K-003 is answered, and wait for K-021 before U-022.
+> Next: merge U-010 after review, then build U-011 Task Manager; keep the kernel stack parked until #32's task/log conflict is resolved and #33–#42 can land in order.
 
 If you are mid-task, say exactly where you stopped and what remains.

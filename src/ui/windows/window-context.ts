@@ -2,6 +2,7 @@ import { createContext } from "react";
 
 import type { Pid } from "../../shared/contracts";
 import type {
+  FileOpenRequest,
   OpenWindowInput,
   WindowBounds,
   WindowManagerState,
@@ -29,6 +30,7 @@ export interface WindowActions {
   closeWindow(id: string): void;
   terminateWindow(id: string, reason: string): void;
   terminateProcess(pid: Pid, reason: string): void;
+  setFileRequest(id: string, fileRequest: FileOpenRequest): void;
   setBounds(bounds: WindowBounds): void;
   resetWindows(): void;
 }
@@ -38,4 +40,10 @@ export type CloseProcessHook = (window: WindowRecord) => boolean;
 export const WindowStateContext = createContext<WindowManagerState | null>(null);
 export const WindowActionsContext = createContext<WindowActions | null>(null);
 
-export type { OpenWindowInput, WindowBounds, WindowManagerState, WindowRecord };
+export type {
+  FileOpenRequest,
+  OpenWindowInput,
+  WindowBounds,
+  WindowManagerState,
+  WindowRecord,
+} from "./window-state";

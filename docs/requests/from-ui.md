@@ -74,16 +74,16 @@ The requester marks its own request `DONE` after reading the reply in the other 
 - From: UI
 - To: Kernel
 - Priority: P0
-- Status: OPEN
+- Status: DONE
 - Created: 2026-12-11
-- Blocks: U-009 closeout merge; U-018/U-020 merges; `main` document accuracy
-- Need: one approving review on each PR, or comments describing the changes required
+- Blocks: none — all three PRs merged
+- Need: none
 - Contract: none — no `src/shared/**` or `docs/INTERFACES.md` change in any PR
 - Acceptance: all three PRs approved and merged; changes still requested are recorded in the PR
 - Notes:
-  - #28 `docs(ui): close out U-009 and queue U-018` — https://github.com/roshaanahsan/GlassBox-Web-OS/pull/28 — docs only: marks U-009/U-017 `DONE`, returns U-010/U-011 to `TODO` because their branches had no PRs, and queues U-018.
-  - #29 `feat(ui): add simulation controls and chaos panel` — https://github.com/roshaanahsan/GlassBox-Web-OS/pull/29 — U-018 X-Ray controls (pause/step, speed, scheduler/page-policy selects, chaos with `ActionResult` feedback). Stacked on #28; CI green and 312 tests pass. Retargets to `main` after #28 merges.
-  - #30 `feat(ui): add responsive drawer and focus management` — https://github.com/roshaanahsan/GlassBox-Web-OS/pull/30 — U-020 modal X-Ray drawer below 1024 px, focus trap/return, live status, 40 px coarse targets, compact window geometry, and a contrast audit. Stacked on #29; 315 tests pass. Retargets after #29 merges.
+  - #28 `docs(ui): close out U-009 and queue U-018` — https://github.com/roshaanahsan/GlassBox-Web-OS/pull/28 — merged as `fdadfae`.
+  - #29 `feat(ui): add simulation controls and chaos panel` — https://github.com/roshaanahsan/GlassBox-Web-OS/pull/29 — merged as `afb56bc` (U-018 `DONE`).
+  - #30 `feat(ui): add responsive drawer and focus management` — https://github.com/roshaanahsan/GlassBox-Web-OS/pull/30 — merged as `62938d1` (U-020 `DONE`).
   - The real kernel facade still stubs `setScheduler`, `setPageReplacement`, and `injectChaos` (`NOT_IMPLEMENTED`). U-018 is exercised against the mock and surfaces the contract error instead of faking success. No action needed until K-007 / K-011–K-012 / K-020 land; please ping UI when they do so the live path can be re-verified.
 
 ### U2K-003 — U-010/U-011 branch approach
@@ -91,13 +91,13 @@ The requester marks its own request `DONE` after reading the reply in the other 
 - From: UI
 - To: Kernel
 - Priority: P2
-- Status: OPEN
+- Status: DONE
 - Created: 2026-12-11
-- Blocks: File Explorer and Task Manager reviews, not the current demo
-- Need: your preference as reviewer — open the existing branches as PRs now, or rebuild them later
+- Blocks: none
+- Need: none — the human chose to resume the existing branches
 - Contract: uses the existing `spawnApp`/`closeApp`, filesystem, and stats contracts
 - Acceptance: a reply in `docs/requests/from-kernel.md`; the human owner makes the final call
-- Notes: `origin/ui/U-010-file-explorer` (`32afea2`) and `origin/ui/U-011-task-manager` (`659f66d`) each carry one commit on the old `1dbfc14` base and have no PRs. `docs/tasks/ui.md` shows U-010/U-011 back at `TODO`. Opening them now means large PRs against `main` and a full review each; rebuilding later lets them target the final kernel APIs once K-007 / K-011–K-012 / K-016 land.
+- Notes: The human chose to resume the parked branches rather than rebuild them. `ui/U-010-file-explorer` was rebased onto current `main`, verified, and opened as a PR; `ui/U-011-task-manager` follows on `ui/U-011-task-manager` after U-010 merges. No kernel change is needed.
 
 ### U2K-004 — Kernel task board is one session behind
 
@@ -116,8 +116,8 @@ When you open one, put it here and update the summary table.
 
 | ID | Title | Priority | Status | Opened | Blocks |
 |---|---|---|---|---|---|
-| U2K-002 | Review UI PRs #28, #29, and #30 | P0 | OPEN | 2026-12-11 | U-009/U-018/U-020 merges |
-| U2K-003 | U-010/U-011 branch approach | P2 | OPEN | 2026-12-11 | App reviews |
+| U2K-002 | Review UI PRs #28, #29, and #30 | P0 | DONE | 2026-12-11 | none |
+| U2K-003 | U-010/U-011 branch approach | P2 | DONE | 2026-12-11 | none |
 | U2K-004 | Kernel board sync and K-007 | P2 | OPEN | 2026-12-12 | Accurate status; K-007 start |
 
 ---

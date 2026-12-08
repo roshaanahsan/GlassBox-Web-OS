@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
   type KeyboardEvent,
 } from "react";
@@ -12,9 +13,14 @@ import type {
   Tick,
 } from "../../shared/contracts";
 import { MAX_FILE_SIZE_BYTES } from "../../shared/constants";
-import { useKernelActions, useProcess } from "../../runtime/use-kernel";
+import {
+  useEvents,
+  useKernelActions,
+  useProcess,
+} from "../../runtime/use-kernel";
 import { Button } from "../../ui/components/Button";
 import { cx } from "../../ui/components/cx";
+import type { FileOpenRequest } from "../../ui/windows/window-state";
 import {
   DEFAULT_NOTEPAD_PATH,
   NOTEPAD_HOME,
@@ -278,7 +284,9 @@ export function NotepadView({
 export interface NotepadProps {
   pid: Pid;
   /** File Explorer passes a path here in U-010. */
-  initialPath?: string;
+  initialPath?: string | undefined;
+  /** File Explorer updates this when focusing an already-open Notepad window. */
+  fileRequest?: FileOpenRequest | undefined;
 }
 
 /**
@@ -290,10 +298,12 @@ export interface NotepadProps {
 export function Notepad({
   pid,
   initialPath = DEFAULT_NOTEPAD_PATH,
+  fileRequest,
 }: NotepadProps) {
   const actions = useKernelActions();
+  const events = useEvents();
   const process = useProcess(pid);
-  const [path, setPath] = useState(initialPath);
+  const [path, setPath] = useState(fileRequest?.path ?? initialPath);
   const [content, setContent] = useState("");
   const [savedContent, setSavedContent] = useState("");
   const [savedAtTick, setSavedAtTick] = useState<Tick | null>(null);
@@ -303,6 +313,8 @@ export function Notepad({
   const [browseEntries, setBrowseEntries] = useState<FileEntry[]>([]);
   const [browseError, setBrowseError] = useState<string | null>(null);
   const [pendingPath, setPendingPath] = useState<string | null>(null);
+  const lastFileTokenRef = useRef<number | null>(fileRequest?.token ?? null);
+  const lastFsEventSeqRef = useRef(0);
 
   const processState = process?.state ?? "DONE";
   const ended = processState === "DONE";
@@ -372,6 +384,45 @@ export function Notepad({
   const cancelOpen = useCallback(() => {
     setPendingPath(null);
   }, []);
+
+  useEffect(() => {
+    if (fileRequest === undefined) {
+      return;
+    }
+
+    if (lastFileTokenRef.current === fileRequest.token) {
+      return;
+    }
+
+    lastFileTokenRef.current = fileRequest.token;
+
+    if (fileRequest.path !== path) {
+      requestOpen(fileRequest.path);
+    }
+  }, [fileRequest, path, requestOpen]);
+
+  useEffect(() => {
+    if (events.length === 0) {
+      return;
+    }
+
+    const latest = events[events.length - 1];
+
+    if (!latest || latest.seq <= lastFsEventSeqRef.current) {
+      return;
+    }
+
+    const hasFsEvent = events.some(
+      (event) =>
+        event.seq > lastFsEventSeqRef.current &&
+        (event.type.startsWith("fs:") || event.type === "kernel:reset"),
+    );
+    lastFsEventSeqRef.current = latest.seq;
+
+    if (hasFsEvent && openDialog) {
+      browse(browsePath);
+    }
+  }, [browse, browsePath, events, openDialog]);
 
   const save = useCallback(() => {
     if (!dirty || ended || waitingPath !== null) {
