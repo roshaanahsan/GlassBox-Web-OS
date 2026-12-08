@@ -1,18 +1,19 @@
 import type { ReactNode } from "react";
 
-import { IconButton } from "../components/IconButton";
-import { Tooltip } from "../components/Tooltip";
-import { PanelRightIcon, ResetIcon } from "../components/icons";
+import type { AppKind } from "../../shared/contracts";
+import { Taskbar } from "./Taskbar";
 import styles from "./Desktop.module.css";
 
 export interface DesktopProps {
   xrayOpen: boolean;
   onToggleXRay: () => void;
   onReset: () => void;
+  tick: number;
+  onLaunch?: ((kind: AppKind) => void) | undefined;
+  launchError?: string | null | undefined;
+  onDismissLaunchError?: (() => void) | undefined;
   /** True when at least one window is open; hides the desktop watermark. */
   hasWindows?: boolean;
-  /** Taskbar centre slot; U-006 extends it with the launcher and tick. */
-  taskbarCenter?: ReactNode;
   /** Window layer slot; U-005 mounts the window manager here. */
   children?: ReactNode;
 }
@@ -28,8 +29,11 @@ export function Desktop({
   xrayOpen,
   onToggleXRay,
   onReset,
+  tick,
+  onLaunch,
+  launchError,
+  onDismissLaunchError,
   hasWindows = false,
-  taskbarCenter,
   children,
 }: DesktopProps) {
   return (
@@ -38,7 +42,10 @@ export function Desktop({
         className={styles.canvas}
         data-has-windows={hasWindows ? "true" : "false"}
       >
-        <div className={styles.watermark} aria-hidden={hasWindows ? "true" : undefined}>
+        <div
+          className={styles.watermark}
+          aria-hidden={hasWindows ? "true" : undefined}
+        >
           <span className={styles.watermarkMark} aria-hidden="true">
             GB
           </span>
@@ -48,48 +55,15 @@ export function Desktop({
         {children}
       </div>
 
-      <footer className={styles.taskbar} aria-label="Taskbar">
-        <div className={styles.brand}>
-          <span className={styles.brandMark} aria-hidden="true">
-            GB
-          </span>
-          <span className={styles.brandCopy}>
-            <span className={styles.brandName}>GlassBox</span>
-            <span className={styles.brandMeta}>Web OS</span>
-          </span>
-        </div>
-
-        {taskbarCenter ?? (
-          <p className={styles.windowStatus}>No windows open</p>
-        )}
-
-        <div className={styles.actions}>
-          <Tooltip
-            label={xrayOpen ? "Hide X-Ray panel" : "Show X-Ray panel"}
-            placement="left"
-          >
-            <IconButton
-              label="Toggle X-Ray panel"
-              aria-pressed={xrayOpen}
-              variant="secondary"
-              size="sm"
-              onClick={onToggleXRay}
-            >
-              <PanelRightIcon />
-            </IconButton>
-          </Tooltip>
-          <Tooltip label="Reset simulation" placement="left">
-            <IconButton
-              label="Reset simulation"
-              variant="ghost"
-              size="sm"
-              onClick={onReset}
-            >
-              <ResetIcon />
-            </IconButton>
-          </Tooltip>
-        </div>
-      </footer>
+      <Taskbar
+        xrayOpen={xrayOpen}
+        onToggleXRay={onToggleXRay}
+        onReset={onReset}
+        tick={tick}
+        onLaunch={onLaunch}
+        launchError={launchError}
+        onDismissLaunchError={onDismissLaunchError}
+      />
     </main>
   );
 }

@@ -1,28 +1,14 @@
 import { cx } from "../components/cx";
-import {
-  APP_GLYPHS,
-  type WindowRecord,
-} from "./window-state";
+import { APP_GLYPHS } from "./window-state";
+import { taskButtonLabel } from "./window-task-label";
 import { useWindowActions, useWindowManager } from "./use-windows";
 import styles from "./WindowTaskList.module.css";
 
-function taskLabel(window: WindowRecord): string {
-  if (window.status === "terminated") {
-    return `Focus terminated ${window.title}`;
-  }
-
-  if (window.minimized) {
-    return `Restore ${window.title}`;
-  }
-
-  return `Focus ${window.title}`;
-}
-
 /**
- * Minimal taskbar switcher for U-005's minimise/restore path — F-003/F-004.
+ * Taskbar switcher — F-003/F-004.
  *
- * U-006 extends the taskbar with the launcher, live tick, and reset. Keeping
- * the switcher here means a minimised window is always reachable.
+ * Each open window keeps one button so a minimised or terminated window stays
+ * reachable. State is shown with text, a mark, and a style, never colour alone.
  */
 export function WindowTaskList() {
   const { windows, focusedId } = useWindowManager();
@@ -48,7 +34,7 @@ export function WindowTaskList() {
                 styles.button,
                 window.minimized && styles.minimized,
               )}
-              aria-label={taskLabel(window)}
+              aria-label={taskButtonLabel(window)}
               aria-pressed={focused}
               data-focused={focused ? "true" : "false"}
               data-minimized={window.minimized ? "true" : "false"}
@@ -65,8 +51,19 @@ export function WindowTaskList() {
               <span className={styles.glyph} aria-hidden="true">
                 {APP_GLYPHS[window.appKind]}
               </span>
-              <span className={styles.label}>{window.title}</span>
-              {window.minimized ? (
+              <span
+                className={cx(
+                  styles.label,
+                  window.status === "terminated" && styles.endedLabel,
+                )}
+              >
+                {window.title}
+              </span>
+              {window.status === "terminated" ? (
+                <span className={styles.endedMark} aria-hidden="true">
+                  &times;
+                </span>
+              ) : window.minimized ? (
                 <span className={styles.dot} aria-hidden="true" />
               ) : null}
             </button>

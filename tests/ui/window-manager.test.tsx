@@ -17,6 +17,7 @@ import {
   type WindowManagerState,
   type WindowRecord,
 } from "../../src/ui/windows/window-state";
+import { createMockRuntimeFactory } from "./mock-runtime";
 
 const BOUNDS: WindowBounds = { x: 0, y: 0, width: 1200, height: 800 };
 
@@ -359,6 +360,7 @@ describe("window markup", () => {
   it("renders one focused window per open app with labelled controls", () => {
     const markup = renderToStaticMarkup(
       <DesktopShell
+        createRuntime={createMockRuntimeFactory()}
         xrayOpen={false}
         onToggleXRay={() => {}}
         onReset={() => {}}
@@ -460,7 +462,7 @@ describe("window markup", () => {
       reason: "killed",
     });
     const terminatedMarkup = renderTaskList(terminated);
-    expect(terminatedMarkup).toContain('aria-label="Focus terminated Terminal"');
+    expect(terminatedMarkup).toContain('aria-label="Show terminated Terminal"');
     expect(terminatedMarkup).toContain('data-status="terminated"');
   });
 });

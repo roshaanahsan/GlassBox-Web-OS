@@ -68,8 +68,8 @@
 | U-002 | Runtime provider, clock driver, hooks | P0 | U-001 | L | DONE | ui/U-002-runtime |
 | U-003 | Mock kernel and fixtures | P0 | U-002 | M | DONE | ui/U-003-mock |
 | U-004 | Boot screen and desktop shell | P0 | U-002 | M | DONE | ui/U-004-desktop |
-| U-005 | Window manager | P0 | U-004 | L | REVIEW | ui/U-005-window-manager |
-| U-006 | Taskbar, launcher, reset | P0 | U-005 | M | TODO | — |
+| U-005 | Window manager | P0 | U-004 | L | DONE | ui/U-005-window-manager |
+| U-006 | Taskbar, launcher, reset | P0 | U-005 | M | REVIEW | ui/U-006-taskbar-launcher |
 | U-007 | Terminal app | P0 | U-005, U-003 | L | TODO | — |
 | U-008 | Notepad app | P0 | U-005, U-003 | M | TODO | — |
 | U-009 | Calculator app | P0 | U-005 | M | TODO | — |
@@ -265,11 +265,11 @@
 
 **Acceptance criteria:**
 
-- [ ] Clicking a taskbar button focuses or restores its window.
-- [ ] Launching an open app focuses it instead of duplicating.
-- [ ] Reset clears windows and returns to boot.
-- [ ] Tick display updates from the snapshot.
-- [ ] Launcher is keyboard operable and labelled.
+- [x] Clicking a taskbar button focuses or restores its window.
+- [x] Launching an open app focuses it instead of duplicating.
+- [x] Reset clears windows and returns to boot.
+- [x] Tick display updates from the snapshot.
+- [x] Launcher is keyboard operable and labelled.
 
 **Files:** `src/ui/desktop/Taskbar.tsx`, `src/ui/desktop/AppLauncher.tsx`.
 
