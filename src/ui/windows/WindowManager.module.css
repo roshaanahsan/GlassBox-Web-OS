@@ -1,0 +1,10 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-base);
+  pointer-events: none;
+}
+
+.layer > * {
+  pointer-events: auto;
+}

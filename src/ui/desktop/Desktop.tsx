@@ -9,6 +9,10 @@ export interface DesktopProps {
   xrayOpen: boolean;
   onToggleXRay: () => void;
   onReset: () => void;
+  /** True when at least one window is open; hides the desktop watermark. */
+  hasWindows?: boolean;
+  /** Taskbar centre slot; U-006 extends it with the launcher and tick. */
+  taskbarCenter?: ReactNode;
   /** Window layer slot; U-005 mounts the window manager here. */
   children?: ReactNode;
 }
@@ -20,9 +24,14 @@ export interface DesktopProps {
  * overflow. The X-Ray lives beside this component in the app shell so it can
  * collapse independently.
  */
-export function Desktop({ xrayOpen, onToggleXRay, onReset, children }: DesktopProps) {
-  const hasWindows = children !== undefined && children !== null;
-
+export function Desktop({
+  xrayOpen,
+  onToggleXRay,
+  onReset,
+  hasWindows = false,
+  taskbarCenter,
+  children,
+}: DesktopProps) {
   return (
     <main className={styles.desktop} aria-label="Desktop workspace">
       <div
@@ -50,7 +59,9 @@ export function Desktop({ xrayOpen, onToggleXRay, onReset, children }: DesktopPr
           </span>
         </div>
 
-        <p className={styles.windowStatus}>No windows open</p>
+        {taskbarCenter ?? (
+          <p className={styles.windowStatus}>No windows open</p>
+        )}
 
         <div className={styles.actions}>
           <Tooltip

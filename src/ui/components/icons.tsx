@@ -48,3 +48,28 @@ export function ResetIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+export function MinimizeIcon({ className }: IconProps) {
+  return (
+    <svg {...iconProps} className={className}>
+      <path d="M5 12h14" />
+    </svg>
+  );
+}
+
+export function MaximizeIcon({ className }: IconProps) {
+  return (
+    <svg {...iconProps} className={className}>
+      <rect height="14" rx="1.5" width="14" x="5" y="5" />
+    </svg>
+  );
+}
+
+export function RestoreIcon({ className }: IconProps) {
+  return (
+    <svg {...iconProps} className={className}>
+      <rect height="11" rx="1.5" width="11" x="8" y="5" />
+      <path d="M5 8v9a2 2 0 0 0 2 2h9" />
+    </svg>
+  );
+}
