@@ -134,16 +134,28 @@
 - **Blockers:** None. Runtime integration still waits for K-003 or a dedicated wiring task.
 - **Next:** Review and merge U-004 on `ui/U-004-desktop`; then build **U-005 — Window manager** on `ui/U-005-window-manager`.
 
+### 2026-12-07 — Session 7 — U-005 window manager
+
+- **Branch:** `ui/U-005-window-manager`
+- **Done:** Added the UI-owned window layer: `window-state.ts` (open/focus/move/resize/minimise/restore/maximise/close/terminate/set-bounds/reset with workspace clamping), `WindowManagerProvider.tsx` with split state/action contexts, `WindowManager.tsx` (workspace measurement, Escape-to-cancel, z-index/focus), `Window.tsx` (title bar, PID chip, labelled controls, local transform drag, resize handle, close confirmation, terminated overlay), and `WindowTaskList.tsx` (minimal taskbar switcher so minimised windows stay reachable). `DesktopShell` now mounts the provider and layer, hides the watermark when windows are open, and passes the window switcher to the taskbar. 15 reducer/static-markup tests cover stacking, focus, clamping, minimise/restore, maximise geometry, close confirmation, termination, shrink re-clamping, and reset.
+- **Decisions:** Drag and resize previews stay local to the window and commit one geometry update on pointer up, so pointer moves never re-render the desktop. The reducer owns geometry/focus/z-index; the PCB still owns none of it. Kernel close wiring is an optional `onCloseProcess(window)` hook so U-019 can call `client.closeApp(pid)` without importing the kernel here. U-005 includes only the taskbar switcher its acceptance criteria require; U-006 still owns the launcher, live tick, and full reset controls. Tests stay Node-only with the reducer plus `renderToStaticMarkup`; no jsdom/RTL or shared-config change. Runtime integration remains intentionally unmounted.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (123 passing), and `npm run build` pass. Headless Chrome at 1440×900 confirmed the cascaded windows, focused outline, taskbar chips, and X-Ray layout.
+- **Commit/PR:** Pending commit / PR; review requested from Kernel.
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** None.
+- **Next:** Review and merge U-005; then build **U-006 — Taskbar, launcher, reset** on `ui/U-006-taskbar-launcher`.
+
 ---
 
 ## 3. Current state
 
 | Item | Value |
 |---|---|
-| Current milestone | M0 — Foundation |
-| UI task in progress | U-004 — `REVIEW` on `ui/U-004-desktop` |
-| Last merged UI PR | #11 — U-003 (`1822457`) |
-| Next UI task | U-005 |
+| Current milestone | M1 — Desktop |
+| UI task in progress | U-005 — `REVIEW` on `ui/U-005-window-manager` |
+| Last merged UI PR | #12 — U-004 (`d2e4f7c`) |
+| Next UI task | U-006 |
 | Open UI requests | none |
 | Known blockers | none |
 
@@ -155,6 +167,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: review and merge U-004 on `ui/U-004-desktop`; then build U-005 window manager on `ui/U-005-window-manager`.
+> Next: review and merge U-005 on `ui/U-005-window-manager`; then build U-006 taskbar, launcher, and reset on `ui/U-006-taskbar-launcher`.
 
 If you are mid-task, say exactly where you stopped and what remains.

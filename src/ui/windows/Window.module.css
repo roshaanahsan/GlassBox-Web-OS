@@ -1,0 +1,274 @@
+.window {
+  position: absolute;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  pointer-events: auto;
+  contain: layout paint;
+}
+
+.window[data-focused="true"] {
+  border-color: var(--color-focus);
+  box-shadow:
+    0 0 0 var(--focus-width) var(--color-focus),
+    var(--shadow-lg);
+}
+
+.window[data-dragging="true"] {
+  box-shadow:
+    0 0 0 var(--focus-width) var(--color-focus),
+    var(--shadow-lg);
+}
+
+.window.maximized {
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  border-width: 0;
+  box-shadow: none;
+}
+
+.titleBar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-1) 0 var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-border);
+  background: var(--color-surface-raised);
+  user-select: none;
+}
+
+.titleBar[data-draggable="true"] {
+  cursor: grab;
+  touch-action: none;
+}
+
+.window[data-dragging="true"] .titleBar {
+  cursor: grabbing;
+}
+
+.window[data-focused="true"] .titleBar {
+  border-bottom-color: var(--color-border-strong);
+  background: var(--color-surface-active);
+}
+
+.glyph {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--space-7);
+  height: var(--space-7);
+  border-radius: var(--radius-sm);
+  background: var(--window-accent, var(--color-accent));
+  color: var(--color-accent-contrast);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+}
+
+.titleCopy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  line-height: var(--leading-tight);
+}
+
+.title {
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  color: var(--color-text-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+
+.controls {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.control {
+  color: var(--color-text-muted);
+}
+
+.closeControl:hover {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.body {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+  overflow: auto;
+  background:
+    radial-gradient(circle at 50% 0%, var(--color-accent-glow), var(--color-transparent) 16rem),
+    var(--color-surface);
+}
+
+.placeholder {
+  display: flex;
+  max-width: 30rem;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.placeholderGlyph {
+  display: inline-grid;
+  place-items: center;
+  width: var(--space-12);
+  height: var(--space-12);
+  margin-bottom: var(--space-2);
+  border: var(--border-width) solid var(--window-accent, var(--color-border));
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  color: var(--window-accent, var(--color-accent));
+  font-family: var(--font-mono);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+}
+
+.placeholderTitle {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.placeholderCopy {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-wide);
+  line-height: var(--leading-snug);
+  text-transform: uppercase;
+}
+
+.resizeHandle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--space-5);
+  height: var(--space-5);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.resizeHandle::after {
+  position: absolute;
+  right: var(--space-1);
+  bottom: var(--space-1);
+  width: var(--space-2);
+  height: var(--space-2);
+  border-right: 2px solid var(--color-text-subtle);
+  border-bottom: 2px solid var(--color-text-subtle);
+  content: "";
+  opacity: var(--opacity-muted);
+}
+
+.window[data-focused="true"] .resizeHandle::after {
+  border-color: var(--color-focus);
+}
+
+.confirm {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  left: var(--space-3);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-danger-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-glass);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(var(--space-2));
+}
+
+.confirmCopy {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+}
+
+.confirmCopy strong {
+  color: var(--color-text);
+}
+
+.confirmActions {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.terminatedWindow {
+  border-color: var(--color-danger-border);
+}
+
+.terminated {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  background: var(--color-scrim);
+  text-align: center;
+  backdrop-filter: blur(var(--space-2));
+}
+
+.terminatedTitle {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.terminatedReason {
+  max-width: 36ch;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+}

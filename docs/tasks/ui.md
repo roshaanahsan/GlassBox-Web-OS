@@ -67,8 +67,8 @@
 | U-001 | App shell, layout, design tokens | P0 | K-001 | M | DONE | ui/U-001-shell |
 | U-002 | Runtime provider, clock driver, hooks | P0 | U-001 | L | DONE | ui/U-002-runtime |
 | U-003 | Mock kernel and fixtures | P0 | U-002 | M | DONE | ui/U-003-mock |
-| U-004 | Boot screen and desktop shell | P0 | U-002 | M | REVIEW | ui/U-004-desktop |
-| U-005 | Window manager | P0 | U-004 | L | TODO | — |
+| U-004 | Boot screen and desktop shell | P0 | U-002 | M | DONE | ui/U-004-desktop |
+| U-005 | Window manager | P0 | U-004 | L | REVIEW | ui/U-005-window-manager |
 | U-006 | Taskbar, launcher, reset | P0 | U-005 | M | TODO | — |
 | U-007 | Terminal app | P0 | U-005, U-003 | L | TODO | — |
 | U-008 | Notepad app | P0 | U-005, U-003 | M | TODO | — |
@@ -233,14 +233,16 @@
 
 **Acceptance criteria:**
 
-- [ ] Drag is smooth and does not re-render the whole desktop per pointer move.
-- [ ] Focused window is raised and visibly outlined.
-- [ ] Minimise hides but keeps the process; restore works from the taskbar.
-- [ ] Maximise fills the desktop region and restores previous geometry.
-- [ ] Close confirms and terminates the process.
-- [ ] Windows stay within reachable bounds.
+- [x] Drag is smooth and does not re-render the whole desktop per pointer move.
+- [x] Focused window is raised and visibly outlined.
+- [x] Minimise hides but keeps the process; restore works from the taskbar.
+- [x] Maximise fills the desktop region and restores previous geometry.
+- [x] Close confirms and terminates the process.
+- [x] Windows stay within reachable bounds.
 
 **Files:** `src/ui/windows/**`, `tests/ui/window-manager.test.tsx`.
+
+**Implementation notes:** The window reducer and layer are runtime-agnostic. `WindowManagerProvider` accepts an optional `onCloseProcess(window)` hook; returning `false` keeps the window open. U-019 wires that hook to `client.closeApp(pid)` and the kernel event stream. `WindowTaskList` is the minimal taskbar switcher needed for minimise/restore; U-006 extends the taskbar with the launcher, live tick, and full reset. Drag and resize previews stay local to `Window` and commit one geometry update on pointer up.
 
 ---
 
