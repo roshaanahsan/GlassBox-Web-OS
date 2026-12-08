@@ -158,6 +158,18 @@
 - **Blockers:** None.
 - **Next:** Review and merge U-006; then build **U-007 — Terminal app** on `ui/U-007-terminal`.
 
+### 2026-12-08 — Session 9 — U-007 terminal
+
+- **Branch:** `ui/U-007-terminal`
+- **Done:** Added `src/apps/terminal/**`: command engine (`help`, `ps`, `kill <pid>`, `ls [path]`, `cat <path>`, `clear`), tokenizer, `/home`-relative path resolution, scrollback model with trailing-newline handling and a 500-line cap, command history (100 entries, ArrowUp/Down with draft restore), and `TerminalView`/`Terminal`. `ps` renders a semantic table; `kill` validates missing, invalid, self, and PID 1 targets; `cat` uses open/read/close and reports readable filesystem errors. Wired the app into `Window.tsx` so terminal windows render the live app; other apps keep the placeholder. 17 tests cover commands, errors, limits, history, and markup.
+- **Decisions:** Commands remain pure request/response over `client.syscall`; the terminal never touches kernel internals. PID 1 and the terminal's own PID are protected in the UI. History and scrollback caps live in the model as constants. The production composition root still selects only the real kernel; the mock was injected temporarily for a visual check and the change was reverted.
+- **Tests:** typecheck, lint, 182 tests, and build pass. Headless Chrome at 1440×900 with the mock kernel confirmed `ps`, `ls`, `cat`, error colours, help, prompt, table layout, live tick, and the taskbar.
+- **Commit/PR:** Pending in this session; review requested from Kernel.
+- **Requests handled:** Closed out merged U-006 (`11037d9`, PR #16).
+- **Requests opened:** None.
+- **Blockers:** None.
+- **Next:** Review and merge U-007; then build **U-008 — Notepad app** on `ui/U-008-notepad`.
+
 ---
 
 ## 3. Current state
@@ -165,9 +177,9 @@
 | Item | Value |
 |---|---|
 | Current milestone | M1 — Desktop |
-| UI task in progress | U-006 — `REVIEW` on `ui/U-006-taskbar-launcher` |
-| Last merged UI PR | #14 — U-005 (`3a831f8`) |
-| Next UI task | U-007 |
+| UI task in progress | U-007 — `REVIEW` on `ui/U-007-terminal` |
+| Last merged UI PR | #16 — U-006 (`11037d9`) |
+| Next UI task | U-008 |
 | Open UI requests | none |
 | Known blockers | none |
 
@@ -179,6 +191,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: review and merge U-006 on `ui/U-006-taskbar-launcher`; then build U-007 Terminal on `ui/U-007-terminal`.
+> Next: review and merge U-007 on `ui/U-007-terminal`; then build U-008 Notepad on `ui/U-008-notepad`.
 
 If you are mid-task, say exactly where you stopped and what remains.

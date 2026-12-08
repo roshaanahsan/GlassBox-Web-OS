@@ -69,8 +69,8 @@
 | U-003 | Mock kernel and fixtures | P0 | U-002 | M | DONE | ui/U-003-mock |
 | U-004 | Boot screen and desktop shell | P0 | U-002 | M | DONE | ui/U-004-desktop |
 | U-005 | Window manager | P0 | U-004 | L | DONE | ui/U-005-window-manager |
-| U-006 | Taskbar, launcher, reset | P0 | U-005 | M | REVIEW | ui/U-006-taskbar-launcher |
-| U-007 | Terminal app | P0 | U-005, U-003 | L | TODO | — |
+| U-006 | Taskbar, launcher, reset | P0 | U-005 | M | DONE | ui/U-006-taskbar-launcher |
+| U-007 | Terminal app | P0 | U-005, U-003 | L | REVIEW | ui/U-007-terminal |
 | U-008 | Notepad app | P0 | U-005, U-003 | M | TODO | — |
 | U-009 | Calculator app | P0 | U-005 | M | TODO | — |
 | U-010 | File Explorer app | P0 | U-008, U-003 | L | TODO | — |
@@ -295,12 +295,12 @@
 
 **Acceptance criteria:**
 
-- [ ] `ps` shows PID, name, state, priority, memory.
-- [ ] `kill <pid>` validates and terminates; X-Ray updates.
-- [ ] `ls` and `cat` reflect the shared file system.
-- [ ] Unknown commands and bad PIDs produce helpful errors.
-- [ ] Terminal remains responsive while the kernel runs.
-- [ ] No `dangerouslySetInnerHTML`.
+- [x] `ps` shows PID, name, state, priority, memory.
+- [x] `kill <pid>` validates and terminates; X-Ray updates.
+- [x] `ls` and `cat` reflect the shared file system.
+- [x] Unknown commands and bad PIDs produce helpful errors.
+- [x] Terminal remains responsive while the kernel runs.
+- [x] No `dangerouslySetInnerHTML`.
 
 **Files:** `src/apps/terminal/**`, `tests/ui/terminal.test.tsx`.
 

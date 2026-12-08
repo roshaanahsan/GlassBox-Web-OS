@@ -6,6 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
+import { Terminal } from "../../apps/terminal/Terminal";
 import { Button } from "../components/Button";
 import { IconButton } from "../components/IconButton";
 import { cx } from "../components/cx";
@@ -375,20 +376,29 @@ export function Window({
         </span>
       </div>
 
-      <div className={styles.body}>
-        <div className={styles.placeholder}>
-          <span
-            className={styles.placeholderGlyph}
-            style={accentStyle}
-            aria-hidden="true"
-          >
-            {APP_GLYPHS[record.appKind]}
-          </span>
-          <p className={styles.placeholderTitle}>{record.title}</p>
-          <p className={styles.placeholderCopy}>
-            {APP_DESCRIPTIONS[record.appKind]}
-          </p>
-        </div>
+      <div
+        className={cx(
+          styles.body,
+          record.appKind === "terminal" && styles.bodyTerminal,
+        )}
+      >
+        {record.appKind === "terminal" ? (
+          <Terminal pid={record.pid} />
+        ) : (
+          <div className={styles.placeholder}>
+            <span
+              className={styles.placeholderGlyph}
+              style={accentStyle}
+              aria-hidden="true"
+            >
+              {APP_GLYPHS[record.appKind]}
+            </span>
+            <p className={styles.placeholderTitle}>{record.title}</p>
+            <p className={styles.placeholderCopy}>
+              {APP_DESCRIPTIONS[record.appKind]}
+            </p>
+          </div>
+        )}
       </div>
 
       {!record.maximized && !terminated ? (
