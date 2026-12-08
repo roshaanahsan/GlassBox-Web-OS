@@ -148,21 +148,9 @@ describe("createKernel", () => {
     expect(snapshot.kernel.scheduler.quantumTicks).toBe(2);
   });
 
-  it("returns NOT_IMPLEMENTED from skeleton actions", () => {
+  it("returns NOT_IMPLEMENTED from actions owned by later tasks", () => {
     const kernel = createKernel();
 
-    expect(kernel.spawnApp("terminal")).toMatchObject({
-      ok: false,
-      error: { code: "NOT_IMPLEMENTED" },
-    });
-    expect(kernel.closeApp(1)).toMatchObject({
-      ok: false,
-      error: { code: "NOT_IMPLEMENTED" },
-    });
-    expect(kernel.syscall(1, "getpid", {})).toMatchObject({
-      ok: false,
-      error: { code: "NOT_IMPLEMENTED" },
-    });
     expect(kernel.injectChaos("fork-bomb")).toMatchObject({
       ok: false,
       error: { code: "NOT_IMPLEMENTED" },

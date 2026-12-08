@@ -1,0 +1,397 @@
+/**
+ * Process manager — INTERFACES.md §5, ARCHITECTURE.md §6.4.
+ *
+ * Owns the process table, monotonic PID allocation, the ready queue, the
+ * current PID, and the five-state lifecycle. It emits the process events and
+ * runs the free hooks; memory, resources, and open files attach real hooks in
+ * later tasks (K-010/K-015/K-018) while this task installs the seam.
+ */
+
+import {
+  type ExitReason,
+  type KilledBy,
+  type Pid,
+  type ProcessKind,
+  type ProcessSnapshot,
+  type ProcessState,
+  type ProcessSummary,
+  type ProcessTransitionReason,
+  type SpawnOptions,
+  type SpawnResult,
+  type SyscallResult,
+  type Tick,
+} from "../../shared/contracts";
+import type { EventBus } from "../events/event-bus";
+import { createLogger } from "../events/logger";
+import {
+  createPcb,
+  toProcessSnapshot,
+  toProcessSummary,
+  type Pcb,
+} from "./pcb";
+
+export interface ProcessManagerConfig {
+  maxProcesses: number;
+  doneRetentionTicks: number;
+}
+
+export interface ProcessManagerDeps {
+  config: ProcessManagerConfig;
+  bus: EventBus;
+  now: () => Tick;
+}
+
+export interface ProcessManager {
+  spawn(kind: ProcessKind, options?: SpawnOptions): SpawnResult;
+  kill(pid: Pid, killedBy: KilledBy): SyscallResult<"kill">;
+  exit(pid: Pid, reason?: ExitReason, code?: number): SyscallResult<"exit">;
+  transition(
+    pid: Pid,
+    to: ProcessState,
+    reason: ProcessTransitionReason,
+  ): boolean;
+  dispatch(pid: Pid): boolean;
+  releaseCurrent(reason: ProcessTransitionReason): boolean;
+  /** Remove DONE processes whose retention window has elapsed. */
+  reapDone(): Pid[];
+  reset(): void;
+  get(pid: Pid): Pcb | undefined;
+  snapshots(): ProcessSnapshot[];
+  summaries(): ProcessSummary[];
+  readyQueue(): Pid[];
+  currentPid(): Pid | null;
+  count(): number;
+  /** Register a free hook; called once per terminated process. */
+  onFree(hook: (pid: Pid) => void): void;
+}
+
+/**
+ * Legal live-state transitions. `DONE` is reached only through `kill`/`exit`
+ * so termination always records the exit reason, code, and free hooks.
+ */
+const ALLOWED_TRANSITIONS: Record<
+  Exclude<ProcessState, "DONE">,
+  readonly ProcessState[]
+> = {
+  NEW: ["READY"],
+  READY: ["RUNNING"],
+  RUNNING: ["READY", "WAITING"],
+  WAITING: ["READY"],
+};
+
+const EXIT_KILLED = 137;
+const EXIT_DEADLOCK = 139;
+
+export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
+  const { config, bus, now } = deps;
+  const logger = createLogger(bus, now);
+  const processes = new Map<Pid, Pcb>();
+  const freeHooks: Array<(pid: Pid) => void> = [];
+
+  let readyQueue: Pid[] = [];
+  let currentPid: Pid | null = null;
+  let nextPid = 1;
+
+  function activeCount(): number {
+    let count = 0;
+
+    for (const pcb of processes.values()) {
+      if (pcb.state !== "DONE") {
+        count += 1;
+      }
+    }
+
+    return count;
+  }
+
+  function addToReady(pid: Pid): void {
+    if (!readyQueue.includes(pid)) {
+      readyQueue.push(pid);
+    }
+  }
+
+  function removeFromReady(pid: Pid): void {
+    readyQueue = readyQueue.filter((queuedPid) => queuedPid !== pid);
+  }
+
+  function canTransition(from: ProcessState, to: ProcessState): boolean {
+    if (from === "DONE") {
+      return false;
+    }
+
+    return ALLOWED_TRANSITIONS[from].includes(to);
+  }
+
+  function transition(
+    pid: Pid,
+    to: ProcessState,
+    reason: ProcessTransitionReason,
+  ): boolean {
+    const pcb = processes.get(pid);
+
+    if (!pcb) {
+      return false;
+    }
+
+    const from = pcb.state;
+
+    if (from === to) {
+      return true;
+    }
+
+    if (to === "DONE" || !canTransition(from, to)) {
+      logger.warn(
+        "process",
+        `Rejected invalid transition for PID ${pid}: ${from} -> ${to}. Use kill/exit to terminate a process.`,
+      );
+      return false;
+    }
+
+    if (to === "RUNNING" && currentPid !== null && currentPid !== pid) {
+      logger.warn(
+        "process",
+        `Rejected dispatch of PID ${pid}: PID ${currentPid} is already RUNNING.`,
+      );
+      return false;
+    }
+
+    pcb.state = to;
+    pcb.lastTransitionTick = now();
+
+    if (to === "READY") {
+      addToReady(pid);
+    } else {
+      removeFromReady(pid);
+    }
+
+    if (to === "RUNNING") {
+      currentPid = pid;
+    } else if (currentPid === pid) {
+      currentPid = null;
+    }
+
+    bus.emit(now(), "process:state-changed", { pid, from, to, reason });
+    return true;
+  }
+
+  function terminate(
+    pcb: Pcb,
+    reason: ExitReason,
+    code: number,
+    killedBy: KilledBy | null,
+  ): boolean {
+    if (pcb.state === "DONE") {
+      return false;
+    }
+
+    const finishedAt = now();
+    const from = pcb.state;
+    const cpuTicks = pcb.cpuTicks;
+    const turnaroundTicks = finishedAt - pcb.arrivalTick;
+
+    pcb.exitReason = reason;
+    pcb.exitCode = code;
+    pcb.finishedAtTick = finishedAt;
+    pcb.remainingTicks = 0;
+    pcb.quantumUsed = 0;
+    pcb.waitingFor = null;
+    pcb.state = "DONE";
+    pcb.lastTransitionTick = finishedAt;
+
+    removeFromReady(pcb.pid);
+
+    if (currentPid === pcb.pid) {
+      currentPid = null;
+    }
+
+    bus.emit(finishedAt, "process:state-changed", {
+      pid: pcb.pid,
+      from,
+      to: "DONE",
+      reason:
+        reason === "killed"
+          ? "killed"
+          : reason === "oom"
+            ? "oom"
+            : reason === "deadlock"
+              ? "deadlock"
+              : "exited",
+    });
+
+    if (killedBy !== null) {
+      bus.emit(finishedAt, "process:killed", {
+        pid: pcb.pid,
+        killedBy,
+        exitCode: code,
+      });
+    } else {
+      bus.emit(finishedAt, "process:exited", {
+        pid: pcb.pid,
+        exitCode: code,
+        cpuTicks,
+        turnaroundTicks,
+      });
+    }
+
+    logger.info(
+      "process",
+      killedBy !== null
+        ? `PID ${pcb.pid} ${pcb.name} killed by ${killedBy} at tick ${finishedAt}.`
+        : `PID ${pcb.pid} ${pcb.name} exited with code ${code} at tick ${finishedAt}.`,
+    );
+
+    // Free hooks are no-ops until K-010/K-015/K-018 attach memory, resource,
+    // and file cleanup. Clear the references this task owns regardless.
+    pcb.heldResources = [];
+    pcb.openFileCount = 0;
+    pcb.waitingFor = null;
+
+    for (const hook of freeHooks) {
+      hook(pcb.pid);
+    }
+
+    return true;
+  }
+
+  function spawn(kind: ProcessKind, options: SpawnOptions = {}): SpawnResult {
+    if (activeCount() >= config.maxProcesses) {
+      return {
+        ok: false,
+        error: {
+          code: "PROCESS_LIMIT",
+          message: `Process limit of ${config.maxProcesses} reached.`,
+        },
+      };
+    }
+
+    const pid = nextPid;
+    nextPid += 1;
+
+    const pcb = createPcb({ pid, kind, tick: now(), ...options });
+    processes.set(pid, pcb);
+
+    bus.emit(now(), "process:created", { process: toProcessSnapshot(pcb) });
+    transition(pid, "READY", "admitted");
+    logger.info(
+      "process",
+      `Spawned PID ${pid} ${pcb.name} (priority ${pcb.priority}, ${pcb.memoryRequestedMB} MB).`,
+    );
+
+    return { ok: true, pid };
+  }
+
+  function kill(pid: Pid, killedBy: KilledBy): SyscallResult<"kill"> {
+    const pcb = processes.get(pid);
+
+    if (!pcb) {
+      return {
+        ok: false,
+        error: { code: "NOT_FOUND", message: `No process with PID ${pid}.` },
+      };
+    }
+
+    if (pcb.state === "DONE") {
+      return { ok: true, data: null, outcome: "completed" };
+    }
+
+    const reason: ExitReason =
+      killedBy === "oom" ? "oom" : killedBy === "deadlock" ? "deadlock" : "killed";
+    const code = killedBy === "deadlock" ? EXIT_DEADLOCK : EXIT_KILLED;
+    terminate(pcb, reason, code, killedBy);
+    return { ok: true, data: null, outcome: "completed" };
+  }
+
+  function exit(
+    pid: Pid,
+    reason: ExitReason = "normal",
+    code = 0,
+  ): SyscallResult<"exit"> {
+    const pcb = processes.get(pid);
+
+    if (!pcb) {
+      return {
+        ok: false,
+        error: { code: "NOT_FOUND", message: `No process with PID ${pid}.` },
+      };
+    }
+
+    if (pcb.state === "DONE") {
+      return { ok: true, data: null, outcome: "completed" };
+    }
+
+    const killedBy: KilledBy | null =
+      reason === "killed"
+        ? "user"
+        : reason === "oom"
+          ? "oom"
+          : reason === "deadlock"
+            ? "deadlock"
+            : null;
+
+    terminate(pcb, reason, code, killedBy);
+    return { ok: true, data: null, outcome: "completed" };
+  }
+
+  function dispatch(pid: Pid): boolean {
+    return transition(pid, "RUNNING", "dispatched");
+  }
+
+  function releaseCurrent(reason: ProcessTransitionReason): boolean {
+    if (currentPid === null) {
+      return false;
+    }
+
+    return transition(currentPid, "READY", reason);
+  }
+
+  function reapDone(): Pid[] {
+    const currentTick = now();
+    const removed: Pid[] = [];
+
+    for (const [pid, pcb] of processes) {
+      if (
+        pcb.state === "DONE" &&
+        pcb.finishedAtTick !== null &&
+        currentTick - pcb.finishedAtTick >= config.doneRetentionTicks
+      ) {
+        processes.delete(pid);
+        removed.push(pid);
+      }
+    }
+
+    return removed;
+  }
+
+  function reset(): void {
+    processes.clear();
+    readyQueue = [];
+    currentPid = null;
+    nextPid = 1;
+  }
+
+  return {
+    spawn,
+    kill,
+    exit,
+    transition,
+    dispatch,
+    releaseCurrent,
+    reapDone,
+    reset,
+    get: (pid) => processes.get(pid),
+    snapshots: () =>
+      [...processes.values()]
+        .sort((left, right) => left.pid - right.pid)
+        .map(toProcessSnapshot),
+    summaries: () =>
+      [...processes.values()]
+        .sort((left, right) => left.pid - right.pid)
+        .map(toProcessSummary),
+    readyQueue: () => [...readyQueue],
+    currentPid: () => currentPid,
+    count: () => processes.size,
+    onFree: (hook) => {
+      freeHooks.push(hook);
+    },
+  };
+}

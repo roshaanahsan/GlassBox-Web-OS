@@ -67,7 +67,7 @@
 | K-001 | Shared scaffold and contracts | P0 | — | M | DONE | kernel/K-001-scaffold |
 | K-002 | Event bus, config, kernel facade skeleton | P0 | K-001 | M | DONE | kernel/K-002-event-bus |
 | K-003 | Tick lifecycle and boot/reset | P0 | K-002 | M | DONE | kernel/K-003-tick |
-| K-004 | PCB, process manager, spawn/kill/states | P0 | K-003 | L | IN_PROGRESS | kernel/K-004-process-manager |
+| K-004 | PCB, process manager, spawn/kill/states | P0 | K-003 | L | REVIEW | kernel/K-004-process-manager |
 | K-005 | Workload profiles and per-tick execution | P0 | K-004 | M | TODO | — |
 | K-006 | Round Robin scheduler and dispatch | P0 | K-005 | M | TODO | — |
 | K-007 | Priority scheduler, preemption, live switch | P0 | K-006 | M | TODO | — |
@@ -212,12 +212,12 @@
 
 **Acceptance criteria:**
 
-- [ ] Spawn: `NEW → READY`, unique PID, appears in snapshot.
-- [ ] Kill: allowed from `READY`, `RUNNING`, `WAITING`; `DONE` is idempotent.
-- [ ] At most one `RUNNING`; invalid transitions are rejected and logged.
-- [ ] Process limit returns `PROCESS_LIMIT`.
-- [ ] DONE processes remain in snapshot for 20 ticks, then leave.
-- [ ] No process can run after `DONE` in the same tick.
+- [x] Spawn: `NEW → READY`, unique PID, appears in snapshot.
+- [x] Kill: allowed from `READY`, `RUNNING`, `WAITING`; `DONE` is idempotent.
+- [x] At most one `RUNNING`; invalid transitions are rejected and logged.
+- [x] Process limit returns `PROCESS_LIMIT`.
+- [x] DONE processes remain in snapshot for 20 ticks, then leave.
+- [x] No process can run after `DONE` in the same tick.
 
 **Files:** `src/kernel/process/**`, `tests/kernel/process-manager.test.ts`.
 

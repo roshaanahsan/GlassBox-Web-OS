@@ -33,6 +33,8 @@ import {
 import { createClock } from "./clock";
 import { createConfig } from "./config";
 import { createEventBus } from "./events/event-bus";
+import { createLogger } from "./events/logger";
+import { createProcessManager } from "./process/process-manager";
 
 export type ResetReason = "user" | "test";
 
@@ -89,15 +91,23 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
   const config = createConfig(overrides);
   const clock = createClock();
   const bus = createEventBus(config.eventHistoryLimit);
+  const logger = createLogger(bus, () => clock.tick);
   // Pause and speed are runtime clock-driver state (ARCHITECTURE.md §6.3); the
   // kernel only publishes the defaults until the runtime overlays its own copy.
   const paused = false;
   const speed = SPEED_DEFAULT;
   const snapshotListeners = new Set<() => void>();
+  const processManager = createProcessManager({
+    config: {
+      maxProcesses: config.maxProcesses,
+      doneRetentionTicks: config.doneRetentionTicks,
+    },
+    bus,
+    now: () => clock.tick,
+  });
 
   let stats: KernelStatsSnapshot = { ...ZERO_STATS };
   let cpuTimeline: CpuSlice[] = [];
-  let currentPid: Pid | null = null;
   let freezeUntilTick: number | null = null;
   let snapshot: RuntimeSnapshot = buildSnapshot();
 
@@ -126,12 +136,12 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
         tick: clock.tick,
         mode: "USER",
         activeSyscall: null,
-        processes: [],
+        processes: processManager.snapshots(),
         scheduler: {
           algorithm: config.defaultScheduler,
           quantumTicks: config.defaultQuantumTicks,
-          readyQueue: [],
-          currentPid,
+          readyQueue: processManager.readyQueue(),
+          currentPid: processManager.currentPid(),
         },
         memory: {
           totalMB: config.memoryTotalMB,
@@ -189,6 +199,22 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     notifySnapshot();
   }
 
+  /**
+   * Run a state-changing host action and rebuild the snapshot only when the
+   * action emitted events. Failed actions and read-only calls keep the current
+   * snapshot reference, so subscribers are not woken for nothing.
+   */
+  function applyMutation<T>(action: () => T): T {
+    const seqBefore = bus.lastSeq;
+    const result = action();
+
+    if (bus.lastSeq !== seqBefore) {
+      refreshSnapshot();
+    }
+
+    return result;
+  }
+
   function boot(): void {
     if (!clock.boot()) {
       return;
@@ -207,8 +233,8 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
 
     stats = { ...ZERO_STATS };
     cpuTimeline = [];
-    currentPid = null;
     freezeUntilTick = null;
+    processManager.reset();
 
     // INTERFACES.md §14.1: reset emits reset then booted, and leaves the
     // machine in the same state as a fresh boot (only `seq` continues).
@@ -234,6 +260,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     const tickNow = clock.tick;
     const seqBefore = bus.lastSeq;
     let frozen = false;
+    let runningThisTick: Pid | null = null;
 
     for (const phase of TICK_PHASES) {
       switch (phase) {
@@ -260,6 +287,9 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
 
         case "execute":
           if (!frozen) {
+            // Capture the CPU owner before execution: if the process dies in a
+            // later phase it still gets credit for this tick (ARCHITECTURE §6.2).
+            runningThisTick = processManager.currentPid();
             executeTick();
           }
           break;
@@ -278,12 +308,12 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
 
         case "stats-timeline":
           if (!frozen) {
-            recordCpuSlice(tickNow, currentPid);
+            recordCpuSlice(tickNow, runningThisTick);
           }
           break;
 
         case "publish":
-          publishTick(tickNow, seqBefore);
+          publishTick(tickNow, seqBefore, runningThisTick);
           break;
 
         default:
@@ -294,7 +324,17 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
 
   /** Step 3 — sleep, file-I/O, and resource waits whose wake tick has arrived. */
   function resolveCompletions(): void {
-    // K-004/K-006/K-018 move WAITING → READY and reset burst/quantum counters.
+    // K-004 also retires DONE processes once their retention window closes.
+    const reaped = processManager.reapDone();
+
+    if (reaped.length > 0) {
+      logger.info(
+        "process",
+        `Retired ${reaped.length} finished process(es): ${reaped.join(", ")}.`,
+      );
+    }
+
+    // K-006/K-018 move WAITING → READY and reset burst/quantum counters.
   }
 
   /** Step 5 — quantum/higher-priority preemption and dispatch. */
@@ -339,8 +379,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
   }
 
   /** Step 10 — summary event, then snapshot, then subscribers. */
-  function publishTick(tickNow: number, seqBefore: number): void {
-    const runningPid = currentPid;
+  function publishTick(tickNow: number, seqBefore: number, runningPid: Pid | null): void {
     // Counts every event emitted before the summary, so an idle tick reports 0
     // and the summary never counts itself.
     const eventCount = bus.lastSeq - seqBefore;
@@ -406,13 +445,11 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
   }
 
   function spawnApp(kind: AppKind, options?: SpawnOptions): SpawnResult {
-    void options;
-    return { ok: false, error: notImplemented(`spawnApp("${kind}")`) };
+    return applyMutation(() => processManager.spawn(kind, options));
   }
 
   function closeApp(pid: Pid): SyscallResult<"kill"> {
-    void pid;
-    return { ok: false, error: notImplemented("closeApp") };
+    return applyMutation(() => processManager.kill(pid, "user"));
   }
 
   function syscall<K extends SyscallName>(
@@ -420,9 +457,98 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     name: K,
     args: SyscallArgs<K>,
   ): SyscallResult<K> {
-    void pid;
-    void args;
-    return { ok: false, error: notImplemented(`syscall "${name}"`) };
+    return applyMutation(() => executeSyscall(pid, name, args)) as SyscallResult<K>;
+  }
+
+  /**
+   * K-004 wires the process syscalls so the desktop can spawn and close apps.
+   * K-019 replaces this incremental dispatcher with the validated syscall layer
+   * (mode events, activeSyscall, argument and permission checks).
+   */
+  function executeSyscall<K extends SyscallName>(
+    pid: Pid,
+    name: K,
+    args: SyscallArgs<K>,
+  ): SyscallResult<K> {
+    switch (name) {
+      case "spawn": {
+        const { kind, ...overrides } = args as SyscallArgs<"spawn">;
+        const result = processManager.spawn(kind, { ...overrides, parentPid: pid });
+
+        return (
+          result.ok
+            ? { ok: true, data: { pid: result.pid }, outcome: "completed" }
+            : { ok: false, error: result.error }
+        ) as SyscallResult<K>;
+      }
+
+      case "exit": {
+        const { code } = args as SyscallArgs<"exit">;
+
+        if (!processManager.get(pid)) {
+          return {
+            ok: false,
+            error: { code: "NOT_FOUND", message: `No process with PID ${pid}.` },
+          } as SyscallResult<K>;
+        }
+
+        processManager.exit(pid, "normal", code ?? 0);
+        return { ok: true, data: null, outcome: "completed" } as SyscallResult<K>;
+      }
+
+      case "kill": {
+        const { pid: targetPid } = args as SyscallArgs<"kill">;
+        void pid;
+        return processManager.kill(targetPid, "user") as SyscallResult<K>;
+      }
+
+      case "yield": {
+        const pcb = processManager.get(pid);
+
+        if (!pcb) {
+          return {
+            ok: false,
+            error: { code: "NOT_FOUND", message: `No process with PID ${pid}.` },
+          } as SyscallResult<K>;
+        }
+
+        if (pcb.state !== "RUNNING") {
+          return {
+            ok: false,
+            error: {
+              code: "INVALID_STATE",
+              message: `PID ${pid} is not RUNNING and cannot yield.`,
+            },
+          } as SyscallResult<K>;
+        }
+
+        processManager.transition(pid, "READY", "yield");
+        return { ok: true, data: null, outcome: "completed" } as SyscallResult<K>;
+      }
+
+      case "getpid":
+        return { ok: true, data: { pid }, outcome: "completed" } as SyscallResult<K>;
+
+      case "gettime":
+        return {
+          ok: true,
+          data: { tick: clock.tick },
+          outcome: "completed",
+        } as SyscallResult<K>;
+
+      case "listProcesses":
+        return {
+          ok: true,
+          data: { processes: processManager.summaries() },
+          outcome: "completed",
+        } as SyscallResult<K>;
+
+      default:
+        return {
+          ok: false,
+          error: notImplemented(`syscall "${name}"`),
+        } as SyscallResult<K>;
+    }
   }
 
   return {
