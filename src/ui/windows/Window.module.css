@@ -131,7 +131,7 @@
     var(--color-surface);
 }
 
-.bodyTerminal {
+.bodyApp {
   align-items: stretch;
   justify-content: stretch;
   padding: 0;
