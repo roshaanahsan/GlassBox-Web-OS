@@ -71,8 +71,8 @@
 | U-005 | Window manager | P0 | U-004 | L | DONE | ui/U-005-window-manager |
 | U-006 | Taskbar, launcher, reset | P0 | U-005 | M | DONE | ui/U-006-taskbar-launcher |
 | U-007 | Terminal app | P0 | U-005, U-003 | L | DONE | ui/U-007-terminal |
-| U-008 | Notepad app | P0 | U-005, U-003 | M | REVIEW | ui/U-008-notepad |
-| U-009 | Calculator app | P0 | U-005 | M | TODO | — |
+| U-008 | Notepad app | P0 | U-005, U-003 | M | DONE | ui/U-008-notepad |
+| U-009 | Calculator app | P0 | U-005 | M | REVIEW | ui/U-009-calculator |
 | U-010 | File Explorer app | P0 | U-008, U-003 | L | TODO | — |
 | U-011 | Task Manager app | P0 | U-005, U-003 | M | TODO | — |
 | U-012 | X-Ray shell, mode badge, stats header | P0 | U-002 | M | TODO | — |
@@ -353,11 +353,11 @@
 
 **Acceptance criteria:**
 
-- [ ] All four operations work with decimals and negatives.
-- [ ] Keyboard entry matches button entry.
-- [ ] Division by zero shows an error, not `Infinity`.
-- [ ] Clear resets all state.
-- [ ] The calculator's PCB appears and its CPU/memory update.
+- [x] All four operations work with decimals and negatives.
+- [x] Keyboard entry matches button entry.
+- [x] Division by zero shows an error, not `Infinity`.
+- [x] Clear resets all state.
+- [x] The calculator's PCB appears and its CPU/memory update.
 
 **Files:** `src/apps/calculator/**`.
 
