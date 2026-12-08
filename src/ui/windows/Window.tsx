@@ -7,6 +7,7 @@ import {
 } from "react";
 
 import { Notepad } from "../../apps/notepad/Notepad";
+import { TaskManager } from "../../apps/task-manager/TaskManager";
 import { Terminal } from "../../apps/terminal/Terminal";
 import { Button } from "../components/Button";
 import { IconButton } from "../components/IconButton";
@@ -380,7 +381,9 @@ export function Window({
       <div
         className={cx(
           styles.body,
-          (record.appKind === "terminal" || record.appKind === "notepad") &&
+          (record.appKind === "terminal" ||
+            record.appKind === "notepad" ||
+            record.appKind === "task-manager") &&
             styles.bodyApp,
         )}
       >
@@ -388,6 +391,8 @@ export function Window({
           <Terminal pid={record.pid} />
         ) : record.appKind === "notepad" ? (
           <Notepad pid={record.pid} />
+        ) : record.appKind === "task-manager" ? (
+          <TaskManager pid={record.pid} />
         ) : (
           <div className={styles.placeholder}>
             <span

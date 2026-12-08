@@ -182,6 +182,18 @@
 - **Blockers:** None.
 - **Next:** Review and merge U-008; then build **U-009 — Calculator app** on `ui/U-009-calculator`.
 
+### 2026-12-08 — Session 13 — U-011 task manager
+
+- **Branch:** `ui/U-011-task-manager`
+- **Done:** Added `src/apps/task-manager/**` (`task-manager-model.ts`, `TaskManager.tsx`, `task-manager.module.css`): live PCB table with PID, name, state, priority, memory (requested MB + resident/swapped pages), CPU ticks, held resources, and wait reasons (`io`, `resource`, `child`, `deadlock`). Added stable column sorting (PID ascending tie-breaker), `Active` vs `All` filter (so killed processes leave the active list immediately), running-row highlight with `[CPU]` marker, memoised rows for 64-process responsiveness, and confirmed `kill` syscall with self/DONE guards. Wired into `Window.tsx` and added 7 tests in `tests/ui/task-manager.test.tsx`.
+- **Decisions:** `Active` filter is default so killed processes disappear from the active table immediately while `All` lets a viewer inspect retained `DONE` rows. Protected Task Manager's own PID and already-`DONE` processes from kill; all other processes can be killed after confirmation.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build` pass.
+- **Commit/PR:** PR pending; review requested from Kernel.
+- **Requests handled:** Closed out merged U-008 (`1dbfc14`, PR #18).
+- **Requests opened:** None.
+- **Blockers:** None.
+- **Next:** Review and merge U-009, U-010, U-011, and U-012.
+
 ---
 
 ## 3. Current state
@@ -189,9 +201,9 @@
 | Item | Value |
 |---|---|
 | Current milestone | M2 — Apps |
-| UI task in progress | U-008 — `REVIEW` on `ui/U-008-notepad` |
-| Last merged UI PR | #17 — U-007 (`7b15318`) |
-| Next UI task | U-009 |
+| UI task in progress | U-011 — `REVIEW` on `ui/U-011-task-manager` (U-009, U-010 also `REVIEW`) |
+| Last merged UI PR | #18 — U-008 (`1dbfc14`) |
+| Next UI task | U-012 |
 | Open UI requests | none |
 | Known blockers | none |
 
@@ -203,6 +215,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: review and merge U-008 on `ui/U-008-notepad`; then build U-009 Calculator on `ui/U-009-calculator`.
+> Next: review and merge U-009, U-010, U-011, plus Kernel PR #15 (`kernel/K-005-workload`).
 
 If you are mid-task, say exactly where you stopped and what remains.
