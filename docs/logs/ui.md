@@ -182,6 +182,18 @@
 - **Blockers:** None.
 - **Next:** Review and merge U-008; then build **U-009 — Calculator app** on `ui/U-009-calculator`.
 
+### 2026-12-08 — Session 12 — U-010 file explorer
+
+- **Branch:** `ui/U-010-file-explorer`
+- **Done:** Added `src/apps/files/**` (`files-model.ts`, `FileExplorer.tsx`, `files.module.css`) with a hierarchical folder-tree sidebar from `snapshot.kernel.filesystem`, breadcrumb navigation and `Up`, `readdir`-backed entry list with mouse and arrow/Backspace keyboard navigation, inline new-file (`stat` guard + `open("w")` + `close`) and new-folder (`mkdir`) creation, inline delete confirmation (`unlink`), live refresh on `fs:*` and `kernel:reset` events, and empty/error/terminated states. Added `OpenFileContext` (`src/ui/windows/open-file-context.ts`) and `WindowRecord.fileRequest` + `setFileRequest` so opening a text file launches or focuses/restores Notepad with that path (including live `fs:*` refresh for Notepad's open dialog). Wired File Explorer into `Window.tsx` and added 9 tests in `tests/ui/files.test.tsx`.
+- **Decisions:** `createTextFile` checks `stat` before `open(..., "w")` so an existing file is never truncated. Reused `WindowRecord.fileRequest` with a monotonic token so clicking a file in File Explorer opens a new Notepad window or redirects an already-open Notepad window (preserving its unsaved-changes confirmation). Left `U-009` as `REVIEW` on `ui/U-009-calculator` because it has not merged into `main` yet.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (208 passing across 15 files), and `npm run build` pass.
+- **Commit/PR:** PR pending; review requested from Kernel.
+- **Requests handled:** Closed out merged U-008 (`1dbfc14`, PR #18).
+- **Requests opened:** None.
+- **Blockers:** None.
+- **Next:** Review and merge U-009 (`ui/U-009-calculator`) and U-010 (`ui/U-010-file-explorer`); then build **U-011 — Task Manager app** on `ui/U-011-task-manager`.
+
 ---
 
 ## 3. Current state
@@ -189,9 +201,9 @@
 | Item | Value |
 |---|---|
 | Current milestone | M2 — Apps |
-| UI task in progress | U-008 — `REVIEW` on `ui/U-008-notepad` |
-| Last merged UI PR | #17 — U-007 (`7b15318`) |
-| Next UI task | U-009 |
+| UI task in progress | U-010 — `REVIEW` on `ui/U-010-file-explorer` (U-009 `REVIEW` on `ui/U-009-calculator`) |
+| Last merged UI PR | #18 — U-008 (`1dbfc14`) |
+| Next UI task | U-011 |
 | Open UI requests | none |
 | Known blockers | none |
 
@@ -203,6 +215,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: review and merge U-008 on `ui/U-008-notepad`; then build U-009 Calculator on `ui/U-009-calculator`.
+> Next: review and merge U-009 (`ui/U-009-calculator`) and U-010 (`ui/U-010-file-explorer`), plus Kernel's PR #15 (`kernel/K-005-workload`); then build U-011 Task Manager on `ui/U-011-task-manager`.
 
 If you are mid-task, say exactly where you stopped and what remains.

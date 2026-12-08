@@ -82,6 +82,11 @@ export interface WindowGeometry {
 
 export type WindowStatus = "running" | "terminated";
 
+export interface FileOpenRequest {
+  path: string;
+  token: number;
+}
+
 export interface WindowRecord {
   id: string;
   appKind: AppKind;
@@ -93,6 +98,7 @@ export interface WindowRecord {
   maximized: boolean;
   status: WindowStatus;
   terminatedReason: string | null;
+  fileRequest?: FileOpenRequest | undefined;
 }
 
 export interface WindowManagerState {
@@ -109,6 +115,7 @@ export interface OpenWindowInput {
   pid: Pid;
   title?: string;
   geometry?: WindowGeometry;
+  fileRequest?: FileOpenRequest | undefined;
 }
 
 export type WindowAction =
@@ -124,6 +131,7 @@ export type WindowAction =
   | { type: "close"; id: string }
   | { type: "terminate"; id: string; reason: string }
   | { type: "terminate-pid"; pid: Pid; reason: string }
+  | { type: "set-file-request"; id: string; fileRequest: FileOpenRequest }
   | { type: "set-bounds"; bounds: WindowBounds }
   | { type: "reset" };
 
@@ -307,6 +315,7 @@ export function windowManagerReducer(
         maximized: false,
         status: "running",
         terminatedReason: null,
+        fileRequest: action.window.fileRequest,
       };
 
       return {
@@ -531,6 +540,12 @@ export function windowManagerReducer(
         targetId,
       );
     }
+
+    case "set-file-request":
+      return replaceWindow(state, action.id, (window) => ({
+        ...window,
+        fileRequest: action.fileRequest,
+      }));
 
     case "set-bounds": {
       if (sameBounds(state.bounds, action.bounds)) {

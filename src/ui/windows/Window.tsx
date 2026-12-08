@@ -6,6 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
+import { FileExplorer } from "../../apps/files/FileExplorer";
 import { Notepad } from "../../apps/notepad/Notepad";
 import { Terminal } from "../../apps/terminal/Terminal";
 import { Button } from "../components/Button";
@@ -380,14 +381,22 @@ export function Window({
       <div
         className={cx(
           styles.body,
-          (record.appKind === "terminal" || record.appKind === "notepad") &&
+          (record.appKind === "terminal" ||
+            record.appKind === "notepad" ||
+            record.appKind === "files") &&
             styles.bodyApp,
         )}
       >
         {record.appKind === "terminal" ? (
           <Terminal pid={record.pid} />
         ) : record.appKind === "notepad" ? (
-          <Notepad pid={record.pid} />
+          <Notepad
+            pid={record.pid}
+            initialPath={record.fileRequest?.path}
+            fileRequest={record.fileRequest}
+          />
+        ) : record.appKind === "files" ? (
+          <FileExplorer pid={record.pid} />
         ) : (
           <div className={styles.placeholder}>
             <span

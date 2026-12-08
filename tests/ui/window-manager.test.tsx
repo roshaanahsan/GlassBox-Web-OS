@@ -79,6 +79,7 @@ const fakeActions: WindowActions = {
   closeWindow: () => {},
   terminateWindow: () => {},
   terminateProcess: () => {},
+  setFileRequest: () => {},
   setBounds: () => {},
   resetWindows: () => {},
 };

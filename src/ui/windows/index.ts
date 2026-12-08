@@ -27,6 +27,7 @@ export {
 } from "./window-state";
 export { taskButtonLabel } from "./window-task-label";
 export type {
+  FileOpenRequest,
   OpenWindowInput,
   WindowAction,
   WindowBounds,

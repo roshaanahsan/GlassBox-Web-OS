@@ -16,6 +16,7 @@ import {
 import {
   createWindowManagerState,
   windowManagerReducer,
+  type FileOpenRequest,
   type OpenWindowInput,
   type WindowManagerState,
 } from "./window-state";
@@ -137,6 +138,13 @@ export function WindowManagerProvider({
     dispatch({ type: "terminate-pid", pid, reason });
   }, []);
 
+  const setFileRequest = useCallback(
+    (id: string, fileRequest: FileOpenRequest) => {
+      dispatch({ type: "set-file-request", id, fileRequest });
+    },
+    [],
+  );
+
   const setBounds = useCallback((bounds: {
     x: number;
     y: number;
@@ -165,6 +173,7 @@ export function WindowManagerProvider({
       closeWindow,
       terminateWindow,
       terminateProcess,
+      setFileRequest,
       setBounds,
       resetWindows,
     }),
@@ -181,6 +190,7 @@ export function WindowManagerProvider({
       resizeWindow,
       restoreWindow,
       setBounds,
+      setFileRequest,
       terminateProcess,
       terminateWindow,
       toggleMaximizeWindow,
