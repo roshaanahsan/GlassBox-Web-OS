@@ -67,8 +67,8 @@
 | K-001 | Shared scaffold and contracts | P0 | — | M | DONE | kernel/K-001-scaffold |
 | K-002 | Event bus, config, kernel facade skeleton | P0 | K-001 | M | DONE | kernel/K-002-event-bus |
 | K-003 | Tick lifecycle and boot/reset | P0 | K-002 | M | DONE | kernel/K-003-tick |
-| K-004 | PCB, process manager, spawn/kill/states | P0 | K-003 | L | REVIEW | kernel/K-004-process-manager |
-| K-005 | Workload profiles and per-tick execution | P0 | K-004 | M | TODO | — |
+| K-004 | PCB, process manager, spawn/kill/states | P0 | K-003 | L | DONE | kernel/K-004-process-manager |
+| K-005 | Workload profiles and per-tick execution | P0 | K-004 | M | IN_PROGRESS | kernel/K-005-workload |
 | K-006 | Round Robin scheduler and dispatch | P0 | K-005 | M | TODO | — |
 | K-007 | Priority scheduler, preemption, live switch | P0 | K-006 | M | TODO | — |
 | K-008 | SJF scheduler | P0 | K-006 | S | TODO | — |

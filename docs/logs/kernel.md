@@ -166,6 +166,17 @@
 - **Blockers:** None.
 - **Next:** After K-004 merges, start **K-005 — Workload profiles and per-tick execution** on `kernel/K-005-workload`.
 
+### 2026-12-08 — K-004 merged
+
+- **Branch:** `kernel/K-004-process-manager`
+- **Done:** K-004 merged to `main` as `e5a76d7` (PR #13, squash) after Roshaan synced `main` into the branch and re-ran CI. CI green with 136 tests; no contract changes or review blockers; remote branch deleted. K-004 is now `DONE`.
+- **Tests:** CI on PR #13 passed; this follow-up is docs only.
+- **Commit/PR:** Docs-only close-out folded into `kernel/K-005-workload`.
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** None.
+- **Next:** Start **K-005 — Workload profiles and per-tick execution** on `kernel/K-005-workload`.
+
 ---
 
 ## 3. Current state
@@ -173,9 +184,9 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-004 — REVIEW (`kernel/K-004-process-manager`) |
-| Last merged kernel PR | #10 — K-003 (`8ae6231`) |
-| Next kernel task | K-005 |
+| Kernel task in progress | K-005 — IN_PROGRESS (`kernel/K-005-workload`) |
+| Last merged kernel PR | #13 — K-004 (`e5a76d7`) |
+| Next kernel task | K-006 |
 | Open kernel requests | none |
 | Known blockers | none |
 
@@ -187,6 +198,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: K-004 (PCB, process manager, spawn/kill/states) is in review on `kernel/K-004-process-manager`; after it merges, start K-005 workload profiles on `kernel/K-005-workload`.
+> Next: K-005 (workload profiles and per-tick execution) is in progress on `kernel/K-005-workload`; after it merges, start K-006 round-robin scheduler on `kernel/K-006-round-robin`.
 
 If you are mid-task, say exactly where you stopped and what remains.
