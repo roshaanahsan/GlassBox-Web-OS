@@ -18,6 +18,7 @@ import {
   type WindowRecord,
 } from "../../src/ui/windows/window-state";
 import { createMockRuntimeFactory } from "./mock-runtime";
+import { KernelProvider } from "../../src/runtime/kernel-provider";
 
 const BOUNDS: WindowBounds = { x: 0, y: 0, width: 1200, height: 800 };
 
@@ -390,13 +391,15 @@ describe("window markup", () => {
     const state = openTwo();
     const terminal = firstWindow(state);
     const confirmation = renderToStaticMarkup(
-      <Window
-        window={terminal}
-        bounds={BOUNDS}
-        focused
-        closeConfirm
-        {...noopHandlers}
-      />,
+      <KernelProvider createRuntime={createMockRuntimeFactory()}>
+        <Window
+          window={terminal}
+          bounds={BOUNDS}
+          focused
+          closeConfirm
+          {...noopHandlers}
+        />
+      </KernelProvider>,
     );
 
     expect(confirmation).toContain('role="alertdialog"');
@@ -410,13 +413,15 @@ describe("window markup", () => {
       reason: "OOM: memory limit exceeded",
     });
     const terminated = renderToStaticMarkup(
-      <Window
-        window={firstWindow(terminatedState)}
-        bounds={BOUNDS}
-        focused
-        closeConfirm={false}
-        {...noopHandlers}
-      />,
+      <KernelProvider createRuntime={createMockRuntimeFactory()}>
+        <Window
+          window={firstWindow(terminatedState)}
+          bounds={BOUNDS}
+          focused
+          closeConfirm={false}
+          {...noopHandlers}
+        />
+      </KernelProvider>,
     );
 
     expect(terminated).toContain('role="alert"');
@@ -432,13 +437,15 @@ describe("window markup", () => {
       id: "window-1",
     });
     const markup = renderToStaticMarkup(
-      <Window
-        window={firstWindow(maximizedState)}
-        bounds={BOUNDS}
-        focused
-        closeConfirm={false}
-        {...noopHandlers}
-      />,
+      <KernelProvider createRuntime={createMockRuntimeFactory()}>
+        <Window
+          window={firstWindow(maximizedState)}
+          bounds={BOUNDS}
+          focused
+          closeConfirm={false}
+          {...noopHandlers}
+        />
+      </KernelProvider>,
     );
 
     expect(markup).toContain('data-maximized="true"');
