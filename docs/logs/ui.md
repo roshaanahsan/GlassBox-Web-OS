@@ -176,7 +176,7 @@
 - **Done:** Added `src/apps/notepad/**`: syscall helpers for open/read/close, open/write/stat save, and sorted `readdir` listings; `NotepadView` (path, dirty badge, Open/Save, error alert, discard confirmation, editor with Ctrl/Cmd+S, process-state footer, open dialog with folder navigation) and the `Notepad` container (load on path change, dirty tracking, save with 64 KB pre-check, `initialPath` prop defaulting to `/home/readme.txt`). Wired notepad windows into `Window.tsx`. The mock `open(path, "w")` now truncates the file body so saves replace content instead of appending. 17 tests cover file access, I/O wait wake-up, path helpers, dirty/save/limit behaviour, open-dialog markup, and terminated state.
 - **Decisions:** The draft is UI state; every load and save goes through `client.syscall`. `modifiedAtTick` comes from `stat` after write. Oversized drafts are rejected before `open` so a failed save never truncates the file. Status derives I/O blocking from `ProcessSnapshot.waitingFor`; save is disabled while blocked or clean. File Explorer will pass a path through `initialPath` in U-010. Tests stay Node-only; the mock was injected temporarily for the visual check and reverted.
 - **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (199 passing), and `npm run build` pass. Headless Chrome at 1440×900 with the mock kernel confirmed the default file, dirty badge, save state, open dialog, and X-Ray layout.
-- **Commit/PR:** PR pending; review requested from Kernel.
+- **Commit/PR:** `0461535` / PR #18 (https://github.com/roshaanahsan/GlassBox-Web-OS/pull/18); review requested from Kernel.
 - **Requests handled:** Closed out merged U-007 (`7b15318`, PR #17).
 - **Requests opened:** None.
 - **Blockers:** None.
