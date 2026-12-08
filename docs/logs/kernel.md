@@ -160,7 +160,7 @@
 - **Done:** Added `src/kernel/process/pcb.ts` (PCB factory with workload defaults, priority clamping, immutable snapshot/summary clones) and `src/kernel/process/process-manager.ts` (`Map<Pid, PCB>`, monotonic PIDs, ready queue, current PID, five-state transition helper, spawn/kill/exit, DONE reaping, free-hook seam). Wired the facade: `spawnApp`, `closeApp`, the process syscalls (`spawn`, `exit`, `kill`, `yield`, `getpid`, `gettime`, `listProcesses`), snapshot process/queue state, and DONE reaping in tick step 3. Facade mutations now refresh the snapshot only when the action emitted events.
 - **Decisions:** The process limit counts live (non-DONE) processes, so a retained DONE row never blocks a new spawn. `kill` maps `oom`/`deadlock` to matching exit reasons and stays idempotent for DONE. DONE rows retire after `DONE_RETENTION_TICKS` measured from `finishedAtTick`. The CPU owner is captured before execution so a process killed in a later phase still gets credit for the tick (§6.2). PIDs restart at reset because that ends the simulated session. K-019 will replace the incremental syscall dispatcher with the validated syscall layer.
 - **Tests:** `tests/kernel/process-manager.test.ts` (28 tests) covers spawn defaults/PID monotonicity, limit, transitions, kill/exit/idempotency, CPU clearing, DONE retention, free hooks, reset, and facade wiring. Full local suite 130 tests; typecheck, lint, and build pass. Updated the stale skeleton test in `tests/kernel/kernel.test.ts` now that `spawnApp` is implemented.
-- **Commit/PR:** PR pending on `kernel/K-004-process-manager`.
+- **Commit/PR:** `0dd1161` / [#13](https://github.com/roshaanahsan/GlassBox-Web-OS/pull/13)
 - **Requests handled:** None.
 - **Requests opened:** None.
 - **Blockers:** None.
