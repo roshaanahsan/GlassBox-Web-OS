@@ -70,8 +70,8 @@
 | U-004 | Boot screen and desktop shell | P0 | U-002 | M | DONE | ui/U-004-desktop |
 | U-005 | Window manager | P0 | U-004 | L | DONE | ui/U-005-window-manager |
 | U-006 | Taskbar, launcher, reset | P0 | U-005 | M | DONE | ui/U-006-taskbar-launcher |
-| U-007 | Terminal app | P0 | U-005, U-003 | L | REVIEW | ui/U-007-terminal |
-| U-008 | Notepad app | P0 | U-005, U-003 | M | TODO | — |
+| U-007 | Terminal app | P0 | U-005, U-003 | L | DONE | ui/U-007-terminal |
+| U-008 | Notepad app | P0 | U-005, U-003 | M | REVIEW | ui/U-008-notepad |
 | U-009 | Calculator app | P0 | U-005 | M | TODO | — |
 | U-010 | File Explorer app | P0 | U-008, U-003 | L | TODO | — |
 | U-011 | Task Manager app | P0 | U-005, U-003 | M | TODO | — |
@@ -325,11 +325,11 @@
 
 **Acceptance criteria:**
 
-- [ ] Default file is `/home/readme.txt`.
-- [ ] Editing marks dirty; save clears it and updates `modifiedAtTick`.
-- [ ] Changes are visible in File Explorer and Terminal `cat`.
-- [ ] Oversized content is rejected with a readable error.
-- [ ] Process death shows a terminated state without losing the UI shell.
+- [x] Default file is `/home/readme.txt`.
+- [x] Editing marks dirty; save clears it and updates `modifiedAtTick`.
+- [x] Changes are visible in File Explorer and Terminal `cat`.
+- [x] Oversized content is rejected with a readable error.
+- [x] Process death shows a terminated state without losing the UI shell.
 
 **Files:** `src/apps/notepad/**`.
 
