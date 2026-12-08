@@ -177,6 +177,18 @@
 - **Blockers:** None.
 - **Next:** Start **K-005 — Workload profiles and per-tick execution** on `kernel/K-005-workload`.
 
+### 2026-12-08 — Session 5 — K-005 workload execution
+
+- **Branch:** `kernel/K-005-workload`
+- **Done:** Added `src/kernel/process/workload.ts` (profile lookup, override resolution, priority clamping moved out of the PCB). The PCB now stores `idleTicks`, `memoryAccessEveryTicks`, and `accessCounter`. The process manager gained `accrueWaitTicks`, `wakeCompleted`, `executeCurrent`, and the `onMemoryAccess` hook. Facade tick step 3 now accrues wait time and wakes I/O sleeps; step 6 executes the RUNNING process, and CPU attribution comes from the PID that actually ran (Roshaan's integration note: `executeCurrent` re-checks the RUNNING state and clears a stale current PID instead of running a WAITING/DONE process).
+- **Decisions:** `waitTicks` counts READY as well as WAITING because both are non-running time (matches the mock kernel and F-037). Waking resets `remainingTicks` to `burstTicks` and `quantumUsed` to 0; `accessCounter` persists across bursts so the memory cadence is continuous. The memory hook receives `virtualPage = (pid + accessIndex) % ceil(memoryMB / frameSizeMB)`, so K-011 only has to map the page. `DEFAULT_WORKLOAD_PROFILES` stays in the shared contract and is re-exported from `workload.ts`, so the UI and mock keep reading one table.
+- **Tests:** `tests/kernel/workload.test.ts` (13 tests) covers the exact profile table, overrides and clamping, burst → wait → wake for all five apps, a second burst, `waitTicks` accounting, no execution while WAITING/DONE, the memory-hook interval, and facade wiring. Full local suite 165 tests; typecheck, lint, and build pass.
+- **Commit/PR:** PR pending on `kernel/K-005-workload`.
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** None.
+- **Next:** After K-005 merges, start **K-006 — Round Robin scheduler and dispatch** on `kernel/K-006-round-robin`.
+
 ---
 
 ## 3. Current state
@@ -184,7 +196,7 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-005 — IN_PROGRESS (`kernel/K-005-workload`) |
+| Kernel task in progress | K-005 — REVIEW (`kernel/K-005-workload`) |
 | Last merged kernel PR | #13 — K-004 (`e5a76d7`) |
 | Next kernel task | K-006 |
 | Open kernel requests | none |
@@ -198,6 +210,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: K-005 (workload profiles and per-tick execution) is in progress on `kernel/K-005-workload`; after it merges, start K-006 round-robin scheduler on `kernel/K-006-round-robin`.
+> Next: K-005 (workload profiles and per-tick execution) is in review on `kernel/K-005-workload`; after it merges, start K-006 round-robin scheduler on `kernel/K-006-round-robin`.
 
 If you are mid-task, say exactly where you stopped and what remains.
