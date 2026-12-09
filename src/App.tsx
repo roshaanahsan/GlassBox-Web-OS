@@ -12,7 +12,7 @@ import { WindowManager } from "./ui/windows/WindowManager";
 import { WindowManagerProvider } from "./ui/windows/WindowManagerProvider";
 import { useWindowActions, useWindows } from "./ui/windows/use-windows";
 import type { OpenWindowInput } from "./ui/windows/window-state";
-import { XRayPlaceholder } from "./ui/xray/XRayPlaceholder";
+import { XRayPanel } from "./ui/xray/XRayPanel";
 
 export interface DesktopShellProps {
   /** Stable runtime factory; production supplies the real kernel facade. */
@@ -96,7 +96,7 @@ function DesktopShellLayout({
       </div>
       {xrayOpen ? (
         <div className={styles.xraySlot}>
-          <XRayPlaceholder onClose={onToggleXRay} />
+          <XRayPanel snapshot={snapshot} onClose={onToggleXRay} />
         </div>
       ) : null}
     </div>

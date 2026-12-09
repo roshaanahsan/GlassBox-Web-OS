@@ -71,11 +71,11 @@
 | U-005 | Window manager | P0 | U-004 | L | DONE | ui/U-005-window-manager |
 | U-006 | Taskbar, launcher, reset | P0 | U-005 | M | DONE | ui/U-006-taskbar-launcher |
 | U-007 | Terminal app | P0 | U-005, U-003 | L | DONE | ui/U-007-terminal |
-| U-008 | Notepad app | P0 | U-005, U-003 | M | REVIEW | ui/U-008-notepad |
-| U-009 | Calculator app | P0 | U-005 | M | TODO | — |
-| U-010 | File Explorer app | P0 | U-008, U-003 | L | TODO | — |
-| U-011 | Task Manager app | P0 | U-005, U-003 | M | TODO | — |
-| U-012 | X-Ray shell, mode badge, stats header | P0 | U-002 | M | TODO | — |
+| U-008 | Notepad app | P0 | U-005, U-003 | M | DONE | ui/U-008-notepad |
+| U-009 | Calculator app | P0 | U-005 | M | REVIEW | ui/U-009-calculator |
+| U-010 | File Explorer app | P0 | U-008, U-003 | L | IN_PROGRESS | ui/U-010-file-explorer |
+| U-011 | Task Manager app | P0 | U-005, U-003 | M | IN_PROGRESS | ui/U-011-task-manager |
+| U-012 | X-Ray shell, mode badge, stats header | P0 | U-002 | M | REVIEW | ui/U-012-xray-shell |
 | U-013 | CPU timeline | P0 | U-012 | M | TODO | — |
 | U-014 | Memory bar and swap panel | P0 | U-012 | M | TODO | — |
 | U-015 | Process state board | P0 | U-012 | M | TODO | — |
@@ -443,13 +443,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Panel renders with a stable layout at desktop widths.
-- [ ] Mode badge changes only on real mode events/snapshot.
-- [ ] Stats derive from the snapshot, no hardcoded values.
-- [ ] Sections scroll without moving the header/footer.
-- [ ] No kernel imports.
+- [x] Panel renders with a stable layout at desktop widths.
+- [x] Mode badge changes only on real mode events/snapshot.
+- [x] Stats derive from the snapshot, no hardcoded values.
+- [x] Sections scroll without moving the header/footer.
+- [x] No kernel imports.
 
-**Files:** `src/ui/xray/XRayPanel.tsx`, `ModeBadge.tsx`, `StatsHeader.tsx`.
+**Files:** `src/ui/xray/XRayPanel.tsx`, `ModeBadge.tsx`, `StatsHeader.tsx`, `XRaySection.tsx`, `stats.ts`.
+
+**Implementation notes:** `DesktopShellLayout` passes the runtime snapshot into `XRayPanel`, which owns only the observer chrome and never reads kernel internals. `ModeBadge` reads `mode` and `activeSyscall` directly from the snapshot, so blocking syscalls show the real PID and syscall name without a guessed permanent KERNEL state. `StatsHeader` derives CPU utilisation from cumulative busy/idle ticks and shows an em dash before the first tick; every other value comes from `kernel.stats`, `kernel.scheduler.currentPid`, or `kernel.deadlock`. The section column reuses the shared `Panel` and renders explicit empty states until U-013–U-017 replace them; the header, stats, and footer stay outside the scrolling body. Tests use static markup plus the mock scenario fixtures, matching the existing Node-only test strategy.
 
 ---
 
