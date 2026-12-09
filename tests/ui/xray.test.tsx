@@ -30,7 +30,7 @@ function renderPanel(
 }
 
 describe("X-Ray shell", () => {
-  it("renders the chrome, live stats, and empty section containers", () => {
+  it("renders the chrome, live stats, and section containers", () => {
     const markup = renderPanel(scenarios.apps.snapshot);
 
     expect(markup).toContain('aria-label="X-Ray panel"');
@@ -43,6 +43,8 @@ describe("X-Ray shell", () => {
     expect(markup).toContain("0 out");
     expect(markup).toContain("Clear");
     expect(markup).toContain("CPU timeline");
+    expect(markup).toContain("12 / 120 slices");
+    expect(markup).toContain("Now t=12");
     expect(markup).toContain("Memory and swap");
     expect(markup).toContain("Process states");
     expect(markup).toContain("Kernel log");

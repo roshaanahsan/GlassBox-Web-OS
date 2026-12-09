@@ -76,7 +76,7 @@
 | U-010 | File Explorer app | P0 | U-008, U-003 | L | IN_PROGRESS | ui/U-010-file-explorer |
 | U-011 | Task Manager app | P0 | U-005, U-003 | M | IN_PROGRESS | ui/U-011-task-manager |
 | U-012 | X-Ray shell, mode badge, stats header | P0 | U-002 | M | REVIEW | ui/U-012-xray-shell |
-| U-013 | CPU timeline | P0 | U-012 | M | TODO | — |
+| U-013 | CPU timeline | P0 | U-012 | M | REVIEW | ui/U-013-cpu-timeline |
 | U-014 | Memory bar and swap panel | P0 | U-012 | M | TODO | — |
 | U-015 | Process state board | P0 | U-012 | M | TODO | — |
 | U-016 | Kernel log | P0 | U-012 | M | TODO | — |
@@ -474,13 +474,15 @@
 
 **Acceptance criteria:**
 
-- [ ] One block per tick, chronological, capped at 120.
-- [ ] Colours are stable per PID and distinct for common cases.
-- [ ] Idle is visually distinct and labelled.
-- [ ] Legend updates as processes appear/disappear.
-- [ ] No re-render of the whole panel on unrelated state changes.
+- [x] One block per tick, chronological, capped at 120.
+- [x] Colours are stable per PID and distinct for common cases.
+- [x] Idle is visually distinct and labelled.
+- [x] Legend updates as processes appear/disappear.
+- [x] No re-render of the whole panel on unrelated state changes.
 
-**Files:** `src/ui/xray/CpuTimeline.tsx`.
+**Files:** `src/ui/xray/CpuTimeline.tsx`, `CpuTimeline.module.css`, `src/ui/pid-color.ts`.
+
+**Implementation notes:** `CpuTimeline` slices the snapshot to the newest `CPU_TIMELINE_LIMIT` entries and renders a fixed 30-column grid so the last 120 ticks stay visible without layout thrash. Each block is a labelled `role="img"` with tick, process name, PID, and state in its tooltip and accessible name; the block matching the snapshot tick gets an `aria-current` outline. Idle blocks use both the idle colour and a diagonal hatch, and the legend lists Idle plus the sorted PIDs still present in the visible window with their current process names. `pidColorIndex` centralises the stable `pid % 12` palette so later memory and process sections can reuse it. The component is memoised and derives its map/legend with `useMemo`; only the timelines slices, process list, and tick reach it.
 
 ---
 

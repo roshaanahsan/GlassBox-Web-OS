@@ -2,6 +2,7 @@ import type { RuntimeSnapshot } from "../../shared/contracts";
 import { IconButton } from "../components/IconButton";
 import { Tooltip } from "../components/Tooltip";
 import { CloseIcon } from "../components/icons";
+import { CpuTimeline } from "./CpuTimeline";
 import { ModeBadge } from "./ModeBadge";
 import { StatsHeader } from "./StatsHeader";
 import { XRaySection } from "./XRaySection";
@@ -45,11 +46,13 @@ export function XRayPanel({ snapshot, onClose }: XRayPanelProps) {
       </header>
 
       <div className={styles.body}>
-        <XRaySection
-          eyebrow="Scheduler"
-          title="CPU timeline"
-          empty="CPU slices will appear here after the scheduler runs."
-        />
+        <XRaySection eyebrow="Scheduler" title="CPU timeline">
+          <CpuTimeline
+            slices={kernel.cpuTimeline}
+            processes={kernel.processes}
+            tick={kernel.tick}
+          />
+        </XRaySection>
         <XRaySection
           eyebrow="Paging"
           title="Memory and swap"
