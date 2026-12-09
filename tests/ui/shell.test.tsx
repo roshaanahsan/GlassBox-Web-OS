@@ -31,8 +31,10 @@ describe("app shell", () => {
     expect(markup).toContain('aria-label="Desktop workspace"');
     expect(markup).toContain('aria-label="Taskbar"');
     expect(markup).toContain("X-Ray");
+    expect(markup).toContain('aria-label="Kernel statistics"');
     expect(markup).toContain("CPU timeline");
     expect(markup).toContain("Memory and swap");
+    expect(markup).toContain("Deadlock graph");
     expect(markup).toContain('data-xray-open="true"');
   });
 

@@ -182,16 +182,28 @@
 - **Blockers:** None.
 - **Next:** Review and merge U-008; then build **U-009 — Calculator app** on `ui/U-009-calculator`.
 
+### 2026-12-09 — Session 11 — U-012 X-Ray shell
+
+- **Branch:** `ui/U-012-xray-shell`
+- **Done:** Replaced `XRayPlaceholder` with `XRayPanel`, `ModeBadge`, `StatsHeader`, `XRaySection`, and pure `stats.ts` helpers; `App.tsx` now passes the runtime snapshot into the panel. Header, stats, and footer stay fixed while the section column scrolls. 10 new tests cover mode, syscall detail, CPU utilisation, deadlock status, pause/speed footer, section content/empty states, and shell integration. Reconciled the task board with merged U-008 and the in-flight U-009–U-011 branches before claiming U-012.
+- **Decisions:** The panel reads only the runtime snapshot; mode never implies KERNEL without `snapshot.mode`, and blocking syscalls keep their real PID/name. CPU utilisation is cumulative busy ticks over busy plus idle ticks, with `—` before the first tick. U-013–U-017 will replace the five empty section containers; no contract or kernel change was needed.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (209 passing), and `npm run build` pass. Headless Chrome at 1440×900 with the real kernel confirmed the fixed chrome, stats, scrollable sections, USER badge, and footer status.
+- **Commit/PR:** Pending push; PR link added in the follow-up docs commit.
+- **Requests handled:** None.
+- **Requests opened:** None; U-012 uses existing snapshot fields.
+- **Blockers:** None. U-009 is in review (PR #19) and U-010/U-011 have pushed branches; do not duplicate those apps.
+- **Next:** Review and merge U-012; then build **U-013 — CPU timeline** on `ui/U-013-cpu-timeline`.
+
 ---
 
 ## 3. Current state
 
 | Item | Value |
 |---|---|
-| Current milestone | M2 — Apps |
-| UI task in progress | U-008 — `REVIEW` on `ui/U-008-notepad` |
-| Last merged UI PR | #17 — U-007 (`7b15318`) |
-| Next UI task | U-009 |
+| Current milestone | M3 — X-Ray |
+| UI task in progress | U-012 — `REVIEW` on `ui/U-012-xray-shell` |
+| Last merged UI PR | #18 — U-008 (`1dbfc14`) |
+| Next UI task | U-013 |
 | Open UI requests | none |
 | Known blockers | none |
 
@@ -203,6 +215,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: review and merge U-008 on `ui/U-008-notepad`; then build U-009 Calculator on `ui/U-009-calculator`.
+> Next: review and merge U-012 on `ui/U-012-xray-shell`; then build U-013 CPU timeline on `ui/U-013-cpu-timeline`. U-009 is in review (PR #19) and U-010/U-011 branches are in progress; leave those apps to their owners.
 
 If you are mid-task, say exactly where you stopped and what remains.
