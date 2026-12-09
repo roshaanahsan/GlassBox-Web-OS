@@ -46,6 +46,8 @@ describe("X-Ray shell", () => {
     expect(markup).toContain("12 / 120 slices");
     expect(markup).toContain("Now t=12");
     expect(markup).toContain("Memory and swap");
+    expect(markup).toContain("9 / 16 frames used");
+    expect(markup).toContain(">FIFO<");
     expect(markup).toContain("Process states");
     expect(markup).toContain("Kernel log");
     expect(markup).toContain("Deadlock graph");

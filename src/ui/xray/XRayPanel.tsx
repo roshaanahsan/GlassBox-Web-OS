@@ -3,6 +3,7 @@ import { IconButton } from "../components/IconButton";
 import { Tooltip } from "../components/Tooltip";
 import { CloseIcon } from "../components/icons";
 import { CpuTimeline } from "./CpuTimeline";
+import { MemoryBar } from "./MemoryBar";
 import { ModeBadge } from "./ModeBadge";
 import { StatsHeader } from "./StatsHeader";
 import { XRaySection } from "./XRaySection";
@@ -53,11 +54,9 @@ export function XRayPanel({ snapshot, onClose }: XRayPanelProps) {
             tick={kernel.tick}
           />
         </XRaySection>
-        <XRaySection
-          eyebrow="Paging"
-          title="Memory and swap"
-          empty="Frame occupancy, swap slots, and paging counters will appear here."
-        />
+        <XRaySection eyebrow="Paging" title="Memory and swap">
+          <MemoryBar memory={kernel.memory} processes={kernel.processes} />
+        </XRaySection>
         <XRaySection
           eyebrow="Lifecycle"
           title="Process states"

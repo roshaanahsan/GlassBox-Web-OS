@@ -77,7 +77,7 @@
 | U-011 | Task Manager app | P0 | U-005, U-003 | M | IN_PROGRESS | ui/U-011-task-manager |
 | U-012 | X-Ray shell, mode badge, stats header | P0 | U-002 | M | REVIEW | ui/U-012-xray-shell |
 | U-013 | CPU timeline | P0 | U-012 | M | REVIEW | ui/U-013-cpu-timeline |
-| U-014 | Memory bar and swap panel | P0 | U-012 | M | TODO | — |
+| U-014 | Memory bar and swap panel | P0 | U-012 | M | REVIEW | ui/U-014-memory-swap |
 | U-015 | Process state board | P0 | U-012 | M | TODO | — |
 | U-016 | Kernel log | P0 | U-012 | M | TODO | — |
 | U-017 | Deadlock graph | P0 | U-012 | L | TODO | — |
@@ -506,13 +506,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Frame count always 16 and layout stable.
-- [ ] Colours match the CPU timeline palette for the same PID.
-- [ ] Swap usage matches `swapUsedMB`.
-- [ ] Tooltips are keyboard accessible.
-- [ ] Updates on allocation, fault, swap, and OOM without flicker.
+- [x] Frame count always 16 and layout stable.
+- [x] Colours match the CPU timeline palette for the same PID.
+- [x] Swap usage matches `swapUsedMB`.
+- [x] Tooltips are keyboard accessible.
+- [x] Updates on allocation, fault, swap, and OOM without flicker.
 
-**Files:** `src/ui/xray/MemoryBar.tsx`.
+**Files:** `src/ui/xray/MemoryBar.tsx`, `MemoryBar.module.css`.
+
+**Implementation notes:** `MemoryBar` normalises `memory.frames` into exactly `FRAME_COUNT` cells keyed by frame index, so a partial snapshot still renders 16 stable slots. Owned frames reuse `pidColor` from the CPU timeline; free frames use a neutral hatch. Each cell is focusable (`tabIndex=0`) with a full accessible label, and focus or hover mirrors the PID, page, frame, load tick, and access tick into a fixed detail line so the tooltip is never clipped by the scrolling panel. The swap meter derives its width from `swapUsedMB / swapTotalMB` and its slot text from `swapFreeSlots`; the fault/swap/fragmentation counters and FIFO/LRU badge come straight from `MemorySnapshot`. The component is memoised, keyed by frame index, and uses no transitions, so allocation and swap updates do not flicker.
 
 ---
 
