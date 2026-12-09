@@ -1,0 +1,198 @@
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.summary {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-1);
+  align-items: start;
+}
+
+.column {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-elevated);
+}
+
+.column[data-state="RUNNING"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.columnHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding-bottom: var(--space-1);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+}
+
+.columnTitle {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.column[data-state="RUNNING"] .columnTitle {
+  color: var(--color-text);
+}
+
+.count {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4em;
+  padding: 0 3px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-tight);
+}
+
+.column[data-state="RUNNING"] .count {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-1) 0;
+  color: var(--color-text-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-snug);
+}
+
+.list {
+  display: flex;
+  max-height: 20rem;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.chip {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+  padding: 3px 1px;
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  text-align: left;
+  cursor: pointer;
+}
+
+.chip:hover {
+  background: var(--color-surface-hover);
+}
+
+.chip:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.chip[data-pinned="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.chip[data-running="true"] {
+  border-left: 2px solid var(--color-success);
+}
+
+.chipTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.pid {
+  color: var(--color-text);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.priority {
+  color: var(--color-text-subtle);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-tight);
+}
+
+.name {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.runningGlyph {
+  color: var(--color-success);
+}
+
+.reason {
+  color: var(--color-warning);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-tight);
+  white-space: normal;
+}
+
+.reason[data-done="true"] {
+  color: var(--color-text-subtle);
+}
+
+.detail {
+  min-height: 2.4em;
+  margin: 0;
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-normal);
+}
+
+.detail[data-active="true"] {
+  color: var(--color-text);
+}

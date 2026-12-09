@@ -49,6 +49,9 @@ describe("X-Ray shell", () => {
     expect(markup).toContain("9 / 16 frames used");
     expect(markup).toContain(">FIFO<");
     expect(markup).toContain("Process states");
+    expect(markup).toContain("5 processes · 1 running · 0 waiting");
+    expect(markup).toContain('aria-label="Ready processes: 4"');
+    expect(markup).toContain("▶");
     expect(markup).toContain("Kernel log");
     expect(markup).toContain("Deadlock graph");
     expect(markup).toContain("Running");
