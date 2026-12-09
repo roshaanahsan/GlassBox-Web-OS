@@ -194,6 +194,18 @@
 - **Blockers:** None. U-009 is in review (PR #19) and U-010/U-011 have pushed branches; do not duplicate those apps.
 - **Next:** Review and merge U-012; then build **U-013 — CPU timeline** on `ui/U-013-cpu-timeline`.
 
+### 2026-12-09 — Session 12 — U-013 CPU timeline
+
+- **Branch:** `ui/U-013-cpu-timeline`, stacked on `ui/U-012-xray-shell` because U-012 is still open as PR #20.
+- **Done:** Added `src/ui/pid-color.ts` and `CpuTimeline` plus its CSS, then replaced the CPU-timeline empty state in `XRayPanel`. The timeline renders the newest 120 slices in a fixed 30-column grid, outlines the block matching the snapshot tick, gives every block a tick/name/PID/state tooltip and accessible label, renders idle with both the idle colour and a diagonal hatch, and lists Idle plus sorted PIDs with live process names in the legend. Seven tests cover the 120 cap, current marker, legend/name mapping, empty state, idle, missing processes, and palette wrapping.
+- **Decisions:** CSS grid instead of canvas keeps blocks inspectable and accessible at panel width while avoiding resize work. The legend derives from the visible window so it updates as processes appear and disappear, and falls back to `PID n` when a process has already left the snapshot. `pidColorIndex` centralises the `pid % 12` palette so U-014/U-015 can reuse it. The temporary mock-kernel wiring used for the screenshot was reverted before commit.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (216 passing), and `npm run build` pass. Headless Chrome at 1440×900 with a temporary 8× mock kernel confirmed 92/120 slices, the current-tick outline, idle hatching, and a five-process legend; `main.tsx` is back to the real kernel.
+- **Commit/PR:** Pending push; PR link added in the follow-up docs commit.
+- **Requests handled:** None.
+- **Requests opened:** None; `cpuTimeline` already exists in `KernelSnapshot`.
+- **Blockers:** U-012/PR #20 is still unmerged, so the U-013 PR targets the U-012 branch and must be retargeted to `main` after #20 merges.
+- **Next:** Merge PR #20, retarget and merge U-013 (PR #21), then build **U-014 — Memory bar and swap panel** on `ui/U-014-memory-swap`.
+
 ---
 
 ## 3. Current state
@@ -201,11 +213,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M3 — X-Ray |
-| UI task in progress | U-012 — `REVIEW` on `ui/U-012-xray-shell` |
+| UI task in progress | U-013 — `REVIEW` on `ui/U-013-cpu-timeline` (stacked on U-012) |
 | Last merged UI PR | #18 — U-008 (`1dbfc14`) |
-| Next UI task | U-013 |
+| Next UI task | U-014 |
 | Open UI requests | none |
-| Known blockers | none |
+| Known blockers | PR #20 (U-012) must merge before the U-013 PR can retarget `main` |
 
 Update this table at the end of every session.
 
@@ -215,6 +227,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: review and merge U-012 on `ui/U-012-xray-shell`; then build U-013 CPU timeline on `ui/U-013-cpu-timeline`. U-009 is in review (PR #19) and U-010/U-011 branches are in progress; leave those apps to their owners.
+> Next: merge PR #20 (U-012), retarget PR #21 (U-013) to `main` and merge it; then build U-014 Memory bar and swap panel on `ui/U-014-memory-swap`. U-009 is in review (PR #19) and U-010/U-011 branches are in progress; leave those apps to their owners.
 
 If you are mid-task, say exactly where you stopped and what remains.
