@@ -206,6 +206,18 @@
 - **Blockers:** U-012/PR #20 is still unmerged, so the U-013 PR targets the U-012 branch and must be retargeted to `main` after #20 merges.
 - **Next:** Merge PR #20, retarget and merge U-013 (PR #21), then build **U-014 — Memory bar and swap panel** on `ui/U-014-memory-swap`.
 
+### 2026-12-09 — Session 13 — U-014 memory bar and swap panel
+
+- **Branch:** `ui/U-014-memory-swap`, stacked on `ui/U-013-cpu-timeline` because U-012/PR #20 and U-013/PR #21 are still open.
+- **Done:** Added `MemoryBar` and its CSS, then replaced the paging empty state in `XRayPanel`. The panel renders exactly 16 frame cells keyed by frame index, reuses the shared PID palette, gives every cell a focusable label with PID/page/frame/load/access details, mirrors the active frame into a fixed detail line, shows a swap meter with MB and slot counts, surfaces fault/swap/fragmentation counters, labels the FIFO/LRU policy, and lists a legend plus a text summary. Nine new tests cover partial and out-of-range frames, palette mapping, keyboard labels, swap math, counters/policy, all-free memory, LRU with full swap, and stable re-renders.
+- **Decisions:** A fixed detail line replaces a floating tooltip so the scrolling X-Ray body cannot clip it; focus and hover update it, and mouse leave only clears it when the frame is not focused. Swap width comes from `swapUsedMB / swapTotalMB` while the slot text comes from `swapFreeSlots`. Frame cells are keyed by index with no transitions, so allocation, fault, swap, and OOM updates do not flicker. The temporary mock-kernel wiring used for the screenshot was reverted before commit.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (225 passing), and `npm run build` pass. Headless Chrome at 1440×900 with a temporary 8× mock kernel showed 9/16 frames in the same colours as the CPU timeline, FIFO, 0/2048 MB swap, 64 MB fragmentation, and the free-frame hatch.
+- **Commit/PR:** `3cccba5` / PR #22 (https://github.com/roshaanahsan/GlassBox-Web-OS/pull/22); stacked on `ui/U-013-cpu-timeline`, review requested from Kernel.
+- **Requests handled:** None.
+- **Requests opened:** None; every field comes from the existing `MemorySnapshot`.
+- **Blockers:** PR #20 and PR #21 are unmerged, so the U-014 PR targets the U-013 branch and must be retargeted to `main` after those merge.
+- **Next:** Merge #20, retarget and merge #21, retarget and merge U-014 (PR #22), then build **U-015 — Process state board** on `ui/U-015-process-states`.
+
 ---
 
 ## 3. Current state
@@ -213,11 +225,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M3 — X-Ray |
-| UI task in progress | U-013 — `REVIEW` on `ui/U-013-cpu-timeline` (stacked on U-012) |
+| UI task in progress | U-014 — `REVIEW` on `ui/U-014-memory-swap` (stacked on U-013) |
 | Last merged UI PR | #18 — U-008 (`1dbfc14`) |
-| Next UI task | U-014 |
+| Next UI task | U-015 |
 | Open UI requests | none |
-| Known blockers | PR #20 (U-012) must merge before the U-013 PR can retarget `main` |
+| Known blockers | PR #20 (U-012) and #21 (U-013) must merge before the U-014 PR can target `main` |
 
 Update this table at the end of every session.
 
@@ -227,6 +239,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: merge PR #20 (U-012), retarget PR #21 (U-013) to `main` and merge it; then build U-014 Memory bar and swap panel on `ui/U-014-memory-swap`. U-009 is in review (PR #19) and U-010/U-011 branches are in progress; leave those apps to their owners.
+> Next: merge #20 (U-012), retarget and merge #21 (U-013), then retarget and merge #22 (U-014); then build U-015 Process state board on `ui/U-015-process-states`. U-009 is in review (PR #19) and U-010/U-011 branches are in progress; leave those apps to their owners.
 
 If you are mid-task, say exactly where you stopped and what remains.
