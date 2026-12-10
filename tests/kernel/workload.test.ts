@@ -405,7 +405,7 @@ describe("per-tick workload execution", () => {
 });
 
 describe("kernel facade workload wiring", () => {
-  it("accrues waitTicks but does not execute a READY process", () => {
+  it("dispatches a READY process on the next tick and executes one tick", () => {
     const kernel = createKernel();
     kernel.boot();
     const pid = spawnPid(kernel, "terminal");
@@ -416,11 +416,16 @@ describe("kernel facade workload wiring", () => {
       .getSnapshot()
       .kernel.processes.find((candidate) => candidate.pid === pid);
 
-    expect(process?.state).toBe("READY");
+    // K-006: step 5 dispatches the first ready process, step 6 executes it, so
+    // the process is RUNNING with one consumed tick. The wait counter still
+    // records the slice of tick 1 it spent READY (F-037).
+    expect(process?.state).toBe("RUNNING");
     expect(process?.waitTicks).toBe(1);
-    expect(process?.cpuTicks).toBe(0);
-    expect(process?.remainingTicks).toBe(EXPECTED_PROFILES.terminal.burstTicks);
-    expect(kernel.getSnapshot().kernel.cpuTimeline.at(-1)?.pid).toBeNull();
+    expect(process?.cpuTicks).toBe(1);
+    expect(process?.remainingTicks).toBe(
+      EXPECTED_PROFILES.terminal.burstTicks - 1,
+    );
+    expect(kernel.getSnapshot().kernel.cpuTimeline.at(-1)?.pid).toBe(pid);
   });
 
   it("does not resume a DONE process on the next tick", () => {
