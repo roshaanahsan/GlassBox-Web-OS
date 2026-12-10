@@ -254,6 +254,18 @@
 - **Blockers:** U-015/PR #24 is still awaiting review. This entry assumes Session 15 lands first, so rebase after #24 merges to keep the log chronological.
 - **Next:** Merge PR #24 (U-015) and this PR, then build **U-017 — Deadlock graph** on `ui/U-017-deadlock-graph`. U-009 is in review (PR #19) and U-010/U-011 branches are in progress; leave those apps to their owners.
 
+### 2026-12-10 — Session 17 — U-017 deadlock graph
+
+- **Branch:** `ui/U-017-deadlock-graph`, rebased onto `main` (`26772df`) after U-015/PR #24, K-005/PR #15, and U-016/PR #25 merged.
+- **Done:** Added `DeadlockGraph`, pure `deadlock-graph.ts` helpers, and CSS, then replaced the resources empty state in `XRayPanel`. The graph uses a fixed circular layout: process circles on the outer ring, resource squares on the inner ring, solid assignment edges (resource to process), dashed request edges (process to resource), and red/thicker cycle edges. It adds a `DEADLOCK` badge, freeze countdown, cycle relation list, hover/focus detail line, legend, and a plain-language summary that doubles as the SVG title. Six tests cover neutral state, exact edge counts and cycle marking, text announcements, countdown/recovery wording, recovery neutralisation, and 64-node non-overlap with labels suppressed.
+- **Decisions:** Edges are rebuilt only from `ResourceSnapshot.holders/waiters`, so the drawing cannot disagree with the snapshot; `deadlock.cycle/resources` marks the matching edges. Even process counts start on the horizontal axis so the two-process cycle forms a diamond; odd counts start at the top. Node radius shrinks to keep 64 nodes apart, labels hide above 10 participants, resource labels sit radially outward, and all labels use a surface-coloured halo so edges cannot make them illegible. The visible summary and SVG title carry the same state for screen readers. No contract, kernel, or outbox change was needed.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (251 passing), and `npm run build` pass. Headless Chrome at 320 px with the deadlock, recovery, and neutral fixtures confirmed the diamond cycle, distinct node shapes, freeze countdown, radial labels, and neutral recovery; the temporary entry harness was removed and `git diff -- src/main.tsx` is empty.
+- **Commit/PR:** `0a5451c`; PR link added after opening.
+- **Requests handled:** None.
+- **Requests opened:** None; existing `resources` and `deadlock` snapshot fields are sufficient.
+- **Blockers:** This PR needs one approving Kernel review; U-009/PR #19 needs a rebase before it can merge.
+- **Next:** Build **U-018 — Time controls, policy selectors, chaos buttons** on `ui/U-018-controls` after U-017 review, or handle review fixes first.
+
 ---
 
 ## 3. Current state
@@ -261,11 +273,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M3 — X-Ray |
-| Last merged UI PR | #24 — U-015 (`2f82d6d`) |
-| UI task in progress | U-016 — REVIEW |
-| Next UI task | U-017 |
+| Last merged UI PR | #25 — U-016 (`26772df`) |
+| UI task in progress | U-017 — REVIEW |
+| Next UI task | U-018 |
 | Open UI requests | none |
-| Known blockers | U-016/PR #25 needs review and merge; U-009/PR #19 needs a rebase before it can merge |
+| Known blockers | U-017/PR #26 needs one approving review; U-009/PR #19 needs a rebase before it can merge |
 
 Update this table at the end of every session.
 
@@ -275,6 +287,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: merge the U-016 PR, then build U-017 Deadlock graph on `ui/U-017-deadlock-graph`. U-009 (PR #19) needs a rebase before merge; U-010/U-011 remain with the app owner.
+> Next: land U-017/PR #26 after Kernel review, then build U-018 Time controls, policy selectors, chaos buttons on `ui/U-018-controls`. U-009 (PR #19) needs a rebase before merge; U-010/U-011 remain with the app owner.
 
 If you are mid-task, say exactly where you stopped and what remains.
