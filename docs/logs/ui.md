@@ -230,6 +230,18 @@
 - **Blockers:** None.
 - **Next:** Build **U-015 — Process state board** on `ui/U-015-process-states`.
 
+### 2026-12-10 — Session 16 — U-016 kernel log
+
+- **Branch:** `ui/U-016-kernel-log`, based directly on `main`; kept independent of U-015/PR #24.
+- **Done:** Added `KernelLog`, its CSS, and the pure `kernel-log.ts` model, then replaced the kernel-log empty state in `XRayPanel` and passed `useEvents()` from `App`. Narrative `kernel:log` entries merge with formatted page faults/evictions, swap-in/out, OOM, deadlock detection/recovery, and failed or blocked syscalls. Rows show `t=<tick>`, a level badge, source, and a wrapping message; entries dedupe by `seq`, filter by level and source-derived category, keep only the latest 200 rows, follow new events until the reader scrolls up, and expose “Jump to latest”. Thirteen tests cover formatting, dedupe, filtering order, the 200-row cap, empty states, scroll proximity, and the rendered deadlock fixture.
+- **Decisions:** Pure formatting and filtering live in `kernel-log.ts` so the component file only exports a component and the Fast Refresh lint rule stays clean, matching the `stats.ts` precedent. Categories derive from `kernel:log` sources, so the contract needs no new field. Filtering runs before the final 200-row slice; the hook retains the same 200-event window, so the DOM cap and retained history agree. The branch started on `main` rather than stacking on the U-015 review branch so both PRs can merge independently.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (238 passing), and `npm run build` pass. Headless Chrome at 880×1600 with the deadlock and memory-pressure fixtures confirmed tick/level/source rows, wrapped messages, active filters, and following state; the temporary harness was removed and `main.tsx` is unchanged.
+- **Commit/PR:** Pending at write time; the branch is pushed for review.
+- **Requests handled:** None.
+- **Requests opened:** None; every payload field already exists in `KernelEventMap`.
+- **Blockers:** U-015/PR #24 is still awaiting review. This entry assumes Session 15 lands first, so rebase after #24 merges to keep the log chronological.
+- **Next:** Merge PR #24 (U-015) and this PR, then build **U-017 — Deadlock graph** on `ui/U-017-deadlock-graph`. U-009 is in review (PR #19) and U-010/U-011 branches are in progress; leave those apps to their owners.
+
 ---
 
 ## 3. Current state
@@ -237,11 +249,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M3 — X-Ray |
-| Last merged UI PR | #22 — U-014 (`22a0e9c`) |
-| UI task in progress | none |
-| Next UI task | U-015 |
+| Last merged UI PR | #22 — U-014 (`22a0e9c`); U-015/PR #24 awaits review |
+| UI task in progress | U-016 — REVIEW |
+| Next UI task | U-017 |
 | Open UI requests | none |
-| Known blockers | none |
+| Known blockers | U-015/PR #24 needs review and merge |
 
 Update this table at the end of every session.
 
@@ -251,6 +263,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: build U-015 Process state board on `ui/U-015-process-states`. U-009 is in review (PR #19) and U-010/U-011 branches are in progress; leave those apps to their owners.
+> Next: merge PR #24 (U-015) and the U-016 PR, then build U-017 Deadlock graph on `ui/U-017-deadlock-graph`. U-009 is in review (PR #19) and U-010/U-011 branches are in progress; leave those apps to their owners.
 
 If you are mid-task, say exactly where you stopped and what remains.

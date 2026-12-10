@@ -79,7 +79,7 @@
 | U-013 | CPU timeline | P0 | U-012 | M | DONE | ui/U-013-cpu-timeline |
 | U-014 | Memory bar and swap panel | P0 | U-012 | M | DONE | ui/U-014-memory-swap |
 | U-015 | Process state board | P0 | U-012 | M | TODO | — |
-| U-016 | Kernel log | P0 | U-012 | M | TODO | — |
+| U-016 | Kernel log | P0 | U-012 | M | REVIEW | ui/U-016-kernel-log |
 | U-017 | Deadlock graph | P0 | U-012 | L | TODO | — |
 | U-018 | Time controls, policy selectors, chaos buttons | P0 | U-012, U-003 | L | TODO | — |
 | U-019 | App-to-process lifecycle and terminated overlay | P0 | U-005, U-007–U-011 | M | TODO | — |
@@ -567,13 +567,13 @@
 
 **Acceptance criteria:**
 
-- [ ] No duplicate entries after re-subscribe or StrictMode.
-- [ ] DOM never exceeds the cap.
-- [ ] Auto-scroll pauses when the user scrolls up.
-- [ ] Filters do not lose the underlying event order.
-- [ ] Long messages wrap, not overflow.
+- [x] No duplicate entries after re-subscribe or StrictMode.
+- [x] DOM never exceeds the cap.
+- [x] Auto-scroll pauses when the user scrolls up.
+- [x] Filters do not lose the underlying event order.
+- [x] Long messages wrap, not overflow.
 
-**Files:** `src/ui/xray/KernelLog.tsx`.
+**Files:** `src/ui/xray/KernelLog.tsx`, `KernelLog.module.css`, `kernel-log.ts`, `tests/ui/kernel-log.test.tsx`.
 
 ---
 
