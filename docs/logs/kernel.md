@@ -189,6 +189,29 @@
 - **Blockers:** None.
 - **Next:** After K-005 merges, start **K-006 — Round Robin scheduler and dispatch** on `kernel/K-006-round-robin`.
 
+### 2026-12-10 — K-005 merged
+
+- **Branch:** `kernel/K-005-workload`
+- **Done:** K-005 merged to `main` as `14d3109` (PR #15, squash) after Roshaan approved it and I merged `main` (the X-Ray stack, `b1d2c54`) into the branch so the strict up-to-date rule was satisfied. CI green with 238 tests on the merged head; no contract changes; remote branch deleted. K-005 is now `DONE`.
+- **Tests:** CI on PR #15 passed after the merge; this close-out is docs only and rides with K-006.
+- **Commit/PR:** Docs-only close-out folded into `kernel/K-006-round-robin`.
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** None.
+- **Next:** Start **K-006 — Round Robin scheduler and dispatch** on `kernel/K-006-round-robin`.
+
+### 2026-12-10 — Session 6 — K-006 round robin
+
+- **Branch:** `kernel/K-006-round-robin`
+- **Done:** Added `src/kernel/scheduler/scheduler.ts` (re-exports the shared `Scheduler` contract and projects a PCB into `SchedulableProcess`), `round-robin.ts` (FIFO `pickNext`, `shouldPreempt` always false, stateless `reset`), and `index.ts` (factory keyed on `SchedulerAlgorithm`). The process manager gained `schedulables()`, which projects the ready queue in FIFO order and skips stale entries. Facade tick step 5 now preempts on `quantumUsed >= quantumTicks`, re-queues at the tail, dispatches the queue head, resets `quantumUsed`, counts `contextSwitches`, and emits `process:dispatched` / `process:preempted` plus a `scheduler` narrative log line on each decision.
+- **Decisions:** The kernel owns the ready queue and quantum counter; the strategy only answers "who next" and "should the current one stop", exactly as ARCHITECTURE §6.4 splits it. Preemption followed by dispatch happens inside one step-5 pass, so a quantum boundary still runs exactly one process in that tick. `quantumUsed` resets on dispatch (and is zeroed on preemption) so a READY row never shows a spent quantum. `createScheduler` throws for `PRIORITY`/`SJF` instead of silently running Round Robin under the wrong name; `setScheduler` and `scheduler:changed` stay for K-007, which also restores the `PRIORITY` snapshot assertion in `tests/kernel/kernel.test.ts`.
+- **Tests:** `tests/kernel/scheduler.test.ts` (15 tests) covers the factory guard, FIFO pick, three-process rotation at ticks 1/5/9/13, a configured quantum of 2, preemption reason plus `quantum-expired` state change, tail re-queue order `[3, 1]`, no duplicate queue entries over 40 ticks, idle slices, a sleeping process staying off the CPU until its wake tick, context-switch counting, no `scheduler:changed`, and reset. Updated the K-005 facade test that asserted a READY process never runs, now that step 5 dispatches it. Full suite 273 tests; typecheck, lint, and build pass.
+- **Commit/PR:** PR pending; review requested from UI.
+- **Requests handled:** None.
+- **Requests opened:** None; every event and payload used is already in `INTERFACES.md` v1.0.0.
+- **Blockers:** None.
+- **Next:** After K-006 merges, start **K-007 — Priority scheduler, preemption, live switch** on `kernel/K-007-priority-scheduler`.
+
 ---
 
 ## 3. Current state
@@ -196,9 +219,9 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-005 — REVIEW (`kernel/K-005-workload`) |
-| Last merged kernel PR | #13 — K-004 (`e5a76d7`) |
-| Next kernel task | K-006 |
+| Kernel task in progress | K-006 — REVIEW (`kernel/K-006-round-robin`) |
+| Last merged kernel PR | #15 — K-005 (`14d3109`) |
+| Next kernel task | K-007 |
 | Open kernel requests | none |
 | Known blockers | none |
 
@@ -210,6 +233,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: K-005 (workload profiles and per-tick execution) is in review on `kernel/K-005-workload`; after it merges, start K-006 round-robin scheduler on `kernel/K-006-round-robin`.
+> Next: K-006 (Round Robin dispatch and quantum preemption) is in review on `kernel/K-006-round-robin`; after it merges, start K-007 priority scheduler on `kernel/K-007-priority-scheduler`.
 
 If you are mid-task, say exactly where you stopped and what remains.
