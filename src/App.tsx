@@ -3,7 +3,11 @@ import { useCallback, useState } from "react";
 import styles from "./styles/app-shell.module.css";
 import type { RuntimeFactory } from "./runtime/kernel-provider";
 import { KernelProvider } from "./runtime/kernel-provider";
-import { useKernelActions, useSnapshot } from "./runtime/use-kernel";
+import {
+  useEvents,
+  useKernelActions,
+  useSnapshot,
+} from "./runtime/use-kernel";
 import type { AppKind, Pid } from "./shared/contracts";
 import { BootScreen } from "./ui/desktop/BootScreen";
 import { Desktop } from "./ui/desktop/Desktop";
@@ -39,6 +43,7 @@ function DesktopShellLayout({
   const windowActions = useWindowActions();
   const kernelActions = useKernelActions();
   const snapshot = useSnapshot();
+  const events = useEvents();
   const [launchError, setLaunchError] = useState<string | null>(null);
 
   const launch = useCallback(
@@ -118,6 +123,7 @@ function DesktopShellLayout({
           <XRayPanel
             snapshot={snapshot}
             onClose={onToggleXRay}
+            events={events}
             onSelectProcess={focusProcessWindow}
           />
         </div>
