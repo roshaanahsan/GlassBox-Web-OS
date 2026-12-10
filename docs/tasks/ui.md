@@ -79,8 +79,8 @@
 | U-013 | CPU timeline | P0 | U-012 | M | DONE | ui/U-013-cpu-timeline |
 | U-014 | Memory bar and swap panel | P0 | U-012 | M | DONE | ui/U-014-memory-swap |
 | U-015 | Process state board | P0 | U-012 | M | DONE | ui/U-015-process-states |
-| U-016 | Kernel log | P0 | U-012 | M | REVIEW | ui/U-016-kernel-log |
-| U-017 | Deadlock graph | P0 | U-012 | L | TODO | — |
+| U-016 | Kernel log | P0 | U-012 | M | DONE | ui/U-016-kernel-log |
+| U-017 | Deadlock graph | P0 | U-012 | L | REVIEW | ui/U-017-deadlock-graph |
 | U-018 | Time controls, policy selectors, chaos buttons | P0 | U-012, U-003 | L | TODO | — |
 | U-019 | App-to-process lifecycle and terminated overlay | P0 | U-005, U-007–U-011 | M | TODO | — |
 | U-020 | Responsive layout and accessibility | P1 | U-006, U-012 | M | TODO | — |
@@ -599,11 +599,11 @@
 
 **Acceptance criteria:**
 
-- [ ] Nodes and edges match the snapshot holders/waiters.
-- [ ] A detected cycle is unmistakable and also announced in text.
-- [ ] Graph returns to neutral after recovery.
-- [ ] No node overlap at the maximum expected process count.
-- [ ] Works at panel width down to 320 px.
+- [x] Nodes and edges match the snapshot holders/waiters.
+- [x] A detected cycle is unmistakable and also announced in text.
+- [x] Graph returns to neutral after recovery.
+- [x] No node overlap at the maximum expected process count.
+- [x] Works at panel width down to 320 px.
 
 **Files:** `src/ui/xray/DeadlockGraph.tsx`.
 
