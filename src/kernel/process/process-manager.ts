@@ -20,6 +20,7 @@ import {
   type SpawnResult,
   type SyscallResult,
   type Tick,
+  type VirtualPage,
 } from "../../shared/contracts";
 import type { EventBus } from "../events/event-bus";
 import { createLogger } from "../events/logger";
@@ -33,6 +34,8 @@ import {
 export interface ProcessManagerConfig {
   maxProcesses: number;
   doneRetentionTicks: number;
+  /** Page size used to choose the virtual page for a simulated access. */
+  frameSizeMB: number;
 }
 
 export interface ProcessManagerDeps {
@@ -52,6 +55,12 @@ export interface ProcessManager {
   ): boolean;
   dispatch(pid: Pid): boolean;
   releaseCurrent(reason: ProcessTransitionReason): boolean;
+  /** Accumulate one tick of wait time for every READY or WAITING process. */
+  accrueWaitTicks(): void;
+  /** Move WAITING processes whose I/O wake tick has arrived back to READY. */
+  wakeCompleted(): Pid[];
+  /** Execute one tick of the RUNNING process; null when nothing runs. */
+  executeCurrent(): Pid | null;
   /** Remove DONE processes whose retention window has elapsed. */
   reapDone(): Pid[];
   reset(): void;
@@ -63,6 +72,8 @@ export interface ProcessManager {
   count(): number;
   /** Register a free hook; called once per terminated process. */
   onFree(hook: (pid: Pid) => void): void;
+  /** Register a simulated memory-access hook; K-011 attaches the page table. */
+  onMemoryAccess(hook: (pid: Pid, virtualPage: VirtualPage) => void): void;
 }
 
 /**
@@ -87,6 +98,7 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
   const logger = createLogger(bus, now);
   const processes = new Map<Pid, Pcb>();
   const freeHooks: Array<(pid: Pid) => void> = [];
+  const memoryAccessHooks: Array<(pid: Pid, virtualPage: VirtualPage) => void> = [];
 
   let readyQueue: Pid[] = [];
   let currentPid: Pid | null = null;
@@ -344,6 +356,102 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
     return transition(currentPid, "READY", reason);
   }
 
+  /**
+   * Count one tick of waiting for READY and WAITING processes. This is the
+   * wait-time input for F-037/K-009 and matches the mock kernel's accounting.
+   */
+  function accrueWaitTicks(): void {
+    for (const pcb of processes.values()) {
+      if (pcb.state === "READY" || pcb.state === "WAITING") {
+        pcb.waitTicks += 1;
+      }
+    }
+  }
+
+  /**
+   * Wake simulated-I/O waits whose deadline has arrived. A woke process gets a
+   * fresh burst and a clean quantum before it re-enters the ready queue.
+   */
+  function wakeCompleted(): Pid[] {
+    const currentTick = now();
+    const woken: Pid[] = [];
+
+    for (const pcb of processes.values()) {
+      if (pcb.state !== "WAITING" || pcb.waitingFor === null) {
+        continue;
+      }
+      if (pcb.waitingFor.kind !== "io") {
+        continue;
+      }
+      if (pcb.waitingFor.wakeAtTick > currentTick) {
+        continue;
+      }
+
+      pcb.waitingFor = null;
+      pcb.remainingTicks = pcb.burstTicks;
+      pcb.quantumUsed = 0;
+
+      if (transition(pcb.pid, "READY", "io-complete")) {
+        woken.push(pcb.pid);
+      }
+    }
+
+    return woken;
+  }
+
+  /**
+   * Execute exactly one tick of the current process. The state guard is the
+   * invariant that a WAITING or DONE process never runs, even if a stale
+   * current PID survives into this phase (ARCHITECTURE.md §6.2).
+   */
+  function executeCurrent(): Pid | null {
+    if (currentPid === null) {
+      return null;
+    }
+
+    const pcb = processes.get(currentPid);
+
+    if (!pcb || pcb.state !== "RUNNING") {
+      logger.warn(
+        "process",
+        `Skipped execution of PID ${currentPid}: ${
+          pcb === undefined ? "process is missing" : `state is ${pcb.state}`
+        }.`,
+      );
+      currentPid = null;
+      return null;
+    }
+
+    pcb.cpuTicks += 1;
+    pcb.quantumUsed += 1;
+    pcb.remainingTicks = Math.max(0, pcb.remainingTicks - 1);
+    pcb.accessCounter += 1;
+
+    if (pcb.accessCounter % pcb.memoryAccessEveryTicks === 0) {
+      const pageCount = Math.max(
+        1,
+        Math.ceil(pcb.memoryRequestedMB / config.frameSizeMB),
+      );
+      const accessIndex = pcb.accessCounter / pcb.memoryAccessEveryTicks;
+      const virtualPage = (pcb.pid + accessIndex) % pageCount;
+
+      for (const hook of memoryAccessHooks) {
+        hook(pcb.pid, virtualPage);
+      }
+    }
+
+    if (pcb.remainingTicks <= 0) {
+      pcb.waitingFor = {
+        kind: "io",
+        operation: "sleep",
+        wakeAtTick: now() + pcb.idleTicks,
+      };
+      transition(pcb.pid, "WAITING", "burst-complete");
+    }
+
+    return pcb.pid;
+  }
+
   function reapDone(): Pid[] {
     const currentTick = now();
     const removed: Pid[] = [];
@@ -376,6 +484,9 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
     transition,
     dispatch,
     releaseCurrent,
+    accrueWaitTicks,
+    wakeCompleted,
+    executeCurrent,
     reapDone,
     reset,
     get: (pid) => processes.get(pid),
@@ -392,6 +503,9 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
     count: () => processes.size,
     onFree: (hook) => {
       freeHooks.push(hook);
+    },
+    onMemoryAccess: (hook) => {
+      memoryAccessHooks.push(hook);
     },
   };
 }

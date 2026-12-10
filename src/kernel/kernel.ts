@@ -3,8 +3,9 @@
  *
  * K-002 provides the event bus, validated configuration, boot/reset, and a
  * cached snapshot skeleton. K-003 adds the simulated integer clock and the
- * exact per-tick phase order. Execution inside each phase is still stubbed:
- * the hooks are the seams that process, memory, deadlock, and I/O tasks fill.
+ * exact per-tick phase order. K-004 adds the process manager and K-005 runs
+ * the per-tick workload. The remaining phase bodies are the seams that memory,
+ * scheduling, deadlock, and I/O tasks fill.
  */
 
 import { SPEED_DEFAULT } from "../shared/constants";
@@ -101,6 +102,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     config: {
       maxProcesses: config.maxProcesses,
       doneRetentionTicks: config.doneRetentionTicks,
+      frameSizeMB: config.frameSizeMB,
     },
     bus,
     now: () => clock.tick,
@@ -287,10 +289,11 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
 
         case "execute":
           if (!frozen) {
-            // Capture the CPU owner before execution: if the process dies in a
-            // later phase it still gets credit for this tick (ARCHITECTURE §6.2).
-            runningThisTick = processManager.currentPid();
-            executeTick();
+            // K-005 runs the current process. The process manager re-checks the
+            // RUNNING state so a process that became DONE/WAITING never runs in
+            // this tick; the returned PID keeps that CPU slice attributed even
+            // if a later phase kills the process (ARCHITECTURE §6.2).
+            runningThisTick = executeTick();
           }
           break;
 
@@ -324,7 +327,12 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
 
   /** Step 3 — sleep, file-I/O, and resource waits whose wake tick has arrived. */
   function resolveCompletions(): void {
-    // K-004 also retires DONE processes once their retention window closes.
+    // K-005 counts wait time first, then wakes I/O sleeps whose deadline has
+    // arrived. K-018 extends this to resource waits.
+    processManager.accrueWaitTicks();
+    processManager.wakeCompleted();
+
+    // K-004 retires DONE processes once their retention window closes.
     const reaped = processManager.reapDone();
 
     if (reaped.length > 0) {
@@ -333,18 +341,17 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
         `Retired ${reaped.length} finished process(es): ${reaped.join(", ")}.`,
       );
     }
-
-    // K-006/K-018 move WAITING → READY and reset burst/quantum counters.
   }
 
   /** Step 5 — quantum/higher-priority preemption and dispatch. */
   function evaluateScheduler(): void {
-    // K-006/K-007 choose the next READY process; K-003 has none.
+    // K-006/K-007 choose and dispatch the next READY process; K-005 leaves the
+    // current PID untouched unless a test dispatches one directly.
   }
 
-  /** Step 6 — one tick of the current process. */
-  function executeTick(): void {
-    // K-005 decrements remainingTicks and performs simulated memory access.
+  /** Step 6 — one tick of the current process's simulated workload. */
+  function executeTick(): Pid | null {
+    return processManager.executeCurrent();
   }
 
   /** Step 7 — faults, evictions, resource requests, and OOM handling. */
