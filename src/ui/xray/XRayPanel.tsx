@@ -1,8 +1,9 @@
-import type { RuntimeSnapshot } from "../../shared/contracts";
+import type { KernelEvent, RuntimeSnapshot } from "../../shared/contracts";
 import { IconButton } from "../components/IconButton";
 import { Tooltip } from "../components/Tooltip";
 import { CloseIcon } from "../components/icons";
 import { CpuTimeline } from "./CpuTimeline";
+import { KernelLog } from "./KernelLog";
 import { MemoryBar } from "./MemoryBar";
 import { ModeBadge } from "./ModeBadge";
 import { StatsHeader } from "./StatsHeader";
@@ -12,6 +13,8 @@ import styles from "./XRayPanel.module.css";
 export interface XRayPanelProps {
   snapshot: RuntimeSnapshot;
   onClose: () => void;
+  /** Newest-last event stream for the kernel log. */
+  events?: readonly KernelEvent[];
 }
 
 function formatSpeed(speed: number): string {
@@ -23,7 +26,11 @@ function formatSpeed(speed: number): string {
  * while the section column scrolls; no component in this file reads kernel
  * internals, only the runtime snapshot supplied by the provider.
  */
-export function XRayPanel({ snapshot, onClose }: XRayPanelProps) {
+export function XRayPanel({
+  snapshot,
+  onClose,
+  events,
+}: XRayPanelProps) {
   const { kernel } = snapshot;
 
   return (
@@ -62,11 +69,9 @@ export function XRayPanel({ snapshot, onClose }: XRayPanelProps) {
           title="Process states"
           empty="Processes will be grouped by state here."
         />
-        <XRaySection
-          eyebrow="Decisions"
-          title="Kernel log"
-          empty="Kernel decisions will stream here."
-        />
+        <XRaySection eyebrow="Decisions" title="Kernel log">
+          <KernelLog events={events ?? []} />
+        </XRaySection>
         <XRaySection
           eyebrow="Resources"
           title="Deadlock graph"
