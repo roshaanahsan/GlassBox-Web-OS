@@ -230,6 +230,18 @@
 - **Blockers:** None.
 - **Next:** Build **U-015 — Process state board** on `ui/U-015-process-states`.
 
+### 2026-12-09 — Session 15 — U-015 process state board
+
+- **Branch:** `ui/U-015-process-states`.
+- **Done:** Added `ProcessStates` and its CSS, replaced the lifecycle empty state in `XRayPanel`, and wired an optional `onSelectProcess` callback through `App`. The board renders the five fixed states as columns, sorts each lane by PID, shows a count and empty label per column, puts every process in exactly one lane, and displays `#PID`, priority, and name plus a short wait label on each chip. The running chip adds a `▶` glyph, left accent bar, `aria-current`, and an accented column. Chips are buttons; hover/focus updates a fixed detail line with the full wait reason, CPU/wait ticks, memory, resources, and exit details, and click pins the detail and restores or focuses the owning window when one exists. Each lane scrolls independently at `max-height: 20rem`. Seven tests cover grouping/counts, column order, running emphasis, all four wait reasons, done exit details, empty states, and a full 64-process board.
+- **Decisions:** Five equal columns keep all states visible at the 23rem X-Ray width; column headers stack the label above the count so neither truncates. Names use a single-line ellipsis with the full name in the accessible label and title, while short wait labels wrap at word boundaries and the fixed detail line carries the complete reason. The chip is a button so keyboard users can pin details; window focus is optional because waiting or done processes may not own a window. The temporary visual-check harness was reverted before commit; `main.tsx` is unchanged.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (232 passing), and `npm run build` pass. Headless Chrome at 1440×2200 with a temporary recovery fixture plus two waiting processes showed the five columns, counts, running glyph/bar, wrapped `needs R1`/`needs R2` reasons, a done `exit deadlock`, and the fixed detail line.
+- **Commit/PR:** `44e8723` / PR #24 (https://github.com/roshaanahsan/GlassBox-Web-OS/pull/24); based on `main`, review requested from Kernel.
+- **Requests handled:** None.
+- **Requests opened:** None; grouping uses the existing `ProcessSnapshot.state` and `waitingFor` fields.
+- **Blockers:** None.
+- **Next:** Build **U-016 — Kernel log** on `ui/U-016-kernel-log`.
+
 ### 2026-12-10 — Session 16 — U-016 kernel log
 
 - **Branch:** `ui/U-016-kernel-log`, based directly on `main`; kept independent of U-015/PR #24.
@@ -249,11 +261,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M3 — X-Ray |
-| Last merged UI PR | #22 — U-014 (`22a0e9c`); U-015/PR #24 awaits review |
+| Last merged UI PR | #24 — U-015 (`2f82d6d`) |
 | UI task in progress | U-016 — REVIEW |
 | Next UI task | U-017 |
 | Open UI requests | none |
-| Known blockers | U-015/PR #24 needs review and merge |
+| Known blockers | U-016/PR #25 needs review and merge; U-009/PR #19 needs a rebase before it can merge |
 
 Update this table at the end of every session.
 
@@ -263,6 +275,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: merge PR #24 (U-015) and the U-016 PR, then build U-017 Deadlock graph on `ui/U-017-deadlock-graph`. U-009 is in review (PR #19) and U-010/U-011 branches are in progress; leave those apps to their owners.
+> Next: merge the U-016 PR, then build U-017 Deadlock graph on `ui/U-017-deadlock-graph`. U-009 (PR #19) needs a rebase before merge; U-010/U-011 remain with the app owner.
 
 If you are mid-task, say exactly where you stopped and what remains.

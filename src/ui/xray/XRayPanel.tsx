@@ -1,4 +1,8 @@
-import type { KernelEvent, RuntimeSnapshot } from "../../shared/contracts";
+import type {
+  KernelEvent,
+  Pid,
+  RuntimeSnapshot,
+} from "../../shared/contracts";
 import { IconButton } from "../components/IconButton";
 import { Tooltip } from "../components/Tooltip";
 import { CloseIcon } from "../components/icons";
@@ -6,6 +10,7 @@ import { CpuTimeline } from "./CpuTimeline";
 import { KernelLog } from "./KernelLog";
 import { MemoryBar } from "./MemoryBar";
 import { ModeBadge } from "./ModeBadge";
+import { ProcessStates } from "./ProcessStates";
 import { StatsHeader } from "./StatsHeader";
 import { XRaySection } from "./XRaySection";
 import styles from "./XRayPanel.module.css";
@@ -15,6 +20,8 @@ export interface XRayPanelProps {
   onClose: () => void;
   /** Newest-last event stream for the kernel log. */
   events?: readonly KernelEvent[];
+  /** Optional: bring the window owned by this process to the front. */
+  onSelectProcess?: (pid: Pid) => void;
 }
 
 function formatSpeed(speed: number): string {
@@ -30,6 +37,7 @@ export function XRayPanel({
   snapshot,
   onClose,
   events,
+  onSelectProcess,
 }: XRayPanelProps) {
   const { kernel } = snapshot;
 
@@ -64,11 +72,12 @@ export function XRayPanel({
         <XRaySection eyebrow="Paging" title="Memory and swap">
           <MemoryBar memory={kernel.memory} processes={kernel.processes} />
         </XRaySection>
-        <XRaySection
-          eyebrow="Lifecycle"
-          title="Process states"
-          empty="Processes will be grouped by state here."
-        />
+        <XRaySection eyebrow="Lifecycle" title="Process states">
+          <ProcessStates
+            processes={kernel.processes}
+            {...(onSelectProcess ? { onSelectProcess } : {})}
+          />
+        </XRaySection>
         <XRaySection eyebrow="Decisions" title="Kernel log">
           <KernelLog events={events ?? []} />
         </XRaySection>

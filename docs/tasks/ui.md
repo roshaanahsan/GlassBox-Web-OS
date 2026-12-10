@@ -78,7 +78,7 @@
 | U-012 | X-Ray shell, mode badge, stats header | P0 | U-002 | M | DONE | ui/U-012-xray-shell |
 | U-013 | CPU timeline | P0 | U-012 | M | DONE | ui/U-013-cpu-timeline |
 | U-014 | Memory bar and swap panel | P0 | U-012 | M | DONE | ui/U-014-memory-swap |
-| U-015 | Process state board | P0 | U-012 | M | TODO | — |
+| U-015 | Process state board | P0 | U-012 | M | DONE | ui/U-015-process-states |
 | U-016 | Kernel log | P0 | U-012 | M | REVIEW | ui/U-016-kernel-log |
 | U-017 | Deadlock graph | P0 | U-012 | L | TODO | — |
 | U-018 | Time controls, policy selectors, chaos buttons | P0 | U-012, U-003 | L | TODO | — |
@@ -537,13 +537,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Every process appears in exactly one column.
-- [ ] Running is visually distinct without relying on colour alone.
-- [ ] Wait reason is human-readable.
-- [ ] Counts match the column contents.
-- [ ] 64 processes remain readable (scroll within column).
+- [x] Every process appears in exactly one column.
+- [x] Running is visually distinct without relying on colour alone.
+- [x] Wait reason is human-readable.
+- [x] Counts match the column contents.
+- [x] 64 processes remain readable (scroll within column).
 
-**Files:** `src/ui/xray/ProcessStates.tsx`.
+**Files:** `src/ui/xray/ProcessStates.tsx`, `ProcessStates.module.css`, `tests/ui/process-states.test.tsx`.
+
+**Implementation notes:** `ProcessStates` groups `snapshot.processes` into the five fixed states, sorts each lane by PID, and renders every process once; the column counts come from the same grouped arrays. Each chip shows `#PID`, priority, and the process name, with a short wait label (`sleep`, `I/O read`, `needs R1`, `child 8`, `locked`) and the full reason in its accessible name and title. The running chip adds a left accent bar, a `▶` glyph, `aria-current`, and an accented column, so it does not rely on colour alone. Chips are buttons: focus or hover updates a fixed detail line, click pins the details and calls the optional `onSelectProcess` hook, which `App` uses to restore or focus the matching window. Each lane scrolls independently at `max-height: 20rem`, keeping all five states visible with up to 64 processes. Empty states, a summary line, and short reason wrapping keep the board readable at the 23rem X-Ray width.
 
 ---
 

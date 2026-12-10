@@ -8,7 +8,7 @@ import {
   useKernelActions,
   useSnapshot,
 } from "./runtime/use-kernel";
-import type { AppKind } from "./shared/contracts";
+import type { AppKind, Pid } from "./shared/contracts";
 import { BootScreen } from "./ui/desktop/BootScreen";
 import { Desktop } from "./ui/desktop/Desktop";
 import { planLaunch } from "./ui/desktop/launch-app";
@@ -81,6 +81,25 @@ function DesktopShellLayout({
     onReset();
   }, [kernelActions, onReset]);
 
+  const focusProcessWindow = useCallback(
+    (pid: Pid) => {
+      const target = windows.find(
+        (window) => window.pid === pid && window.status === "running",
+      );
+
+      if (target === undefined) {
+        return;
+      }
+
+      if (target.minimized) {
+        windowActions.restoreWindow(target.id);
+      } else {
+        windowActions.focusWindow(target.id);
+      }
+    },
+    [windowActions, windows],
+  );
+
   return (
     <div className={styles.shell} data-xray-open={xrayOpen ? "true" : "false"}>
       <div className={styles.desktopSlot}>
@@ -105,6 +124,7 @@ function DesktopShellLayout({
             snapshot={snapshot}
             onClose={onToggleXRay}
             events={events}
+            onSelectProcess={focusProcessWindow}
           />
         </div>
       ) : null}
