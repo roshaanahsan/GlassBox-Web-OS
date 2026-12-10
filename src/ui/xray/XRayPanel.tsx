@@ -1,10 +1,11 @@
-import type { RuntimeSnapshot } from "../../shared/contracts";
+import type { Pid, RuntimeSnapshot } from "../../shared/contracts";
 import { IconButton } from "../components/IconButton";
 import { Tooltip } from "../components/Tooltip";
 import { CloseIcon } from "../components/icons";
 import { CpuTimeline } from "./CpuTimeline";
 import { MemoryBar } from "./MemoryBar";
 import { ModeBadge } from "./ModeBadge";
+import { ProcessStates } from "./ProcessStates";
 import { StatsHeader } from "./StatsHeader";
 import { XRaySection } from "./XRaySection";
 import styles from "./XRayPanel.module.css";
@@ -12,6 +13,8 @@ import styles from "./XRayPanel.module.css";
 export interface XRayPanelProps {
   snapshot: RuntimeSnapshot;
   onClose: () => void;
+  /** Optional: bring the window owned by this process to the front. */
+  onSelectProcess?: (pid: Pid) => void;
 }
 
 function formatSpeed(speed: number): string {
@@ -23,7 +26,11 @@ function formatSpeed(speed: number): string {
  * while the section column scrolls; no component in this file reads kernel
  * internals, only the runtime snapshot supplied by the provider.
  */
-export function XRayPanel({ snapshot, onClose }: XRayPanelProps) {
+export function XRayPanel({
+  snapshot,
+  onClose,
+  onSelectProcess,
+}: XRayPanelProps) {
   const { kernel } = snapshot;
 
   return (
@@ -57,11 +64,12 @@ export function XRayPanel({ snapshot, onClose }: XRayPanelProps) {
         <XRaySection eyebrow="Paging" title="Memory and swap">
           <MemoryBar memory={kernel.memory} processes={kernel.processes} />
         </XRaySection>
-        <XRaySection
-          eyebrow="Lifecycle"
-          title="Process states"
-          empty="Processes will be grouped by state here."
-        />
+        <XRaySection eyebrow="Lifecycle" title="Process states">
+          <ProcessStates
+            processes={kernel.processes}
+            {...(onSelectProcess ? { onSelectProcess } : {})}
+          />
+        </XRaySection>
         <XRaySection
           eyebrow="Decisions"
           title="Kernel log"
