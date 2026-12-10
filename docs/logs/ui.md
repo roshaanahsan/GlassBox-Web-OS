@@ -263,7 +263,7 @@
 - **Commit/PR:** `80950cf` / PR #26 (https://github.com/roshaanahsan/GlassBox-Web-OS/pull/26); rebased onto `main` (`26772df`) after U-015, K-005, and U-016 merged, with review requested from Kernel.
 - **Requests handled:** None.
 - **Requests opened:** None; existing `resources` and `deadlock` snapshot fields are sufficient.
-- **Blockers:** This PR needs one approving Kernel review; U-009/PR #19 needs a rebase before it can merge.
+- **Blockers:** This PR needs one approving Kernel review; U-009/PR #19 was rebased and needs a fresh approval.
 - **Next:** Build **U-018 — Time controls, policy selectors, chaos buttons** on `ui/U-018-controls` after U-017 review, or handle review fixes first.
 
 ---
@@ -277,7 +277,7 @@
 | UI task in progress | U-017 — REVIEW |
 | Next UI task | U-018 |
 | Open UI requests | none |
-| Known blockers | U-017/PR #26 needs one approving review; U-009/PR #19 needs a rebase before it can merge |
+| Known blockers | U-017/PR #26 needs one approving review; U-009/PR #19 was rebased and needs a fresh approval |
 
 Update this table at the end of every session.
 
@@ -287,6 +287,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land U-017/PR #26 after Kernel review, then build U-018 Time controls, policy selectors, chaos buttons on `ui/U-018-controls`. U-009 (PR #19) needs a rebase before merge; U-010/U-011 remain with the app owner.
+> Next: land U-017/PR #26 after Kernel review, then build U-018 Time controls, policy selectors, chaos buttons on `ui/U-018-controls`. U-009 (PR #19) was rebased and needs a fresh approval; U-010/U-011 remain with the app owner.
 
 If you are mid-task, say exactly where you stopped and what remains.
