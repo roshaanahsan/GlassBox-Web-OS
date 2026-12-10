@@ -3,8 +3,12 @@ import { useCallback, useState } from "react";
 import styles from "./styles/app-shell.module.css";
 import type { RuntimeFactory } from "./runtime/kernel-provider";
 import { KernelProvider } from "./runtime/kernel-provider";
-import { useKernelActions, useSnapshot } from "./runtime/use-kernel";
-import type { AppKind } from "./shared/contracts";
+import {
+  useEvents,
+  useKernelActions,
+  useSnapshot,
+} from "./runtime/use-kernel";
+import type { AppKind, Pid } from "./shared/contracts";
 import { BootScreen } from "./ui/desktop/BootScreen";
 import { Desktop } from "./ui/desktop/Desktop";
 import { planLaunch } from "./ui/desktop/launch-app";
@@ -12,7 +16,7 @@ import { WindowManager } from "./ui/windows/WindowManager";
 import { WindowManagerProvider } from "./ui/windows/WindowManagerProvider";
 import { useWindowActions, useWindows } from "./ui/windows/use-windows";
 import type { OpenWindowInput } from "./ui/windows/window-state";
-import { XRayPlaceholder } from "./ui/xray/XRayPlaceholder";
+import { XRayPanel } from "./ui/xray/XRayPanel";
 
 export interface DesktopShellProps {
   /** Stable runtime factory; production supplies the real kernel facade. */
@@ -39,6 +43,7 @@ function DesktopShellLayout({
   const windowActions = useWindowActions();
   const kernelActions = useKernelActions();
   const snapshot = useSnapshot();
+  const events = useEvents();
   const [launchError, setLaunchError] = useState<string | null>(null);
 
   const launch = useCallback(
@@ -76,6 +81,25 @@ function DesktopShellLayout({
     onReset();
   }, [kernelActions, onReset]);
 
+  const focusProcessWindow = useCallback(
+    (pid: Pid) => {
+      const target = windows.find(
+        (window) => window.pid === pid && window.status === "running",
+      );
+
+      if (target === undefined) {
+        return;
+      }
+
+      if (target.minimized) {
+        windowActions.restoreWindow(target.id);
+      } else {
+        windowActions.focusWindow(target.id);
+      }
+    },
+    [windowActions, windows],
+  );
+
   return (
     <div className={styles.shell} data-xray-open={xrayOpen ? "true" : "false"}>
       <div className={styles.desktopSlot}>
@@ -96,7 +120,12 @@ function DesktopShellLayout({
       </div>
       {xrayOpen ? (
         <div className={styles.xraySlot}>
-          <XRayPlaceholder onClose={onToggleXRay} />
+          <XRayPanel
+            snapshot={snapshot}
+            onClose={onToggleXRay}
+            events={events}
+            onSelectProcess={focusProcessWindow}
+          />
         </div>
       ) : null}
     </div>

@@ -7,7 +7,7 @@ import {
   type ProcessManager,
   type ProcessManagerConfig,
 } from "../../src/kernel/process/process-manager";
-import { DONE_RETENTION_TICKS, MAX_PROCESSES } from "../../src/shared/constants";
+import { DONE_RETENTION_TICKS, FRAME_SIZE_MB, MAX_PROCESSES } from "../../src/shared/constants";
 import type {
   AppKind,
   KernelEventMap,
@@ -30,6 +30,7 @@ function setup(config: Partial<ProcessManagerConfig> = {}): Harness {
     config: {
       maxProcesses: MAX_PROCESSES,
       doneRetentionTicks: DONE_RETENTION_TICKS,
+      frameSizeMB: FRAME_SIZE_MB,
       ...config,
     },
     bus,

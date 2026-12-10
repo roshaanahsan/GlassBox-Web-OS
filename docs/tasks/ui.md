@@ -73,13 +73,13 @@
 | U-007 | Terminal app | P0 | U-005, U-003 | L | DONE | ui/U-007-terminal |
 | U-008 | Notepad app | P0 | U-005, U-003 | M | DONE | ui/U-008-notepad |
 | U-009 | Calculator app | P0 | U-005 | M | REVIEW | ui/U-009-calculator |
-| U-010 | File Explorer app | P0 | U-008, U-003 | L | TODO | — |
-| U-011 | Task Manager app | P0 | U-005, U-003 | M | TODO | — |
-| U-012 | X-Ray shell, mode badge, stats header | P0 | U-002 | M | TODO | — |
-| U-013 | CPU timeline | P0 | U-012 | M | TODO | — |
-| U-014 | Memory bar and swap panel | P0 | U-012 | M | TODO | — |
-| U-015 | Process state board | P0 | U-012 | M | TODO | — |
-| U-016 | Kernel log | P0 | U-012 | M | TODO | — |
+| U-010 | File Explorer app | P0 | U-008, U-003 | L | IN_PROGRESS | ui/U-010-file-explorer |
+| U-011 | Task Manager app | P0 | U-005, U-003 | M | IN_PROGRESS | ui/U-011-task-manager |
+| U-012 | X-Ray shell, mode badge, stats header | P0 | U-002 | M | DONE | ui/U-012-xray-shell |
+| U-013 | CPU timeline | P0 | U-012 | M | DONE | ui/U-013-cpu-timeline |
+| U-014 | Memory bar and swap panel | P0 | U-012 | M | DONE | ui/U-014-memory-swap |
+| U-015 | Process state board | P0 | U-012 | M | DONE | ui/U-015-process-states |
+| U-016 | Kernel log | P0 | U-012 | M | DONE | ui/U-016-kernel-log |
 | U-017 | Deadlock graph | P0 | U-012 | L | TODO | — |
 | U-018 | Time controls, policy selectors, chaos buttons | P0 | U-012, U-003 | L | TODO | — |
 | U-019 | App-to-process lifecycle and terminated overlay | P0 | U-005, U-007–U-011 | M | TODO | — |
@@ -443,13 +443,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Panel renders with a stable layout at desktop widths.
-- [ ] Mode badge changes only on real mode events/snapshot.
-- [ ] Stats derive from the snapshot, no hardcoded values.
-- [ ] Sections scroll without moving the header/footer.
-- [ ] No kernel imports.
+- [x] Panel renders with a stable layout at desktop widths.
+- [x] Mode badge changes only on real mode events/snapshot.
+- [x] Stats derive from the snapshot, no hardcoded values.
+- [x] Sections scroll without moving the header/footer.
+- [x] No kernel imports.
 
-**Files:** `src/ui/xray/XRayPanel.tsx`, `ModeBadge.tsx`, `StatsHeader.tsx`.
+**Files:** `src/ui/xray/XRayPanel.tsx`, `ModeBadge.tsx`, `StatsHeader.tsx`, `XRaySection.tsx`, `stats.ts`.
+
+**Implementation notes:** `DesktopShellLayout` passes the runtime snapshot into `XRayPanel`, which owns only the observer chrome and never reads kernel internals. `ModeBadge` reads `mode` and `activeSyscall` directly from the snapshot, so blocking syscalls show the real PID and syscall name without a guessed permanent KERNEL state. `StatsHeader` derives CPU utilisation from cumulative busy/idle ticks and shows an em dash before the first tick; every other value comes from `kernel.stats`, `kernel.scheduler.currentPid`, or `kernel.deadlock`. The section column reuses the shared `Panel` and renders explicit empty states until U-013–U-017 replace them; the header, stats, and footer stay outside the scrolling body. Tests use static markup plus the mock scenario fixtures, matching the existing Node-only test strategy.
 
 ---
 
@@ -472,13 +474,15 @@
 
 **Acceptance criteria:**
 
-- [ ] One block per tick, chronological, capped at 120.
-- [ ] Colours are stable per PID and distinct for common cases.
-- [ ] Idle is visually distinct and labelled.
-- [ ] Legend updates as processes appear/disappear.
-- [ ] No re-render of the whole panel on unrelated state changes.
+- [x] One block per tick, chronological, capped at 120.
+- [x] Colours are stable per PID and distinct for common cases.
+- [x] Idle is visually distinct and labelled.
+- [x] Legend updates as processes appear/disappear.
+- [x] No re-render of the whole panel on unrelated state changes.
 
-**Files:** `src/ui/xray/CpuTimeline.tsx`.
+**Files:** `src/ui/xray/CpuTimeline.tsx`, `CpuTimeline.module.css`, `src/ui/pid-color.ts`.
+
+**Implementation notes:** `CpuTimeline` slices the snapshot to the newest `CPU_TIMELINE_LIMIT` entries and renders a fixed 30-column grid so the last 120 ticks stay visible without layout thrash. Each block is a labelled `role="img"` with tick, process name, PID, and state in its tooltip and accessible name; the block matching the snapshot tick gets an `aria-current` outline. Idle blocks use both the idle colour and a diagonal hatch, and the legend lists Idle plus the sorted PIDs still present in the visible window with their current process names. `pidColorIndex` centralises the stable `pid % 12` palette so later memory and process sections can reuse it. The component is memoised and derives its map/legend with `useMemo`; only the timelines slices, process list, and tick reach it.
 
 ---
 
@@ -502,13 +506,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Frame count always 16 and layout stable.
-- [ ] Colours match the CPU timeline palette for the same PID.
-- [ ] Swap usage matches `swapUsedMB`.
-- [ ] Tooltips are keyboard accessible.
-- [ ] Updates on allocation, fault, swap, and OOM without flicker.
+- [x] Frame count always 16 and layout stable.
+- [x] Colours match the CPU timeline palette for the same PID.
+- [x] Swap usage matches `swapUsedMB`.
+- [x] Tooltips are keyboard accessible.
+- [x] Updates on allocation, fault, swap, and OOM without flicker.
 
-**Files:** `src/ui/xray/MemoryBar.tsx`.
+**Files:** `src/ui/xray/MemoryBar.tsx`, `MemoryBar.module.css`.
+
+**Implementation notes:** `MemoryBar` normalises `memory.frames` into exactly `FRAME_COUNT` cells keyed by frame index, so a partial snapshot still renders 16 stable slots. Owned frames reuse `pidColor` from the CPU timeline; free frames use a neutral hatch. Each cell is focusable (`tabIndex=0`) with a full accessible label, and focus or hover mirrors the PID, page, frame, load tick, and access tick into a fixed detail line so the tooltip is never clipped by the scrolling panel. The swap meter derives its width from `swapUsedMB / swapTotalMB` and its slot text from `swapFreeSlots`; the fault/swap/fragmentation counters and FIFO/LRU badge come straight from `MemorySnapshot`. The component is memoised, keyed by frame index, and uses no transitions, so allocation and swap updates do not flicker.
 
 ---
 
@@ -531,13 +537,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Every process appears in exactly one column.
-- [ ] Running is visually distinct without relying on colour alone.
-- [ ] Wait reason is human-readable.
-- [ ] Counts match the column contents.
-- [ ] 64 processes remain readable (scroll within column).
+- [x] Every process appears in exactly one column.
+- [x] Running is visually distinct without relying on colour alone.
+- [x] Wait reason is human-readable.
+- [x] Counts match the column contents.
+- [x] 64 processes remain readable (scroll within column).
 
-**Files:** `src/ui/xray/ProcessStates.tsx`.
+**Files:** `src/ui/xray/ProcessStates.tsx`, `ProcessStates.module.css`, `tests/ui/process-states.test.tsx`.
+
+**Implementation notes:** `ProcessStates` groups `snapshot.processes` into the five fixed states, sorts each lane by PID, and renders every process once; the column counts come from the same grouped arrays. Each chip shows `#PID`, priority, and the process name, with a short wait label (`sleep`, `I/O read`, `needs R1`, `child 8`, `locked`) and the full reason in its accessible name and title. The running chip adds a left accent bar, a `▶` glyph, `aria-current`, and an accented column, so it does not rely on colour alone. Chips are buttons: focus or hover updates a fixed detail line, click pins the details and calls the optional `onSelectProcess` hook, which `App` uses to restore or focus the matching window. Each lane scrolls independently at `max-height: 20rem`, keeping all five states visible with up to 64 processes. Empty states, a summary line, and short reason wrapping keep the board readable at the 23rem X-Ray width.
 
 ---
 
@@ -561,13 +569,13 @@
 
 **Acceptance criteria:**
 
-- [ ] No duplicate entries after re-subscribe or StrictMode.
-- [ ] DOM never exceeds the cap.
-- [ ] Auto-scroll pauses when the user scrolls up.
-- [ ] Filters do not lose the underlying event order.
-- [ ] Long messages wrap, not overflow.
+- [x] No duplicate entries after re-subscribe or StrictMode.
+- [x] DOM never exceeds the cap.
+- [x] Auto-scroll pauses when the user scrolls up.
+- [x] Filters do not lose the underlying event order.
+- [x] Long messages wrap, not overflow.
 
-**Files:** `src/ui/xray/KernelLog.tsx`.
+**Files:** `src/ui/xray/KernelLog.tsx`, `KernelLog.module.css`, `kernel-log.ts`, `tests/ui/kernel-log.test.tsx`.
 
 ---
 

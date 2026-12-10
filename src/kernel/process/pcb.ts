@@ -6,9 +6,7 @@
  * directly: `toProcessSnapshot` clones it so the UI cannot mutate kernel state.
  */
 
-import { PRIORITY_MAX, PRIORITY_MIN } from "../../shared/constants";
 import {
-  DEFAULT_WORKLOAD_PROFILES,
   type Pid,
   type ProcessKind,
   type ProcessSnapshot,
@@ -16,6 +14,7 @@ import {
   type Tick,
   type WaitReason,
 } from "../../shared/contracts";
+import { resolveWorkload } from "./workload";
 
 export const PROCESS_NAMES: Record<ProcessKind, string> = {
   "task-manager": "Task Manager",
@@ -45,15 +44,10 @@ export interface CreatePcbInput {
 export interface Pcb extends ProcessSnapshot {
   /** Simulated I/O wait length from the workload profile (K-005). */
   readonly idleTicks: number;
-}
-
-/** Clamp a requested priority into the `PRIORITY_MIN..PRIORITY_MAX` range. */
-export function clampPriority(priority: number): number {
-  if (!Number.isFinite(priority)) {
-    return PRIORITY_MAX;
-  }
-
-  return Math.min(PRIORITY_MAX, Math.max(PRIORITY_MIN, Math.trunc(priority)));
+  /** Executed ticks between simulated memory accesses (K-005/F-049). */
+  readonly memoryAccessEveryTicks: number;
+  /** Running tick counter that drives the memory-access interval. */
+  accessCounter: number;
 }
 
 /**
@@ -61,15 +55,7 @@ export function clampPriority(priority: number): number {
  * the normal transition helper so the lifecycle and events stay consistent.
  */
 export function createPcb(input: CreatePcbInput): Pcb {
-  const profile = DEFAULT_WORKLOAD_PROFILES[input.kind];
-  const burstTicks = Math.max(
-    1,
-    Math.trunc(input.burstTicks ?? profile.burstTicks),
-  );
-  const memoryRequestedMB = Math.max(
-    0,
-    Math.trunc(input.memoryMB ?? profile.memoryMB),
-  );
+  const workload = resolveWorkload(input.kind, input);
 
   return {
     pid: input.pid,
@@ -77,12 +63,12 @@ export function createPcb(input: CreatePcbInput): Pcb {
     name: input.name ?? PROCESS_NAMES[input.kind],
     kind: input.kind,
     state: "NEW",
-    priority: clampPriority(input.priority ?? profile.priority),
+    priority: workload.priority,
     arrivalTick: input.tick,
-    burstTicks,
-    remainingTicks: burstTicks,
+    burstTicks: workload.burstTicks,
+    remainingTicks: workload.burstTicks,
     quantumUsed: 0,
-    memoryRequestedMB,
+    memoryRequestedMB: workload.memoryMB,
     residentPages: 0,
     swappedPages: 0,
     cpuTicks: 0,
@@ -94,7 +80,9 @@ export function createPcb(input: CreatePcbInput): Pcb {
     exitCode: null,
     finishedAtTick: null,
     lastTransitionTick: input.tick,
-    idleTicks: Math.max(0, Math.trunc(input.idleTicks ?? profile.idleTicks)),
+    idleTicks: workload.idleTicks,
+    memoryAccessEveryTicks: workload.memoryAccessEveryTicks,
+    accessCounter: 0,
   };
 }
 
