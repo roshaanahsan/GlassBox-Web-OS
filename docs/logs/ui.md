@@ -182,6 +182,18 @@
 - **Blockers:** None.
 - **Next:** Review and merge U-008; then build **U-009 — Calculator app** on `ui/U-009-calculator`.
 
+### 2026-12-08 — Session 11 — U-009 calculator
+
+- **Branch:** `ui/U-009-calculator`
+- **Done:** Added `src/apps/calculator/**`: a pure reducer engine with digit, decimal, operator, equals, clear, and backspace actions, a 12-digit input cap, 12-significant-digit result rounding, compact exponent formatting, division-by-zero and range errors, and a keyboard map. Added `CalculatorView` (display, expression, error alert, 18-button keypad, keyboard hint, live PCB footer with state, memory, and CPU ticks) and the `Calculator` container; wired calculator windows into `Window.tsx`. 15 tests cover arithmetic, chaining, floating-point noise, errors, keyboard equivalence, view markup, the PCB, and window integration.
+- **Decisions:** Arithmetic is local UI state and the key map produces exactly the same actions as the buttons. Enter on a focused button keeps its native activation instead of also triggering equals. The footer reads `useProcess(pid)` so the live PCB is visible without kernel imports. No shared contract or config changed; the mock was injected temporarily for the visual check and reverted.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (214 passing), and `npm run build` pass. Headless Chrome at 1440×900 with the mock kernel confirmed the default keypad, the `12.5 + 3 = 15.5` result, the division-by-zero alert, and a live `WAITING · 64 MB · CPU ticks` footer.
+- **Commit/PR:** PR pending; review requested from Kernel.
+- **Requests handled:** Closed out merged U-008 (`1dbfc14`, PR #18).
+- **Requests opened:** None.
+- **Blockers:** None.
+- **Next:** Review and merge U-009; then build **U-010 — File Explorer app** on `ui/U-010-file-explorer`.
+
 ### 2026-12-09 — Session 11 — U-012 X-Ray shell
 
 - **Branch:** `ui/U-012-xray-shell`
@@ -273,11 +285,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M3 — X-Ray |
-| Last merged UI PR | #25 — U-016 (`26772df`) |
-| UI task in progress | U-017 — REVIEW |
+| Last merged UI PR | #26 — U-017 (`2c1ac56`) |
+| UI task in progress | U-009 — `REVIEW` on `ui/U-009-calculator` (PR #19) |
 | Next UI task | U-018 |
 | Open UI requests | none |
-| Known blockers | U-017/PR #26 needs one approving review; U-009/PR #19 was rebased and needs a fresh approval |
+| Known blockers | U-009/PR #19 was rebased and needs a fresh approval |
 
 Update this table at the end of every session.
 
@@ -287,6 +299,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land U-017/PR #26 after Kernel review, then build U-018 Time controls, policy selectors, chaos buttons on `ui/U-018-controls`. U-009 (PR #19) was rebased and needs a fresh approval; U-010/U-011 remain with the app owner.
+> Next: land U-009/PR #19 after a fresh approval, then build U-018 Time controls, policy selectors, chaos buttons on `ui/U-018-controls`; U-010/U-011 remain with the app owner.
 
 If you are mid-task, say exactly where you stopped and what remains.

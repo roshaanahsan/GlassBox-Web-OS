@@ -6,6 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
+import { Calculator } from "../../apps/calculator/Calculator";
 import { Notepad } from "../../apps/notepad/Notepad";
 import { Terminal } from "../../apps/terminal/Terminal";
 import { Button } from "../components/Button";
@@ -380,7 +381,9 @@ export function Window({
       <div
         className={cx(
           styles.body,
-          (record.appKind === "terminal" || record.appKind === "notepad") &&
+          (record.appKind === "terminal" ||
+            record.appKind === "notepad" ||
+            record.appKind === "calculator") &&
             styles.bodyApp,
         )}
       >
@@ -388,6 +391,8 @@ export function Window({
           <Terminal pid={record.pid} />
         ) : record.appKind === "notepad" ? (
           <Notepad pid={record.pid} />
+        ) : record.appKind === "calculator" ? (
+          <Calculator pid={record.pid} />
         ) : (
           <div className={styles.placeholder}>
             <span
