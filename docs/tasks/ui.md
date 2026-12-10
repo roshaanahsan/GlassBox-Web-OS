@@ -68,16 +68,16 @@
 | U-002 | Runtime provider, clock driver, hooks | P0 | U-001 | L | DONE | ui/U-002-runtime |
 | U-003 | Mock kernel and fixtures | P0 | U-002 | M | DONE | ui/U-003-mock |
 | U-004 | Boot screen and desktop shell | P0 | U-002 | M | DONE | ui/U-004-desktop |
-| U-005 | Window manager | P0 | U-004 | L | REVIEW | ui/U-005-window-manager |
-| U-006 | Taskbar, launcher, reset | P0 | U-005 | M | TODO | — |
-| U-007 | Terminal app | P0 | U-005, U-003 | L | TODO | — |
-| U-008 | Notepad app | P0 | U-005, U-003 | M | TODO | — |
-| U-009 | Calculator app | P0 | U-005 | M | TODO | — |
-| U-010 | File Explorer app | P0 | U-008, U-003 | L | TODO | — |
-| U-011 | Task Manager app | P0 | U-005, U-003 | M | TODO | — |
-| U-012 | X-Ray shell, mode badge, stats header | P0 | U-002 | M | TODO | — |
-| U-013 | CPU timeline | P0 | U-012 | M | TODO | — |
-| U-014 | Memory bar and swap panel | P0 | U-012 | M | TODO | — |
+| U-005 | Window manager | P0 | U-004 | L | DONE | ui/U-005-window-manager |
+| U-006 | Taskbar, launcher, reset | P0 | U-005 | M | DONE | ui/U-006-taskbar-launcher |
+| U-007 | Terminal app | P0 | U-005, U-003 | L | DONE | ui/U-007-terminal |
+| U-008 | Notepad app | P0 | U-005, U-003 | M | DONE | ui/U-008-notepad |
+| U-009 | Calculator app | P0 | U-005 | M | REVIEW | ui/U-009-calculator |
+| U-010 | File Explorer app | P0 | U-008, U-003 | L | IN_PROGRESS | ui/U-010-file-explorer |
+| U-011 | Task Manager app | P0 | U-005, U-003 | M | IN_PROGRESS | ui/U-011-task-manager |
+| U-012 | X-Ray shell, mode badge, stats header | P0 | U-002 | M | DONE | ui/U-012-xray-shell |
+| U-013 | CPU timeline | P0 | U-012 | M | DONE | ui/U-013-cpu-timeline |
+| U-014 | Memory bar and swap panel | P0 | U-012 | M | DONE | ui/U-014-memory-swap |
 | U-015 | Process state board | P0 | U-012 | M | TODO | — |
 | U-016 | Kernel log | P0 | U-012 | M | TODO | — |
 | U-017 | Deadlock graph | P0 | U-012 | L | TODO | — |
@@ -265,11 +265,11 @@
 
 **Acceptance criteria:**
 
-- [ ] Clicking a taskbar button focuses or restores its window.
-- [ ] Launching an open app focuses it instead of duplicating.
-- [ ] Reset clears windows and returns to boot.
-- [ ] Tick display updates from the snapshot.
-- [ ] Launcher is keyboard operable and labelled.
+- [x] Clicking a taskbar button focuses or restores its window.
+- [x] Launching an open app focuses it instead of duplicating.
+- [x] Reset clears windows and returns to boot.
+- [x] Tick display updates from the snapshot.
+- [x] Launcher is keyboard operable and labelled.
 
 **Files:** `src/ui/desktop/Taskbar.tsx`, `src/ui/desktop/AppLauncher.tsx`.
 
@@ -295,12 +295,12 @@
 
 **Acceptance criteria:**
 
-- [ ] `ps` shows PID, name, state, priority, memory.
-- [ ] `kill <pid>` validates and terminates; X-Ray updates.
-- [ ] `ls` and `cat` reflect the shared file system.
-- [ ] Unknown commands and bad PIDs produce helpful errors.
-- [ ] Terminal remains responsive while the kernel runs.
-- [ ] No `dangerouslySetInnerHTML`.
+- [x] `ps` shows PID, name, state, priority, memory.
+- [x] `kill <pid>` validates and terminates; X-Ray updates.
+- [x] `ls` and `cat` reflect the shared file system.
+- [x] Unknown commands and bad PIDs produce helpful errors.
+- [x] Terminal remains responsive while the kernel runs.
+- [x] No `dangerouslySetInnerHTML`.
 
 **Files:** `src/apps/terminal/**`, `tests/ui/terminal.test.tsx`.
 
@@ -325,11 +325,11 @@
 
 **Acceptance criteria:**
 
-- [ ] Default file is `/home/readme.txt`.
-- [ ] Editing marks dirty; save clears it and updates `modifiedAtTick`.
-- [ ] Changes are visible in File Explorer and Terminal `cat`.
-- [ ] Oversized content is rejected with a readable error.
-- [ ] Process death shows a terminated state without losing the UI shell.
+- [x] Default file is `/home/readme.txt`.
+- [x] Editing marks dirty; save clears it and updates `modifiedAtTick`.
+- [x] Changes are visible in File Explorer and Terminal `cat`.
+- [x] Oversized content is rejected with a readable error.
+- [x] Process death shows a terminated state without losing the UI shell.
 
 **Files:** `src/apps/notepad/**`.
 
@@ -443,13 +443,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Panel renders with a stable layout at desktop widths.
-- [ ] Mode badge changes only on real mode events/snapshot.
-- [ ] Stats derive from the snapshot, no hardcoded values.
-- [ ] Sections scroll without moving the header/footer.
-- [ ] No kernel imports.
+- [x] Panel renders with a stable layout at desktop widths.
+- [x] Mode badge changes only on real mode events/snapshot.
+- [x] Stats derive from the snapshot, no hardcoded values.
+- [x] Sections scroll without moving the header/footer.
+- [x] No kernel imports.
 
-**Files:** `src/ui/xray/XRayPanel.tsx`, `ModeBadge.tsx`, `StatsHeader.tsx`.
+**Files:** `src/ui/xray/XRayPanel.tsx`, `ModeBadge.tsx`, `StatsHeader.tsx`, `XRaySection.tsx`, `stats.ts`.
+
+**Implementation notes:** `DesktopShellLayout` passes the runtime snapshot into `XRayPanel`, which owns only the observer chrome and never reads kernel internals. `ModeBadge` reads `mode` and `activeSyscall` directly from the snapshot, so blocking syscalls show the real PID and syscall name without a guessed permanent KERNEL state. `StatsHeader` derives CPU utilisation from cumulative busy/idle ticks and shows an em dash before the first tick; every other value comes from `kernel.stats`, `kernel.scheduler.currentPid`, or `kernel.deadlock`. The section column reuses the shared `Panel` and renders explicit empty states until U-013–U-017 replace them; the header, stats, and footer stay outside the scrolling body. Tests use static markup plus the mock scenario fixtures, matching the existing Node-only test strategy.
 
 ---
 
@@ -472,13 +474,15 @@
 
 **Acceptance criteria:**
 
-- [ ] One block per tick, chronological, capped at 120.
-- [ ] Colours are stable per PID and distinct for common cases.
-- [ ] Idle is visually distinct and labelled.
-- [ ] Legend updates as processes appear/disappear.
-- [ ] No re-render of the whole panel on unrelated state changes.
+- [x] One block per tick, chronological, capped at 120.
+- [x] Colours are stable per PID and distinct for common cases.
+- [x] Idle is visually distinct and labelled.
+- [x] Legend updates as processes appear/disappear.
+- [x] No re-render of the whole panel on unrelated state changes.
 
-**Files:** `src/ui/xray/CpuTimeline.tsx`.
+**Files:** `src/ui/xray/CpuTimeline.tsx`, `CpuTimeline.module.css`, `src/ui/pid-color.ts`.
+
+**Implementation notes:** `CpuTimeline` slices the snapshot to the newest `CPU_TIMELINE_LIMIT` entries and renders a fixed 30-column grid so the last 120 ticks stay visible without layout thrash. Each block is a labelled `role="img"` with tick, process name, PID, and state in its tooltip and accessible name; the block matching the snapshot tick gets an `aria-current` outline. Idle blocks use both the idle colour and a diagonal hatch, and the legend lists Idle plus the sorted PIDs still present in the visible window with their current process names. `pidColorIndex` centralises the stable `pid % 12` palette so later memory and process sections can reuse it. The component is memoised and derives its map/legend with `useMemo`; only the timelines slices, process list, and tick reach it.
 
 ---
 
@@ -502,13 +506,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Frame count always 16 and layout stable.
-- [ ] Colours match the CPU timeline palette for the same PID.
-- [ ] Swap usage matches `swapUsedMB`.
-- [ ] Tooltips are keyboard accessible.
-- [ ] Updates on allocation, fault, swap, and OOM without flicker.
+- [x] Frame count always 16 and layout stable.
+- [x] Colours match the CPU timeline palette for the same PID.
+- [x] Swap usage matches `swapUsedMB`.
+- [x] Tooltips are keyboard accessible.
+- [x] Updates on allocation, fault, swap, and OOM without flicker.
 
-**Files:** `src/ui/xray/MemoryBar.tsx`.
+**Files:** `src/ui/xray/MemoryBar.tsx`, `MemoryBar.module.css`.
+
+**Implementation notes:** `MemoryBar` normalises `memory.frames` into exactly `FRAME_COUNT` cells keyed by frame index, so a partial snapshot still renders 16 stable slots. Owned frames reuse `pidColor` from the CPU timeline; free frames use a neutral hatch. Each cell is focusable (`tabIndex=0`) with a full accessible label, and focus or hover mirrors the PID, page, frame, load tick, and access tick into a fixed detail line so the tooltip is never clipped by the scrolling panel. The swap meter derives its width from `swapUsedMB / swapTotalMB` and its slot text from `swapFreeSlots`; the fault/swap/fragmentation counters and FIFO/LRU badge come straight from `MemorySnapshot`. The component is memoised, keyed by frame index, and uses no transitions, so allocation and swap updates do not flicker.
 
 ---
 

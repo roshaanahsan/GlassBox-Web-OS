@@ -40,6 +40,17 @@ export function ChevronDownIcon({ className }: IconProps) {
   );
 }
 
+export function LauncherIcon({ className }: IconProps) {
+  return (
+    <svg {...iconProps} className={className}>
+      <rect height="6" rx="1.5" width="6" x="4" y="4" />
+      <rect height="6" rx="1.5" width="6" x="14" y="4" />
+      <rect height="6" rx="1.5" width="6" x="4" y="14" />
+      <rect height="6" rx="1.5" width="6" x="14" y="14" />
+    </svg>
+  );
+}
+
 export function ResetIcon({ className }: IconProps) {
   return (
     <svg {...iconProps} className={className}>

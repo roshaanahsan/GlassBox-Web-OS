@@ -1,0 +1,207 @@
+.memory {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.topRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.summary {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.policy {
+  flex-shrink: 0;
+  padding: 1px var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-full);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-wide);
+  line-height: var(--leading-tight);
+}
+
+.frames {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.frame {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  aspect-ratio: 1;
+  padding: 2px;
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-hover);
+  color: var(--color-text-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: 1;
+  cursor: default;
+}
+
+.frame[data-free="true"] {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-surface-hover) 0 3px,
+    var(--color-surface) 3px 6px
+  );
+}
+
+.frame:not([data-free="true"]) {
+  border-color: transparent;
+  color: var(--color-bg);
+}
+
+.frame[data-active="true"],
+.frame:focus-visible {
+  outline: var(--focus-width) solid var(--color-text);
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+.frameIndex {
+  opacity: 0.85;
+}
+
+.detail {
+  min-height: 2.4em;
+  margin: 0;
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-normal);
+}
+
+.detail[data-active="true"] {
+  color: var(--color-text);
+}
+
+.swap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.swapHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--color-text-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-wide);
+  line-height: var(--leading-tight);
+  text-transform: uppercase;
+}
+
+.swapTrack {
+  height: var(--space-2);
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-hover);
+}
+
+.swapFill {
+  display: block;
+  height: 100%;
+  background: var(--color-warning);
+}
+
+.swapMeta {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-tight);
+}
+
+.counters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+
+.counter {
+  min-width: 0;
+}
+
+.counterLabel {
+  overflow: hidden;
+  color: var(--color-text-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-wide);
+  line-height: var(--leading-tight);
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.counterValue {
+  margin: 2px 0 0;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-tight);
+}
+
+.legendPid {
+  color: var(--color-text-subtle);
+}
+
+.swatch {
+  width: var(--space-2);
+  height: var(--space-2);
+  flex-shrink: 0;
+  border-radius: var(--radius-xs);
+}
+
+.swatch[data-free="true"] {
+  border: var(--border-width) solid var(--color-border);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-surface-hover) 0 2px,
+    transparent 2px 4px
+  );
+}

@@ -131,6 +131,14 @@
     var(--color-surface);
 }
 
+.bodyApp {
+  align-items: stretch;
+  justify-content: stretch;
+  padding: 0;
+  overflow: hidden;
+  background: var(--color-bg-elevated);
+}
+
 .placeholder {
   display: flex;
   max-width: 30rem;

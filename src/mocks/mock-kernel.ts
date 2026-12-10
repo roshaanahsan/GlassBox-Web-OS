@@ -2566,6 +2566,12 @@ export function createMockKernel(options: MockKernelOptions = {}): MockKernel {
           );
         }
 
+        // Match fopen(path, "w"): opening for write replaces the file body.
+        // `rw` preserves the existing content and `r` never modifies it.
+        if (openArgs.mode === "w") {
+          entry.content = "";
+        }
+
         const handle = nextHandle;
         nextHandle += 1;
         handles.set(handle, {

@@ -1,16 +1,22 @@
 import { useCallback, useState } from "react";
 
 import styles from "./styles/app-shell.module.css";
+import type { RuntimeFactory } from "./runtime/kernel-provider";
+import { KernelProvider } from "./runtime/kernel-provider";
+import { useKernelActions, useSnapshot } from "./runtime/use-kernel";
+import type { AppKind } from "./shared/contracts";
 import { BootScreen } from "./ui/desktop/BootScreen";
 import { Desktop } from "./ui/desktop/Desktop";
+import { planLaunch } from "./ui/desktop/launch-app";
 import { WindowManager } from "./ui/windows/WindowManager";
 import { WindowManagerProvider } from "./ui/windows/WindowManagerProvider";
-import { WindowTaskList } from "./ui/windows/WindowTaskList";
-import { useWindows } from "./ui/windows/use-windows";
+import { useWindowActions, useWindows } from "./ui/windows/use-windows";
 import type { OpenWindowInput } from "./ui/windows/window-state";
-import { XRayPlaceholder } from "./ui/xray/XRayPlaceholder";
+import { XRayPanel } from "./ui/xray/XRayPanel";
 
 export interface DesktopShellProps {
+  /** Stable runtime factory; production supplies the real kernel facade. */
+  createRuntime: RuntimeFactory;
   xrayOpen: boolean;
   onToggleXRay: () => void;
   onReset: () => void;
@@ -30,6 +36,45 @@ function DesktopShellLayout({
   onReset,
 }: DesktopShellLayoutProps) {
   const windows = useWindows();
+  const windowActions = useWindowActions();
+  const kernelActions = useKernelActions();
+  const snapshot = useSnapshot();
+  const [launchError, setLaunchError] = useState<string | null>(null);
+
+  const launch = useCallback(
+    (kind: AppKind) => {
+      const plan = planLaunch(windows, kind);
+
+      if (plan.type === "focus") {
+        setLaunchError(null);
+
+        if (plan.minimized) {
+          windowActions.restoreWindow(plan.windowId);
+        } else {
+          windowActions.focusWindow(plan.windowId);
+        }
+
+        return;
+      }
+
+      const result = kernelActions.spawnApp(kind);
+
+      if (!result.ok) {
+        setLaunchError(result.error.message);
+        return;
+      }
+
+      setLaunchError(null);
+      windowActions.openWindow({ appKind: kind, pid: result.pid });
+    },
+    [kernelActions, windowActions, windows],
+  );
+
+  const resetSimulation = useCallback(() => {
+    setLaunchError(null);
+    kernelActions.reset();
+    onReset();
+  }, [kernelActions, onReset]);
 
   return (
     <div className={styles.shell} data-xray-open={xrayOpen ? "true" : "false"}>
@@ -37,16 +82,21 @@ function DesktopShellLayout({
         <Desktop
           xrayOpen={xrayOpen}
           onToggleXRay={onToggleXRay}
-          onReset={onReset}
+          onReset={resetSimulation}
           hasWindows={windows.length > 0}
-          taskbarCenter={<WindowTaskList />}
+          tick={snapshot.kernel.tick}
+          onLaunch={launch}
+          launchError={launchError}
+          onDismissLaunchError={() => {
+            setLaunchError(null);
+          }}
         >
           <WindowManager />
         </Desktop>
       </div>
       {xrayOpen ? (
         <div className={styles.xraySlot}>
-          <XRayPlaceholder onClose={onToggleXRay} />
+          <XRayPanel snapshot={snapshot} onClose={onToggleXRay} />
         </div>
       ) : null}
     </div>
@@ -57,29 +107,38 @@ function DesktopShellLayout({
  * Desktop and X-Ray composition. Kept separate from the boot state machine so
  * both regions render in one commit under a fixed grid.
  *
- * The window provider sits inside the desktop phase: resetting to boot unmounts
- * it, which clears windows, focus, and z-index for a clean replay.
+ * The kernel and window providers sit inside the desktop phase: resetting to
+ * boot unmounts them, which stops the clock and clears windows, focus, and
+ * z-index for a clean replay.
  */
 export function DesktopShell({
+  createRuntime,
   xrayOpen,
   onToggleXRay,
   onReset,
   initialWindows,
 }: DesktopShellProps) {
   return (
-    <WindowManagerProvider initialWindows={initialWindows}>
-      <DesktopShellLayout
-        xrayOpen={xrayOpen}
-        onToggleXRay={onToggleXRay}
-        onReset={onReset}
-      />
-    </WindowManagerProvider>
+    <KernelProvider createRuntime={createRuntime}>
+      <WindowManagerProvider initialWindows={initialWindows}>
+        <DesktopShellLayout
+          xrayOpen={xrayOpen}
+          onToggleXRay={onToggleXRay}
+          onReset={onReset}
+        />
+      </WindowManagerProvider>
+    </KernelProvider>
   );
 }
 
 type ShellPhase = "booting" | "desktop";
 
-export default function App() {
+export interface AppProps {
+  /** Composition-root factory supplied by `main.tsx`. */
+  createRuntime: RuntimeFactory;
+}
+
+export default function App({ createRuntime }: AppProps) {
   const [phase, setPhase] = useState<ShellPhase>("booting");
   const [xrayOpen, setXrayOpen] = useState(true);
 
@@ -102,6 +161,7 @@ export default function App() {
 
   return (
     <DesktopShell
+      createRuntime={createRuntime}
       xrayOpen={xrayOpen}
       onToggleXRay={toggleXRay}
       onReset={reset}

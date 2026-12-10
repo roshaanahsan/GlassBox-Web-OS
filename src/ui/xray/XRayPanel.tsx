@@ -1,0 +1,91 @@
+import type { RuntimeSnapshot } from "../../shared/contracts";
+import { IconButton } from "../components/IconButton";
+import { Tooltip } from "../components/Tooltip";
+import { CloseIcon } from "../components/icons";
+import { CpuTimeline } from "./CpuTimeline";
+import { MemoryBar } from "./MemoryBar";
+import { ModeBadge } from "./ModeBadge";
+import { StatsHeader } from "./StatsHeader";
+import { XRaySection } from "./XRaySection";
+import styles from "./XRayPanel.module.css";
+
+export interface XRayPanelProps {
+  snapshot: RuntimeSnapshot;
+  onClose: () => void;
+}
+
+function formatSpeed(speed: number): string {
+  return `${speed}×`;
+}
+
+/**
+ * Shell for every observation panel. The header, stats, and footer stay fixed
+ * while the section column scrolls; no component in this file reads kernel
+ * internals, only the runtime snapshot supplied by the provider.
+ */
+export function XRayPanel({ snapshot, onClose }: XRayPanelProps) {
+  const { kernel } = snapshot;
+
+  return (
+    <aside className={styles.panel} aria-label="X-Ray panel">
+      <header className={styles.chrome}>
+        <div className={styles.titleRow}>
+          <div className={styles.titleGroup}>
+            <p className={styles.eyebrow}>Observer</p>
+            <h2 className={styles.title}>X-Ray</h2>
+          </div>
+          <div className={styles.headerActions}>
+            <ModeBadge mode={kernel.mode} activeSyscall={kernel.activeSyscall} />
+            <Tooltip label="Close X-Ray panel" placement="left">
+              <IconButton label="Close X-Ray panel" variant="ghost" size="sm" onClick={onClose}>
+                <CloseIcon />
+              </IconButton>
+            </Tooltip>
+          </div>
+        </div>
+        <StatsHeader kernel={kernel} />
+      </header>
+
+      <div className={styles.body}>
+        <XRaySection eyebrow="Scheduler" title="CPU timeline">
+          <CpuTimeline
+            slices={kernel.cpuTimeline}
+            processes={kernel.processes}
+            tick={kernel.tick}
+          />
+        </XRaySection>
+        <XRaySection eyebrow="Paging" title="Memory and swap">
+          <MemoryBar memory={kernel.memory} processes={kernel.processes} />
+        </XRaySection>
+        <XRaySection
+          eyebrow="Lifecycle"
+          title="Process states"
+          empty="Processes will be grouped by state here."
+        />
+        <XRaySection
+          eyebrow="Decisions"
+          title="Kernel log"
+          empty="Kernel decisions will stream here."
+        />
+        <XRaySection
+          eyebrow="Resources"
+          title="Deadlock graph"
+          empty="The resource allocation graph will appear here."
+        />
+      </div>
+
+      <footer className={styles.footer} aria-label="X-Ray status">
+        <span>Observer API · v{kernel.contractVersion}</span>
+        <span className={styles.footerStatus}>
+          <span
+            className={styles.statusDot}
+            data-state={snapshot.paused ? "paused" : "running"}
+            aria-hidden="true"
+          />
+          {snapshot.paused ? "Paused" : "Running"} · {formatSpeed(snapshot.speed)} · seq{" "}
+          {kernel.lastEventSeq}
+        </span>
+      </footer>
+    </aside>
+  );
+}

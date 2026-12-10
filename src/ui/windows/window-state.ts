@@ -45,6 +45,27 @@ export const APP_DESCRIPTIONS: Readonly<Record<AppKind, string>> = {
   "task-manager": "Processes, resources, and kill controls.",
 };
 
+/** Launcher order matches the five MVP apps in `FEATURES.md`. */
+export const APP_LAUNCH_ORDER: readonly AppKind[] = [
+  "terminal",
+  "notepad",
+  "calculator",
+  "files",
+  "task-manager",
+];
+
+/** The running window for an app, if one exists, so the launcher can reuse it. */
+export function findLiveWindowByApp(
+  windows: readonly WindowRecord[],
+  appKind: AppKind,
+): WindowRecord | null {
+  return (
+    windows.find(
+      (window) => window.appKind === appKind && window.status === "running",
+    ) ?? null
+  );
+}
+
 export interface WindowBounds {
   x: number;
   y: number;
