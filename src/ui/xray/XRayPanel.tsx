@@ -7,6 +7,7 @@ import { IconButton } from "../components/IconButton";
 import { Tooltip } from "../components/Tooltip";
 import { CloseIcon } from "../components/icons";
 import { CpuTimeline } from "./CpuTimeline";
+import { DeadlockGraph } from "./DeadlockGraph";
 import { KernelLog } from "./KernelLog";
 import { MemoryBar } from "./MemoryBar";
 import { ModeBadge } from "./ModeBadge";
@@ -81,11 +82,14 @@ export function XRayPanel({
         <XRaySection eyebrow="Decisions" title="Kernel log">
           <KernelLog events={events ?? []} />
         </XRaySection>
-        <XRaySection
-          eyebrow="Resources"
-          title="Deadlock graph"
-          empty="The resource allocation graph will appear here."
-        />
+        <XRaySection eyebrow="Resources" title="Deadlock graph">
+          <DeadlockGraph
+            processes={kernel.processes}
+            resources={kernel.resources}
+            deadlock={kernel.deadlock}
+            tick={kernel.tick}
+          />
+        </XRaySection>
       </div>
 
       <footer className={styles.footer} aria-label="X-Ray status">

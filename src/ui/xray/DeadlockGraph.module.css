@@ -1,0 +1,251 @@
+.graph {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.statusRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.badge,
+.clear {
+  padding: 1px var(--space-2);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-full);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-wider);
+  line-height: var(--leading-tight);
+}
+
+.badge {
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.clear {
+  border-color: var(--color-border);
+  color: var(--color-text-subtle);
+}
+
+.freeze {
+  color: var(--color-warning);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-wide);
+  line-height: var(--leading-tight);
+}
+
+.summary {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.canvas {
+  min-width: 0;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.edge {
+  fill: none;
+  stroke: var(--color-text-subtle);
+  stroke-width: 1.4;
+}
+
+.assignment {
+  stroke: var(--color-text-muted);
+}
+
+.request {
+  stroke: var(--color-info);
+  stroke-dasharray: 5 4;
+}
+
+.cycleEdge {
+  stroke: var(--color-danger);
+  stroke-width: 3;
+}
+
+.arrowAssignment {
+  fill: var(--color-text-muted);
+}
+
+.arrowRequest {
+  fill: var(--color-info);
+}
+
+.arrowCycle {
+  fill: var(--color-danger);
+}
+
+.node {
+  cursor: default;
+  outline: none;
+}
+
+.node[data-active="true"] .processNode,
+.node[data-active="true"] .resourceNode {
+  stroke: var(--color-focus);
+  stroke-width: 3;
+}
+
+.node:focus-visible .processNode,
+.node:focus-visible .resourceNode {
+  stroke: var(--color-focus);
+  stroke-width: 3;
+}
+
+.processNode {
+  fill: var(--color-surface-raised);
+  stroke: var(--node-color);
+  stroke-width: 2;
+}
+
+.processNode[data-cycle="true"] {
+  fill: var(--color-danger-soft);
+  stroke: var(--color-danger);
+  stroke-width: 3;
+}
+
+.processPid {
+  fill: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: var(--weight-semibold);
+  pointer-events: none;
+  text-anchor: middle;
+}
+
+.resourceNode {
+  fill: var(--color-surface-hover);
+  stroke: var(--color-warning);
+  stroke-width: 1.8;
+}
+
+.resourceNode[data-cycle="true"] {
+  fill: var(--color-danger-soft);
+  stroke: var(--color-danger);
+  stroke-width: 3;
+}
+
+.resourceId {
+  fill: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: var(--weight-semibold);
+  pointer-events: none;
+  text-anchor: middle;
+}
+
+.labels {
+  pointer-events: none;
+}
+
+.resourceLabel,
+.processLabel {
+  fill: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: var(--leading-tight);
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-linejoin: round;
+  stroke-width: 3px;
+}
+
+.processLabel {
+  fill: var(--color-text-subtle);
+}
+
+.relations {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-danger-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-soft);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+  list-style: none;
+}
+
+.detail {
+  min-height: 2.2em;
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-snug);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-tight);
+  list-style: none;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.legendProcess {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-full);
+}
+
+.legendResource {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border: 2px solid var(--color-warning);
+  border-radius: var(--radius-xs);
+}
+
+.legendAssignment,
+.legendRequest,
+.legendCycle {
+  width: 16px;
+  height: 0;
+  flex-shrink: 0;
+  border-top: 2px solid var(--color-text-muted);
+}
+
+.legendRequest {
+  border-top-style: dashed;
+  border-top-color: var(--color-info);
+}
+
+.legendCycle {
+  border-top-width: 3px;
+  border-top-color: var(--color-danger);
+}
