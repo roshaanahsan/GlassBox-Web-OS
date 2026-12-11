@@ -298,7 +298,7 @@
 - **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (312 passing), and `npm run build` pass. Headless Chrome at 1440x900 confirmed the observation panels above the fold, the controls block at the bottom of the X-Ray scroll, the two-plus-one chaos button layout, and the snapshot readout `1× · 500 ms/tick`.
 - **Commit/PR:** `4d67a11` / PR #29 (https://github.com/roshaanahsan/GlassBox-Web-OS/pull/29), stacked on #28; retarget to `main` after #28 merges.
 - **Requests handled:** None.
-- **Requests opened:** None; every field comes from the existing `RuntimeSnapshot`, `ObserverAPI`, and `ActionResult`.
+- **Requests opened:** U2K-002 (review PRs #28/#29) and U2K-003 (U-010/U-011 branch approach); every field in the controls comes from the existing `RuntimeSnapshot`, `ObserverAPI`, and `ActionResult`.
 - **Blockers:** #28 must merge before this PR can be retargeted to `main`; the U-010/U-011 branches still need an open-PR-or-rebuild decision.
 - **Next:** Land #28, retarget and merge U-018, then agree on U-010/U-011; U-020 is the next unblocked UI task if the apps come later.
 
