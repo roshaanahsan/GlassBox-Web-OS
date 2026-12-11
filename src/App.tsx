@@ -122,6 +122,7 @@ function DesktopShellLayout({
         <div className={styles.xraySlot}>
           <XRayPanel
             snapshot={snapshot}
+            actions={kernelActions}
             onClose={onToggleXRay}
             events={events}
             onSelectProcess={focusProcessWindow}

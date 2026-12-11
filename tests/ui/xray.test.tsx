@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { createMockScenarios } from "../../src/mocks/scenarios";
 import type { KernelSnapshot, RuntimeSnapshot } from "../../src/shared/contracts";
+import type { ControlActions } from "../../src/ui/xray/control-model";
 import { ModeBadge } from "../../src/ui/xray/ModeBadge";
 import { StatsHeader } from "../../src/ui/xray/StatsHeader";
 import { cpuUtilisationPercent, formatPercent } from "../../src/ui/xray/stats";
@@ -10,6 +11,18 @@ import { XRayPanel } from "../../src/ui/xray/XRayPanel";
 import { XRaySection } from "../../src/ui/xray/XRaySection";
 
 const scenarios = createMockScenarios();
+
+const controlActions: ControlActions = {
+  pause() {},
+  resume() {},
+  step() {},
+  setSpeed() {},
+  setScheduler() {},
+  setPageReplacement() {},
+  injectChaos() {
+    return { ok: true };
+  },
+};
 
 function runtime(
   kernel: KernelSnapshot,
@@ -25,7 +38,11 @@ function renderPanel(
   speed = 1,
 ): string {
   return renderToStaticMarkup(
-    <XRayPanel snapshot={runtime(kernel, paused, speed)} onClose={() => {}} />,
+    <XRayPanel
+      snapshot={runtime(kernel, paused, speed)}
+      actions={controlActions}
+      onClose={() => {}}
+    />,
   );
 }
 
@@ -42,6 +59,8 @@ describe("X-Ray shell", () => {
     expect(markup).toContain("PID 1");
     expect(markup).toContain("0 out");
     expect(markup).toContain("Clear");
+    expect(markup).toContain("Controls");
+    expect(markup).toContain("Pause");
     expect(markup).toContain("CPU timeline");
     expect(markup).toContain("12 / 120 slices");
     expect(markup).toContain("Now t=12");
