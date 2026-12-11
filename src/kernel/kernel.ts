@@ -3,9 +3,10 @@
  *
  * K-002 provides the event bus, validated configuration, boot/reset, and a
  * cached snapshot skeleton. K-003 adds the simulated integer clock and the
- * exact per-tick phase order. K-004 adds the process manager and K-005 runs
- * the per-tick workload. The remaining phase bodies are the seams that memory,
- * scheduling, deadlock, and I/O tasks fill.
+ * exact per-tick phase order. K-004 adds the process manager, K-005 runs the
+ * per-tick workload, and K-006 dispatches and preempts on the Round Robin
+ * quantum. The remaining phase bodies are the seams that memory, scheduling
+ * policies, deadlock, and I/O tasks fill.
  */
 
 import { SPEED_DEFAULT } from "../shared/constants";
@@ -36,6 +37,7 @@ import { createConfig } from "./config";
 import { createEventBus } from "./events/event-bus";
 import { createLogger } from "./events/logger";
 import { createProcessManager } from "./process/process-manager";
+import { createScheduler, toSchedulable } from "./scheduler";
 
 export type ResetReason = "user" | "test";
 
@@ -107,6 +109,10 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     bus,
     now: () => clock.tick,
   });
+  // K-006 constructs the configured strategy once; `setScheduler` and the
+  // `scheduler:changed` event are wired in K-007 so a switch cannot happen
+  // before Priority exists.
+  const scheduler = createScheduler(config.defaultScheduler);
 
   let stats: KernelStatsSnapshot = { ...ZERO_STATS };
   let cpuTimeline: CpuSlice[] = [];
@@ -140,7 +146,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
         activeSyscall: null,
         processes: processManager.snapshots(),
         scheduler: {
-          algorithm: config.defaultScheduler,
+          algorithm: scheduler.algorithm,
           quantumTicks: config.defaultQuantumTicks,
           readyQueue: processManager.readyQueue(),
           currentPid: processManager.currentPid(),
@@ -237,6 +243,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     cpuTimeline = [];
     freezeUntilTick = null;
     processManager.reset();
+    scheduler.reset();
 
     // INTERFACES.md §14.1: reset emits reset then booted, and leaves the
     // machine in the same state as a fresh boot (only `seq` continues).
@@ -345,8 +352,97 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
 
   /** Step 5 — quantum/higher-priority preemption and dispatch. */
   function evaluateScheduler(): void {
-    // K-006/K-007 choose and dispatch the next READY process; K-005 leaves the
-    // current PID untouched unless a test dispatches one directly.
+    const quantumTicks = config.defaultQuantumTicks;
+    const context = { tick: clock.tick, quantumTicks };
+    const runningPid = processManager.currentPid();
+
+    if (runningPid !== null) {
+      const running = processManager.get(runningPid);
+
+      if (running !== undefined && running.state === "RUNNING") {
+        if (running.quantumUsed >= quantumTicks) {
+          // Round Robin preempts purely on the kernel's quantum counter.
+          preemptCurrent("quantum");
+        } else if (
+          scheduler.shouldPreempt(
+            toSchedulable(running),
+            processManager.schedulables(),
+            context,
+          )
+        ) {
+          // Round Robin never answers true here; K-007's Priority does.
+          preemptCurrent("higher-priority");
+        }
+      }
+    }
+
+    if (processManager.currentPid() !== null) {
+      return;
+    }
+
+    const next = scheduler.pickNext(processManager.schedulables(), context);
+
+    if (next === null || !processManager.dispatch(next.pid)) {
+      return;
+    }
+
+    const dispatched = processManager.get(next.pid);
+
+    if (dispatched !== undefined) {
+      // A fresh quantum starts when the process starts running, not when it
+      // was preempted, so the snapshot never shows a used quantum on a READY row.
+      dispatched.quantumUsed = 0;
+    }
+
+    stats.contextSwitches += 1;
+
+    bus.emit(clock.tick, "process:dispatched", {
+      pid: next.pid,
+      algorithm: scheduler.algorithm,
+      quantumTicks,
+    });
+    logger.info(
+      "scheduler",
+      `Dispatched PID ${next.pid} ${dispatched?.name ?? ""} (${scheduler.algorithm}, quantum ${quantumTicks}).`,
+    );
+  }
+
+  /**
+   * Return the current process to the ready-queue tail. The transition emits
+   * `process:state-changed`; the scheduler-specific `process:preempted` event
+   * carries the reason the UI timeline groups on.
+   */
+  function preemptCurrent(
+    reason: "quantum" | "higher-priority" | "scheduler-switch" | "yield",
+  ): void {
+    const pid = processManager.currentPid();
+
+    if (pid === null) {
+      return;
+    }
+
+    const transitionReason =
+      reason === "quantum"
+        ? "quantum-expired"
+        : reason === "higher-priority"
+          ? "higher-priority"
+          : reason;
+
+    if (!processManager.releaseCurrent(transitionReason)) {
+      return;
+    }
+
+    const preempted = processManager.get(pid);
+
+    if (preempted !== undefined) {
+      preempted.quantumUsed = 0;
+    }
+
+    bus.emit(clock.tick, "process:preempted", { pid, reason });
+    logger.info(
+      "scheduler",
+      `Preempted PID ${pid} (${reason}) at tick ${clock.tick}.`,
+    );
   }
 
   /** Step 6 — one tick of the current process's simulated workload. */

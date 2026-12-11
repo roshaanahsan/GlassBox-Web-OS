@@ -25,6 +25,10 @@ import {
 import type { EventBus } from "../events/event-bus";
 import { createLogger } from "../events/logger";
 import {
+  toSchedulable,
+  type SchedulableProcess,
+} from "../scheduler/scheduler";
+import {
   createPcb,
   toProcessSnapshot,
   toProcessSummary,
@@ -68,6 +72,8 @@ export interface ProcessManager {
   snapshots(): ProcessSnapshot[];
   summaries(): ProcessSummary[];
   readyQueue(): Pid[];
+  /** READY processes in queue order, projected into the scheduler's view. */
+  schedulables(): SchedulableProcess[];
   currentPid(): Pid | null;
   count(): number;
   /** Register a free hook; called once per terminated process. */
@@ -452,6 +458,25 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
     return pcb.pid;
   }
 
+  /**
+   * Project the ready queue into the scheduler's narrow view, preserving queue
+   * order. A PID that left READY in the same tick is skipped rather than left as
+   * a stale entry.
+   */
+  function schedulables(): SchedulableProcess[] {
+    const ready: SchedulableProcess[] = [];
+
+    for (const pid of readyQueue) {
+      const pcb = processes.get(pid);
+
+      if (pcb !== undefined && pcb.state === "READY") {
+        ready.push(toSchedulable(pcb));
+      }
+    }
+
+    return ready;
+  }
+
   function reapDone(): Pid[] {
     const currentTick = now();
     const removed: Pid[] = [];
@@ -499,6 +524,7 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
         .sort((left, right) => left.pid - right.pid)
         .map(toProcessSummary),
     readyQueue: () => [...readyQueue],
+    schedulables,
     currentPid: () => currentPid,
     count: () => processes.size,
     onFree: (hook) => {

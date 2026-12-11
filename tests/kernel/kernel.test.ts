@@ -137,14 +137,16 @@ describe("createKernel", () => {
       memoryTotalMB: 256,
       swapTotalMB: 128,
       defaultQuantumTicks: 2,
-      defaultScheduler: "PRIORITY",
+      // K-006 only implements Round Robin; PRIORITY throws at construction and
+      // its snapshot assertion moves here in K-007.
+      defaultScheduler: "ROUND_ROBIN",
     });
     const snapshot = kernel.getSnapshot();
 
     expect(snapshot.kernel.memory.frames).toHaveLength(4);
     expect(snapshot.kernel.memory.freeFrames).toBe(4);
     expect(snapshot.kernel.memory.swapFreeSlots).toBe(2);
-    expect(snapshot.kernel.scheduler.algorithm).toBe("PRIORITY");
+    expect(snapshot.kernel.scheduler.algorithm).toBe("ROUND_ROBIN");
     expect(snapshot.kernel.scheduler.quantumTicks).toBe(2);
   });
 

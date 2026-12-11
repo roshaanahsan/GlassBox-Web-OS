@@ -68,8 +68,8 @@
 | K-002 | Event bus, config, kernel facade skeleton | P0 | K-001 | M | DONE | kernel/K-002-event-bus |
 | K-003 | Tick lifecycle and boot/reset | P0 | K-002 | M | DONE | kernel/K-003-tick |
 | K-004 | PCB, process manager, spawn/kill/states | P0 | K-003 | L | DONE | kernel/K-004-process-manager |
-| K-005 | Workload profiles and per-tick execution | P0 | K-004 | M | REVIEW | kernel/K-005-workload |
-| K-006 | Round Robin scheduler and dispatch | P0 | K-005 | M | TODO | — |
+| K-005 | Workload profiles and per-tick execution | P0 | K-004 | M | DONE | kernel/K-005-workload |
+| K-006 | Round Robin scheduler and dispatch | P0 | K-005 | M | REVIEW | kernel/K-006-round-robin |
 | K-007 | Priority scheduler, preemption, live switch | P0 | K-006 | M | TODO | — |
 | K-008 | SJF scheduler | P0 | K-006 | S | TODO | — |
 | K-009 | Stats, CPU timeline, narrative log | P0 | K-006 | M | TODO | — |
@@ -275,13 +275,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Exactly one process dispatches per tick when work is ready.
-- [ ] Quantum is 4 ticks by default and configurable.
-- [ ] Preempted process is re-queued at the tail exactly once.
-- [ ] Idle ticks record `pid: null`.
-- [ ] `scheduler:changed` exists but is only exercised in K-007.
+- [x] Exactly one process dispatches per tick when work is ready.
+- [x] Quantum is 4 ticks by default and configurable.
+- [x] Preempted process is re-queued at the tail exactly once.
+- [x] Idle ticks record `pid: null`.
+- [x] `scheduler:changed` exists but is only exercised in K-007.
 
 **Files:** `src/kernel/scheduler/**`, `src/kernel/process/process-manager.ts`, `tests/kernel/scheduler.test.ts`.
+
+**Implementation notes:** `createScheduler` builds the strategy from `defaultScheduler` and throws for `PRIORITY`/`SJF` until K-007/K-008, so a misconfigured kernel fails loudly instead of running Round Robin under another name. Step 5 preempts when `quantumUsed >= quantumTicks` (`process:preempted` reason `quantum`, `process:state-changed` reason `quantum-expired`), then dispatches the queue head in the same phase and resets `quantumUsed` so a READY row never shows a spent quantum. `processManager.schedulables()` projects the ready queue in FIFO order, so the strategy never sees PCB state it may not read. Each dispatch increments `stats.contextSwitches` and emits `process:dispatched` with the algorithm and quantum.
 
 ---
 
