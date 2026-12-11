@@ -302,6 +302,18 @@
 - **Blockers:** #28 must merge before this PR can be retargeted to `main`; the U-010/U-011 branches still need an open-PR-or-rebuild decision.
 - **Next:** Land #28, retarget and merge U-018, then agree on U-010/U-011; U-020 is the next unblocked UI task if the apps come later.
 
+### 2026-12-11 — Session 20 — U-020 responsive drawer and accessibility
+
+- **Branch:** `ui/U-020-responsive-a11y`, stacked on `ui/U-018-controls` (PR #29) so the docs and X-Ray changes build on the controls work.
+- **Done:** Below 1024 px the X-Ray panel is now a modal drawer: a scrim button covers the desktop, the panel gets `role="dialog"`/`aria-modal="true"`, Tab is trapped, Escape and backdrop clicks close it, and focus returns to the Taskbar toggle. Added shared `use-media-query` and `use-dialog-focus` hooks; the reset and close-confirm dialogs now take deterministic initial focus and return it to their opener, and the drawer focuses its frame rather than the close button so the tooltip does not cover the header on load. The footer running/paused readout is a `role="status"` live region. Coarse-pointer rules raise conventional controls to the 40 px token, including menu items, log filters, task-list buttons, the speed slider, "Jump to latest", and the memory-frame grid, which reflows from eight columns to `minmax(2.5rem, 1fr)`. Below 640 px, default windows use a 12 px margin and 16 px cascade. The global `prefers-reduced-motion` rule already disables all non-essential animation and transitions.
+- **Decisions:** Kept the existing `max-width: 1024px` breakpoint so the CSS and the media query stay identical. The drawer can open by default on load, so closing it without a user-invoked opener leaves focus on the body; once the toggle is used, focus returns to it. The three deadlock resource nodes remain at their computed SVG size (28 px, above the 24 px WCAG 2.5.8 minimum) because they are `role="img"` inspection targets whose positions encode the graph; all conventional controls meet 40 px. Token contrast was audited rather than restyled: text 16.1:1, muted 7.8:1, subtle 4.7:1, accent 5.8:1, focus ring 10.3:1 on raised surfaces, all above AA.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (315 passing across 24 files), and `npm run build` pass. A CDP harness with exact viewport emulation measured 360/768/1024/1440: drawer widths 331/368/368 px, sidebar 368 px at 1440, `scrollWidth === innerWidth` at every width, and no horizontal overflow. Real Escape key events closed the drawer, 24 Tab presses and one Shift+Tab stayed inside, and focus returned to `BUTTON:Toggle X-Ray panel`. Under touch emulation the audit found no conventional control below 40 px; only the three graph resource nodes were smaller. Screenshots at all four widths were checked visually.
+- **Commit/PR:** `9281121` / PR #30 (https://github.com/roshaanahsan/GlassBox-Web-OS/pull/30), stacked on #29; retarget to `main` after #28 and #29 merge.
+- **Requests handled:** None.
+- **Requests opened:** None; U2K-002 now also lists PR #30.
+- **Blockers:** #28 still needs one approval; #29 and #30 are stacked behind it. The U-010/U-011 direction is still waiting on U2K-003 and the human.
+- **Next:** Land #28, retarget #29 and merge, retarget #30, then start U-021 (UI tests and visual polish) unless the human prioritises U-010/U-011.
+
 ---
 
 ## 3. Current state
@@ -310,10 +322,10 @@
 |---|---|
 | Current milestone | M4 — Interaction |
 | Last merged UI PR | #19 — U-009 (`2508070`) |
-| UI task in progress | U-018 — `REVIEW` on `ui/U-018-controls` (PR pending, stacked on #28) |
-| Next UI task | U-020 if U-010/U-011 stay deferred; otherwise U-010 |
-| Open UI requests | none |
-| Known blockers | #28 needs review; U-010/U-011 branches need an open-PR-or-rebuild decision |
+| UI task in progress | U-020 — `REVIEW` on `ui/U-020-responsive-a11y` (PR #30, stacked on #29) |
+| Next UI task | U-021 after U-020; U-010/U-011 depend on the U2K-003 decision |
+| Open UI requests | U2K-002 (review #28/#29/#30), U2K-003 (U-010/U-011 approach) |
+| Known blockers | #28 needs review; #29/#30 are stacked; U-010/U-011 branches need an open-PR-or-rebuild decision |
 
 Update this table at the end of every session.
 
@@ -323,6 +335,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land #28, retarget and merge the U-018 PR, then confirm with the human whether U-010/U-011 should open PRs or be rebuilt before starting U-020.
+> Next: land #28, retarget and merge #29, retarget and merge #30, then start U-021; confirm the U-010/U-011 approach once U2K-003 is answered.
 
 If you are mid-task, say exactly where you stopped and what remains.
