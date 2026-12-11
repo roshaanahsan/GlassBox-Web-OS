@@ -284,7 +284,7 @@
 - **Done:** Re-reviewed U-009 at `143e792` (pure reducer/key map, errors, DONE state, live PCB footer, Window wiring), approved it, and squash-merged #19 as `2508070`; the branch auto-deleted. Told the kernel owner that main had moved, then updated #27's branch with `main` after explicit human approval because the kernel owner was unavailable. Re-reviewed the synced K-006 head `c3a4bd0` (scheduler purity/FIFO, step-5 preempt/requeue/dispatch, `schedulables()`, events, tests, K-005 DONE/K-006 REVIEW, no shared contract change) and squash-merged #27 as `428fab6`. Marked U-009 and U-017 DONE, returned U-010 and U-011 to TODO because their branches had no PRs, and queued U-018.
 - **Decisions:** Merged #19 before touching #27 so main moved only once; approving both at once would have made the second PR stale and dismissed its approval. Kept the U-010/U-011 branches for a later session rather than opening two large app PRs during a review-only closeout. Neither merged PR changed `src/shared/**` or `INTERFACES.md`.
 - **Tests:** On #19 head `143e792`: typecheck, lint, 279 tests, and build pass. On synced #27 head `c3a4bd0`: typecheck, lint, 294 tests, and build pass. CI was green on both exact heads.
-- **Commit/PR:** #19 → `2508070`; #27 → `428fab6`; closeout PR opened after this commit (link added there).
+- **Commit/PR:** #19 → `2508070`; #27 → `428fab6`; this closeout in PR #28 (https://github.com/roshaanahsan/GlassBox-Web-OS/pull/28).
 - **Requests handled:** None.
 - **Requests opened:** None.
 - **Blockers:** This closeout PR needs one approving review. U-010/U-011 have pushed branches but no PRs.
