@@ -81,7 +81,7 @@
 | U-015 | Process state board | P0 | U-012 | M | DONE | ui/U-015-process-states |
 | U-016 | Kernel log | P0 | U-012 | M | DONE | ui/U-016-kernel-log |
 | U-017 | Deadlock graph | P0 | U-012 | L | DONE | ui/U-017-deadlock-graph |
-| U-018 | Time controls, policy selectors, chaos buttons | P0 | U-012, U-003 | L | TODO | — |
+| U-018 | Time controls, policy selectors, chaos buttons | P0 | U-012, U-003 | L | REVIEW | ui/U-018-controls |
 | U-019 | App-to-process lifecycle and terminated overlay | P0 | U-005, U-007–U-011 | M | TODO | — |
 | U-020 | Responsive layout and accessibility | P1 | U-006, U-012 | M | TODO | — |
 | U-021 | UI tests and visual polish | P1 | U-019 | L | TODO | — |
@@ -628,14 +628,16 @@
 
 **Acceptance criteria:**
 
-- [ ] Step advances exactly one tick.
-- [ ] Speed label matches the actual delay.
-- [ ] Switching scheduler/policy updates immediately and logs.
-- [ ] Chaos buttons show success/failure and never crash.
-- [ ] Reset clears the freeze badge and scenario state.
-- [ ] All controls are keyboard accessible and labelled.
+- [x] Step advances exactly one tick.
+- [x] Speed label matches the actual delay.
+- [x] Switching scheduler/policy updates immediately and logs.
+- [x] Chaos buttons show success/failure and never crash.
+- [x] Reset clears the freeze badge and scenario state.
+- [x] All controls are keyboard accessible and labelled.
 
-**Files:** `src/ui/xray/Controls.tsx`.
+**Files:** `src/ui/xray/Controls.tsx`, `src/ui/xray/control-model.ts`, `src/ui/xray/Controls.module.css`.
+
+**Implementation notes:** `control-model.ts` owns the pure formatting and guards: the speed readout reuses `delayForSpeed`, so `1x` shows 500 ms/tick and `3x` shows about 167 ms/tick, and chaos availability mirrors the mock kernel's live-scenario and R1/R2 guards. `ControlsView` is pure and reads every selected value, disabled state, and step state from the runtime snapshot; `Controls` holds only the last `ActionResult` as a dismissible status/alert. The section sits last in the X-Ray body per `ARCHITECTURE.md` 7.4 so the CPU timeline and memory panels stay above the fold, next to the kernel log and deadlock graph where chaos effects appear. The real-kernel facade still stubs `setScheduler`, `setPageReplacement`, and `injectChaos` until K-007, K-011/K-012, and K-020; the mock exercises the complete path now, and the UI shows the contract error rather than guessing success.
 
 ---
 

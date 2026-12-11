@@ -290,18 +290,30 @@
 - **Blockers:** This closeout PR needs one approving review. U-010/U-011 have pushed branches but no PRs.
 - **Next:** Build **U-018 — Time controls, policy selectors, chaos buttons** on `ui/U-018-controls`; confirm whether U-010/U-011 should open PRs or be rebuilt first.
 
+### 2026-12-11 — Session 19 — U-018 simulation controls
+
+- **Branch:** `ui/U-018-controls`, stacked on `docs/U-009-closeout` (PR #28) because #28 is still awaiting review.
+- **Done:** Added `Controls`/`ControlsView`, `control-model.ts`, and CSS, then mounted the section last in the X-Ray body and passed `kernelActions` from `App`. Pause/Resume and Step reflect `snapshot.paused`; the speed slider is 0.25x–8x in 0.25 steps with a live multiplier plus the actual `delayForSpeed` delay; scheduler and page-replacement selects are controlled by the snapshot; chaos buttons mirror the kernel guards for an active leak or fork bomb, a handled deadlock, and busy R1/R2. Injections show a dismissible `role="status"` success or a `role="alert"` carrying the exact `ActionResult` message. Eighteen tests cover labels, selection, disabled reasons, feedback, guards, immediate mock switching, one-tick stepping, live chaos success/failure, and reset defaults.
+- **Decisions:** Controls sit last per `ARCHITECTURE.md` 7.4 so the CPU timeline and memory panels stay above the fold, next to the kernel log and deadlock graph where chaos effects appear. No toast timer is used, so the last result persists until dismissed or the shell resets. The pure model reuses `delayForSpeed` from the runtime instead of duplicating the 500 ms formula. No shared contract or kernel file changed. The real-kernel facade still returns `NOT_IMPLEMENTED` for scheduler, policy, and chaos until K-007, K-011/K-012, and K-020; the task notes record that the mock exercises the full path now.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (312 passing), and `npm run build` pass. Headless Chrome at 1440x900 confirmed the observation panels above the fold, the controls block at the bottom of the X-Ray scroll, the two-plus-one chaos button layout, and the snapshot readout `1× · 500 ms/tick`.
+- **Commit/PR:** `4d67a11` / PR #29 (https://github.com/roshaanahsan/GlassBox-Web-OS/pull/29), stacked on #28; retarget to `main` after #28 merges.
+- **Requests handled:** None.
+- **Requests opened:** None; every field comes from the existing `RuntimeSnapshot`, `ObserverAPI`, and `ActionResult`.
+- **Blockers:** #28 must merge before this PR can be retargeted to `main`; the U-010/U-011 branches still need an open-PR-or-rebuild decision.
+- **Next:** Land #28, retarget and merge U-018, then agree on U-010/U-011; U-020 is the next unblocked UI task if the apps come later.
+
 ---
 
 ## 3. Current state
 
 | Item | Value |
 |---|---|
-| Current milestone | M3 — X-Ray |
+| Current milestone | M4 — Interaction |
 | Last merged UI PR | #19 — U-009 (`2508070`) |
-| UI task in progress | none |
-| Next UI task | U-018 |
+| UI task in progress | U-018 — `REVIEW` on `ui/U-018-controls` (PR pending, stacked on #28) |
+| Next UI task | U-020 if U-010/U-011 stay deferred; otherwise U-010 |
 | Open UI requests | none |
-| Known blockers | Closeout PR needs one approving review; U-010/U-011 have branches but no PRs |
+| Known blockers | #28 needs review; U-010/U-011 branches need an open-PR-or-rebuild decision |
 
 Update this table at the end of every session.
 
@@ -311,6 +323,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: build U-018 Time controls, policy selectors, chaos buttons on `ui/U-018-controls`. U-009 is DONE and the kernel K-006 PR is merged; decide with the human whether the existing U-010/U-011 branches should open PRs or be rebuilt first.
+> Next: land #28, retarget and merge the U-018 PR, then confirm with the human whether U-010/U-011 should open PRs or be rebuilt before starting U-020.
 
 If you are mid-task, say exactly where you stopped and what remains.
