@@ -106,6 +106,23 @@ describe("X-Ray shell", () => {
     expect(markup).toContain("Paused");
     expect(markup).toContain("0.25×");
     expect(markup).toContain('data-state="paused"');
+    expect(markup).toContain('role="status"');
+  });
+
+  it("becomes a modal dialog in drawer mode", () => {
+    const markup = renderToStaticMarkup(
+      <XRayPanel
+        snapshot={runtime(scenarios.apps.snapshot)}
+        actions={controlActions}
+        onClose={() => {}}
+        modal
+      />,
+    );
+
+    expect(markup).toContain('role="dialog"');
+    expect(markup).toContain('aria-modal="true"');
+    expect(markup).toContain('aria-label="X-Ray panel"');
+    expect(markup).toContain('role="status"');
   });
 });
 

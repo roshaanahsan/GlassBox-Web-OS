@@ -9,6 +9,7 @@ import {
   useSnapshot,
 } from "./runtime/use-kernel";
 import type { AppKind, Pid } from "./shared/contracts";
+import { useMediaQuery } from "./ui/components/use-media-query";
 import { BootScreen } from "./ui/desktop/BootScreen";
 import { Desktop } from "./ui/desktop/Desktop";
 import { planLaunch } from "./ui/desktop/launch-app";
@@ -34,6 +35,9 @@ interface DesktopShellLayoutProps {
   onReset: () => void;
 }
 
+/** Matches the drawer breakpoint in `app-shell.module.css`. */
+const DRAWER_QUERY = "(max-width: 1024px)";
+
 function DesktopShellLayout({
   xrayOpen,
   onToggleXRay,
@@ -44,6 +48,7 @@ function DesktopShellLayout({
   const kernelActions = useKernelActions();
   const snapshot = useSnapshot();
   const events = useEvents();
+  const drawer = useMediaQuery(DRAWER_QUERY);
   const [launchError, setLaunchError] = useState<string | null>(null);
 
   const launch = useCallback(
@@ -118,12 +123,22 @@ function DesktopShellLayout({
           <WindowManager />
         </Desktop>
       </div>
+      {drawer && xrayOpen ? (
+        <button
+          type="button"
+          className={styles.backdrop}
+          aria-label="Close X-Ray panel"
+          tabIndex={-1}
+          onClick={onToggleXRay}
+        />
+      ) : null}
       {xrayOpen ? (
-        <div className={styles.xraySlot}>
+        <div className={styles.xraySlot} data-drawer={drawer ? "true" : "false"}>
           <XRayPanel
             snapshot={snapshot}
             actions={kernelActions}
             onClose={onToggleXRay}
+            modal={drawer}
             events={events}
             onSelectProcess={focusProcessWindow}
           />

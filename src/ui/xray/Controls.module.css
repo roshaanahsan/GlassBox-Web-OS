@@ -162,3 +162,9 @@
   font-size: var(--text-xs);
   line-height: var(--leading-snug);
 }
+
+@media (pointer: coarse) {
+  .slider {
+    height: var(--control-height-md);
+  }
+}

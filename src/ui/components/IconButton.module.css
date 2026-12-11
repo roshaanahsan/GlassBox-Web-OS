@@ -60,3 +60,12 @@
   width: var(--control-height-md);
   height: var(--control-height-md);
 }
+
+@media (pointer: coarse) {
+  .iconButton,
+  .sm,
+  .md {
+    width: var(--control-height-md);
+    height: var(--control-height-md);
+  }
+}

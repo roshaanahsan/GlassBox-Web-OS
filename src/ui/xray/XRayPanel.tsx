@@ -1,3 +1,5 @@
+import { useRef } from "react";
+
 import type {
   KernelEvent,
   Pid,
@@ -6,6 +8,7 @@ import type {
 import { IconButton } from "../components/IconButton";
 import { Tooltip } from "../components/Tooltip";
 import { CloseIcon } from "../components/icons";
+import { useDialogFocus } from "../components/use-dialog-focus";
 import { Controls } from "./Controls";
 import type { ControlActions } from "./control-model";
 import { CpuTimeline } from "./CpuTimeline";
@@ -22,6 +25,11 @@ export interface XRayPanelProps {
   snapshot: RuntimeSnapshot;
   actions: ControlActions;
   onClose: () => void;
+  /**
+   * Below 1024 px the panel overlays the desktop: it becomes a modal dialog,
+   * traps Tab, closes on Escape, and returns focus to the opener.
+   */
+  modal?: boolean;
   /** Newest-last event stream for the kernel log. */
   events?: readonly KernelEvent[];
   /** Optional: bring the window owned by this process to the front. */
@@ -41,13 +49,30 @@ export function XRayPanel({
   snapshot,
   actions,
   onClose,
+  modal = false,
   events,
   onSelectProcess,
 }: XRayPanelProps) {
   const { kernel } = snapshot;
+  const panelRef = useRef<HTMLElement | null>(null);
+
+  useDialogFocus({
+    active: modal,
+    containerRef: panelRef,
+    onEscape: onClose,
+    trap: true,
+    initialFocus: "container",
+  });
 
   return (
-    <aside className={styles.panel} aria-label="X-Ray panel">
+    <aside
+      ref={panelRef}
+      className={styles.panel}
+      aria-label="X-Ray panel"
+      role={modal ? "dialog" : undefined}
+      aria-modal={modal ? "true" : undefined}
+      tabIndex={modal ? -1 : undefined}
+    >
       <header className={styles.chrome}>
         <div className={styles.titleRow}>
           <div className={styles.titleGroup}>
@@ -107,7 +132,10 @@ export function XRayPanel({
             data-state={snapshot.paused ? "paused" : "running"}
             aria-hidden="true"
           />
-          {snapshot.paused ? "Paused" : "Running"} · {formatSpeed(snapshot.speed)} · seq{" "}
+          <span role="status">
+            {snapshot.paused ? "Paused" : "Running"}
+          </span>
+          <span aria-hidden="true">·</span> {formatSpeed(snapshot.speed)} · seq{" "}
           {kernel.lastEventSeq}
         </span>
       </footer>

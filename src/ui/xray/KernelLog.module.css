@@ -44,6 +44,12 @@
   outline-offset: 1px;
 }
 
+@media (pointer: coarse) {
+  .select {
+    min-height: var(--control-height-md);
+  }
+}
+
 .meta {
   display: flex;
   align-items: center;
@@ -193,4 +199,11 @@
   color: var(--color-text-subtle);
   cursor: default;
   opacity: 0.6;
+}
+
+@media (pointer: coarse) {
+  .jump {
+    min-height: var(--control-height-md);
+    padding-block: 0;
+  }
 }

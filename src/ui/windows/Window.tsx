@@ -12,6 +12,7 @@ import { Terminal } from "../../apps/terminal/Terminal";
 import { Button } from "../components/Button";
 import { IconButton } from "../components/IconButton";
 import { cx } from "../components/cx";
+import { useDialogFocus } from "../components/use-dialog-focus";
 import {
   CloseIcon,
   MaximizeIcon,
@@ -96,8 +97,11 @@ export function Window({
   const dragPositionRef = useRef<{ x: number; y: number } | null>(null);
   const resizeRef = useRef<ResizeSession | null>(null);
   const resizeSizeRef = useRef<SizePreview | null>(null);
+  const confirmRef = useRef<HTMLDivElement | null>(null);
   const [dragOffset, setDragOffset] = useState<DragOffset | null>(null);
   const [resizePreview, setResizePreview] = useState<SizePreview | null>(null);
+
+  useDialogFocus({ active: closeConfirm, containerRef: confirmRef });
 
   const geometry = record.geometry;
   const terminated = record.status === "terminated";
@@ -423,8 +427,10 @@ export function Window({
 
       {closeConfirm ? (
         <div
+          ref={confirmRef}
           className={styles.confirm}
           role="alertdialog"
+          aria-modal="false"
           aria-label={`Close ${record.title}?`}
         >
           <p className={styles.confirmCopy}>
@@ -436,7 +442,6 @@ export function Window({
               size="sm"
               variant="ghost"
               onClick={onCancelClose}
-              autoFocus
             >
               Cancel
             </Button>

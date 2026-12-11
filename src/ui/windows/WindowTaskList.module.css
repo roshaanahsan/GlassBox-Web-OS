@@ -126,3 +126,9 @@
     max-width: 7rem;
   }
 }
+
+@media (pointer: coarse) {
+  .button {
+    min-height: var(--control-height-md);
+  }
+}

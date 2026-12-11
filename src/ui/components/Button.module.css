@@ -87,3 +87,12 @@
   min-height: var(--control-height-md);
   padding: 0 var(--space-4);
 }
+
+/* F-009: coarse pointers get at least a 40 px target, even for small buttons. */
+@media (pointer: coarse) {
+  .button,
+  .sm,
+  .md {
+    min-height: var(--control-height-md);
+  }
+}

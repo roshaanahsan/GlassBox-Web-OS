@@ -12,6 +12,7 @@ import {
 } from "../../src/ui/windows/window-context";
 import {
   createWindowManagerState,
+  defaultWindowGeometry,
   windowManagerReducer,
   type WindowBounds,
   type WindowManagerState,
@@ -52,6 +53,24 @@ function firstWindow(state: WindowManagerState): WindowRecord {
 
   return window;
 }
+
+describe("default window geometry", () => {
+  it("keeps the 24 px workspace margin on desktop bounds", () => {
+    const geometry = defaultWindowGeometry(1, BOUNDS);
+
+    expect(geometry).toEqual({ x: 52, y: 52, width: 720, height: 480 });
+  });
+
+  it("fills most of a 360 px workspace without overflowing", () => {
+    const bounds: WindowBounds = { x: 0, y: 0, width: 360, height: 600 };
+    const geometry = defaultWindowGeometry(1, bounds);
+
+    expect(geometry.width).toBe(336);
+    expect(geometry.x).toBe(24);
+    expect(geometry.x + geometry.width).toBeLessThanOrEqual(bounds.width);
+    expect(geometry.y + geometry.height).toBeLessThanOrEqual(bounds.height);
+  });
+});
 
 const noopHandlers = {
   onFocus: () => {},
