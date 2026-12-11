@@ -278,6 +278,18 @@
 - **Blockers:** This PR needs one approving Kernel review; U-009/PR #19 was rebased and needs a fresh approval.
 - **Next:** Build **U-018 — Time controls, policy selectors, chaos buttons** on `ui/U-018-controls` after U-017 review, or handle review fixes first.
 
+### 2026-12-11 — Session 18 — U-009 merge and K-006 review
+
+- **Branch:** `docs/U-009-closeout`; reviews on `ui/U-009-calculator` (PR #19) and `kernel/K-006-round-robin` (PR #27).
+- **Done:** Re-reviewed U-009 at `143e792` (pure reducer/key map, errors, DONE state, live PCB footer, Window wiring), approved it, and squash-merged #19 as `2508070`; the branch auto-deleted. Told the kernel owner that main had moved, then updated #27's branch with `main` after explicit human approval because the kernel owner was unavailable. Re-reviewed the synced K-006 head `c3a4bd0` (scheduler purity/FIFO, step-5 preempt/requeue/dispatch, `schedulables()`, events, tests, K-005 DONE/K-006 REVIEW, no shared contract change) and squash-merged #27 as `428fab6`. Marked U-009 and U-017 DONE, returned U-010 and U-011 to TODO because their branches had no PRs, and queued U-018.
+- **Decisions:** Merged #19 before touching #27 so main moved only once; approving both at once would have made the second PR stale and dismissed its approval. Kept the U-010/U-011 branches for a later session rather than opening two large app PRs during a review-only closeout. Neither merged PR changed `src/shared/**` or `INTERFACES.md`.
+- **Tests:** On #19 head `143e792`: typecheck, lint, 279 tests, and build pass. On synced #27 head `c3a4bd0`: typecheck, lint, 294 tests, and build pass. CI was green on both exact heads.
+- **Commit/PR:** #19 → `2508070`; #27 → `428fab6`; closeout PR opened after this commit (link added there).
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** This closeout PR needs one approving review. U-010/U-011 have pushed branches but no PRs.
+- **Next:** Build **U-018 — Time controls, policy selectors, chaos buttons** on `ui/U-018-controls`; confirm whether U-010/U-011 should open PRs or be rebuilt first.
+
 ---
 
 ## 3. Current state
@@ -285,11 +297,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M3 — X-Ray |
-| Last merged UI PR | #26 — U-017 (`2c1ac56`) |
-| UI task in progress | U-009 — `REVIEW` on `ui/U-009-calculator` (PR #19) |
+| Last merged UI PR | #19 — U-009 (`2508070`) |
+| UI task in progress | none |
 | Next UI task | U-018 |
 | Open UI requests | none |
-| Known blockers | U-009/PR #19 was rebased and needs a fresh approval |
+| Known blockers | Closeout PR needs one approving review; U-010/U-011 have branches but no PRs |
 
 Update this table at the end of every session.
 
@@ -299,6 +311,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land U-009/PR #19 after a fresh approval, then build U-018 Time controls, policy selectors, chaos buttons on `ui/U-018-controls`; U-010/U-011 remain with the app owner.
+> Next: build U-018 Time controls, policy selectors, chaos buttons on `ui/U-018-controls`. U-009 is DONE and the kernel K-006 PR is merged; decide with the human whether the existing U-010/U-011 branches should open PRs or be rebuilt first.
 
 If you are mid-task, say exactly where you stopped and what remains.
