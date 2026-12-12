@@ -399,6 +399,10 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
 
       if (transition(pcb.pid, "READY", "io-complete")) {
         woken.push(pcb.pid);
+        logger.info(
+          "process",
+          `PID ${pcb.pid} ${pcb.name} woke at tick ${currentTick} and returned to the ready queue.`,
+        );
       }
     }
 
@@ -452,7 +456,13 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
         operation: "sleep",
         wakeAtTick: now() + pcb.idleTicks,
       };
-      transition(pcb.pid, "WAITING", "burst-complete");
+
+      if (transition(pcb.pid, "WAITING", "burst-complete")) {
+        logger.info(
+          "process",
+          `PID ${pcb.pid} ${pcb.name} finished its burst at tick ${now()}; sleeping until tick ${pcb.waitingFor.wakeAtTick}.`,
+        );
+      }
     }
 
     return pcb.pid;
