@@ -6,6 +6,8 @@ import type {
 import { IconButton } from "../components/IconButton";
 import { Tooltip } from "../components/Tooltip";
 import { CloseIcon } from "../components/icons";
+import { Controls } from "./Controls";
+import type { ControlActions } from "./control-model";
 import { CpuTimeline } from "./CpuTimeline";
 import { DeadlockGraph } from "./DeadlockGraph";
 import { KernelLog } from "./KernelLog";
@@ -18,6 +20,7 @@ import styles from "./XRayPanel.module.css";
 
 export interface XRayPanelProps {
   snapshot: RuntimeSnapshot;
+  actions: ControlActions;
   onClose: () => void;
   /** Newest-last event stream for the kernel log. */
   events?: readonly KernelEvent[];
@@ -36,6 +39,7 @@ function formatSpeed(speed: number): string {
  */
 export function XRayPanel({
   snapshot,
+  actions,
   onClose,
   events,
   onSelectProcess,
@@ -89,6 +93,9 @@ export function XRayPanel({
             deadlock={kernel.deadlock}
             tick={kernel.tick}
           />
+        </XRaySection>
+        <XRaySection eyebrow="Simulation" title="Controls">
+          <Controls snapshot={snapshot} actions={actions} />
         </XRaySection>
       </div>
 

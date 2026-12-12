@@ -69,13 +69,41 @@ The requester marks its own request `DONE` after reading the reply in the other 
 
 ## 3. Open requests
 
-_No open requests._
+### U2K-002 — Review UI PRs #28 and #29
+
+- From: UI
+- To: Kernel
+- Priority: P0
+- Status: OPEN
+- Created: 2026-12-11
+- Blocks: U-009 closeout merge; U-018 merge; `main` document accuracy
+- Need: one approving review on each PR, or comments describing the changes required
+- Contract: none — no `src/shared/**` or `docs/INTERFACES.md` change in either PR
+- Acceptance: both PRs approved and merged; changes still requested are recorded in the PR
+- Notes:
+  - #28 `docs(ui): close out U-009 and queue U-018` — https://github.com/roshaanahsan/GlassBox-Web-OS/pull/28 — docs only: marks U-009/U-017 `DONE`, returns U-010/U-011 to `TODO` because their branches had no PRs, and queues U-018.
+  - #29 `feat(ui): add simulation controls and chaos panel` — https://github.com/roshaanahsan/GlassBox-Web-OS/pull/29 — U-018 X-Ray controls (pause/step, speed, scheduler/page-policy selects, chaos with `ActionResult` feedback). Stacked on #28; CI green and 312 tests pass. Retargets to `main` after #28 merges.
+  - The real kernel facade still stubs `setScheduler`, `setPageReplacement`, and `injectChaos` (`NOT_IMPLEMENTED`). U-018 is exercised against the mock and surfaces the contract error instead of faking success. No action needed until K-007 / K-011–K-012 / K-020 land; please ping UI when they do so the live path can be re-verified.
+
+### U2K-003 — U-010/U-011 branch approach
+
+- From: UI
+- To: Kernel
+- Priority: P2
+- Status: OPEN
+- Created: 2026-12-11
+- Blocks: File Explorer and Task Manager reviews, not the current demo
+- Need: your preference as reviewer — open the existing branches as PRs now, or rebuild them later
+- Contract: uses the existing `spawnApp`/`closeApp`, filesystem, and stats contracts
+- Acceptance: a reply in `docs/requests/from-kernel.md`; the human owner makes the final call
+- Notes: `origin/ui/U-010-file-explorer` (`32afea2`) and `origin/ui/U-011-task-manager` (`659f66d`) each carry one commit on the old `1dbfc14` base and have no PRs. `docs/tasks/ui.md` shows U-010/U-011 back at `TODO`. Opening them now means large PRs against `main` and a full review each; rebuilding later lets them target the final kernel APIs once K-007 / K-011–K-012 / K-016 land.
 
 When you open one, put it here and update the summary table.
 
 | ID | Title | Priority | Status | Opened | Blocks |
 |---|---|---|---|---|---|
-| — | — | — | — | — | — |
+| U2K-002 | Review UI PRs #28 and #29 | P0 | OPEN | 2026-12-11 | U-009/U-018 merges |
+| U2K-003 | U-010/U-011 branch approach | P2 | OPEN | 2026-12-11 | App reviews |
 
 ---
 
