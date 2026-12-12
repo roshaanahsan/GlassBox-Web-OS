@@ -72,9 +72,9 @@
 | U-006 | Taskbar, launcher, reset | P0 | U-005 | M | DONE | ui/U-006-taskbar-launcher |
 | U-007 | Terminal app | P0 | U-005, U-003 | L | DONE | ui/U-007-terminal |
 | U-008 | Notepad app | P0 | U-005, U-003 | M | DONE | ui/U-008-notepad |
-| U-009 | Calculator app | P0 | U-005 | M | REVIEW | ui/U-009-calculator |
-| U-010 | File Explorer app | P0 | U-008, U-003 | L | IN_PROGRESS | ui/U-010-file-explorer |
-| U-011 | Task Manager app | P0 | U-005, U-003 | M | IN_PROGRESS | ui/U-011-task-manager |
+| U-009 | Calculator app | P0 | U-005 | M | DONE | ui/U-009-calculator |
+| U-010 | File Explorer app | P0 | U-008, U-003 | L | TODO | — |
+| U-011 | Task Manager app | P0 | U-005, U-003 | M | TODO | — |
 | U-012 | X-Ray shell, mode badge, stats header | P0 | U-002 | M | DONE | ui/U-012-xray-shell |
 | U-013 | CPU timeline | P0 | U-012 | M | DONE | ui/U-013-cpu-timeline |
 | U-014 | Memory bar and swap panel | P0 | U-012 | M | DONE | ui/U-014-memory-swap |
