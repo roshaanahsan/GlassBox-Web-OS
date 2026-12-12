@@ -1,12 +1,16 @@
 /**
  * Scheduler factory — INTERFACES.md §6.
  *
- * K-006 ships Round Robin only. Priority arrives in K-007 and SJF in K-008; a
- * unimplemented algorithm throws at construction instead of silently running
- * Round Robin under the wrong name, so a misconfigured kernel fails loudly
- * rather than lying in the snapshot.
+ * K-006 ships Round Robin. K-007 adds Priority. SJF arrives in K-008; a
+ * unimplemented algorithm still throws at construction instead of silently
+ * running another policy under the wrong name, so a misconfigured kernel fails
+ * loudly rather than lying in the snapshot.
+ *
+ * `setScheduler` catches that throw for user-driven switches so a select that
+ * names a future policy cannot crash the UI; see `kernel.ts`.
  */
 
+import { createPriorityScheduler } from "./priority";
 import { createRoundRobinScheduler } from "./round-robin";
 import type { Scheduler, SchedulerAlgorithm } from "./scheduler";
 
@@ -23,12 +27,8 @@ export function createScheduler(algorithm: SchedulerAlgorithm): Scheduler {
     case "ROUND_ROBIN":
       return createRoundRobinScheduler();
     case "PRIORITY":
-      throw new Error(
-        'Scheduler "PRIORITY" is not implemented yet; it arrives in K-007.',
-      );
+      return createPriorityScheduler();
     case "SJF":
-      throw new Error(
-        'Scheduler "SJF" is not implemented yet; it arrives in K-008.',
-      );
+      throw new Error('Scheduler "SJF" is not implemented yet; it arrives in K-008.');
   }
 }
