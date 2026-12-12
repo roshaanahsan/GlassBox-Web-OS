@@ -314,17 +314,32 @@
 - **Blockers:** #28 still needs one approval; #29 and #30 are stacked behind it. The U-010/U-011 direction is still waiting on U2K-003 and the human.
 - **Next:** Land #28, retarget #29 and merge, retarget #30, then start U-021 (UI tests and visual polish) unless the human prioritises U-010/U-011.
 
+### 2026-12-12 — Session 21 — progress snapshot and resume point
+
+- **Branch:** `ui/U-020-responsive-a11y`, still stacked on `ui/U-018-controls` (PR #29).
+- **Done:** Recorded a dated project snapshot so a fresh session can resume from the repository alone. UI: 15/23 tasks merged, with U-018 and U-020 in review, so about 65% by task count (74% including the two PRs, 72% size-weighted). Kernel: 6/22 tasks merged, about 27% by count and size; K-006 is merged on `main` as `428fab6` even though `docs/tasks/kernel.md` and `docs/logs/kernel.md` still show `REVIEW`. Combined: 21/45 merged (47%), 23/45 with the two UI PRs (51%), about 50% size-weighted (S=1, M=2, L=3).
+- **Decisions:** The snapshot lives in this log and the UI outbox instead of a new top-level status file, because shared docs need a contract PR and the session-start checklist already reads the task file and log. Kernel files stay untouched (read-only for UI); U2K-004 asks the kernel owner to correct the K-006 row and log and to confirm K-007 as next.
+- **Tests:** Docs only. The last code head `166568b` passed typecheck, lint, 315 tests, and build, and CI was green. PR #30 is `clean` against `ui/U-018-controls`.
+- **Commit/PR:** Docs commit on PR #30 (https://github.com/roshaanahsan/GlassBox-Web-OS/pull/30).
+- **Requests handled:** None.
+- **Requests opened:** U2K-004 (kernel board sync: mark K-006 `DONE`, update the log, confirm K-007).
+- **Blockers:** #28 still needs one approval; #29 and #30 are stacked behind it. U-010/U-011 direction waits on U2K-003.
+- **Next:** Land #28, retarget and merge #29, retarget and merge #30, then start **U-021 — UI tests and visual polish**. If the apps are prioritised instead, rebuild U-010/U-011 per U2K-003. U-022 cannot start until K-021.
+
 ---
 
 ## 3. Current state
 
 | Item | Value |
 |---|---|
-| Current milestone | M4 — Interaction |
+| Current milestone | M4 — Interaction (UI); kernel still completing M1 process core |
+| Overall completion | ~50% size-weighted estimate: UI ~72% including the two PRs, kernel ~27% |
 | Last merged UI PR | #19 — U-009 (`2508070`) |
-| UI task in progress | U-020 — `REVIEW` on `ui/U-020-responsive-a11y` (PR #30, stacked on #29) |
-| Next UI task | U-021 after U-020; U-010/U-011 depend on the U2K-003 decision |
-| Open UI requests | U2K-002 (review #28/#29/#30), U2K-003 (U-010/U-011 approach) |
+| UI task in progress | U-020 — `REVIEW` on `ui/U-020-responsive-a11y` (PR #30) |
+| Kernel state | K-001–K-006 merged, K-006 as `428fab6`; K-007 next; kernel board/log still say `REVIEW` |
+| PR stack | #28 → #29 → #30, all awaiting `azaz-source`; merge in that order |
+| Next UI task | U-021 after #30 merges; U-010/U-011 depend on the U2K-003 decision |
+| Open UI requests | U2K-002 (review #28/#29/#30), U2K-003 (U-010/U-011 approach), U2K-004 (kernel board sync) |
 | Known blockers | #28 needs review; #29/#30 are stacked; U-010/U-011 branches need an open-PR-or-rebuild decision |
 
 Update this table at the end of every session.
@@ -335,6 +350,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land #28, retarget and merge #29, retarget and merge #30, then start U-021; confirm the U-010/U-011 approach once U2K-003 is answered.
+> Next: land #28, retarget and merge #29, retarget and merge #30, then start U-021; confirm the U-010/U-011 approach once U2K-003 is answered, and wait for K-021 before U-022.
 
 If you are mid-task, say exactly where you stopped and what remains.

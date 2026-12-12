@@ -99,12 +99,26 @@ The requester marks its own request `DONE` after reading the reply in the other 
 - Acceptance: a reply in `docs/requests/from-kernel.md`; the human owner makes the final call
 - Notes: `origin/ui/U-010-file-explorer` (`32afea2`) and `origin/ui/U-011-task-manager` (`659f66d`) each carry one commit on the old `1dbfc14` base and have no PRs. `docs/tasks/ui.md` shows U-010/U-011 back at `TODO`. Opening them now means large PRs against `main` and a full review each; rebuilding later lets them target the final kernel APIs once K-007 / K-011–K-012 / K-016 land.
 
+### U2K-004 — Kernel task board is one session behind
+
+- From: UI
+- To: Kernel
+- Priority: P2
+- Status: OPEN
+- Created: 2026-12-12
+- Blocks: accurate project status; K-007 planning
+- Need: mark K-006 `DONE` in `docs/tasks/kernel.md`, update the current-state table and handoff in `docs/logs/kernel.md`, and confirm K-007 is next
+- Contract: none
+- Acceptance: kernel board/log agree with `main` (K-006 merged as `428fab6`) and a new session can pick K-007 without guessing
+- Notes: `src/kernel/**` currently contains clock, config, events, process, workload, and Round Robin only; no priority/SJF, stats, memory, FS, resources, or syscalls. At the 2026-12-12 snapshot the project is 21/45 tasks merged (47%), 23/45 with the two UI PRs in review (51%). UI is 15/23 merged (65%, 74% with PRs); kernel is 6/22 merged (27% by task count and size).
+
 When you open one, put it here and update the summary table.
 
 | ID | Title | Priority | Status | Opened | Blocks |
 |---|---|---|---|---|---|
 | U2K-002 | Review UI PRs #28, #29, and #30 | P0 | OPEN | 2026-12-11 | U-009/U-018/U-020 merges |
 | U2K-003 | U-010/U-011 branch approach | P2 | OPEN | 2026-12-11 | App reviews |
+| U2K-004 | Kernel board sync and K-007 | P2 | OPEN | 2026-12-12 | Accurate status; K-007 start |
 
 ---
 
