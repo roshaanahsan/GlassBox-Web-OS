@@ -224,6 +224,18 @@
 - **Blockers:** This docs PR needs one UI review. No technical blocker for K-007.
 - **Next:** Start **K-007 — Priority scheduler, preemption, live switch** on `kernel/K-007-priority-scheduler`; restore the `PRIORITY` snapshot assertion and wire `setScheduler` + `scheduler:changed`.
 
+### 2026-12-12 — Session 8 — K-007 priority scheduler and live switch
+
+- **Branch:** `kernel/K-007-priority-scheduler`, stacked on `docs/kernel-K-006-closeout` (PR #31) because Roshaan was busy and the closeout still needs one review; retargets to `main` after #31 merges.
+- **Done:** Added `src/kernel/scheduler/priority.ts` (lowest numeric priority wins, ties by `arrivalTick` then `pid`; `shouldPreempt` true only for a strictly higher-priority ready process). The factory now builds `PRIORITY` instead of throwing; only `SJF` still throws until K-008. The facade keeps a swappable `scheduler`, applies the Round Robin quantum only while RR is active, and implements `setScheduler`: same-algorithm is a no-op, a real switch emits `scheduler:changed` + a `kernel:log` line, a switch to Priority re-evaluates immediately and preempts with reason `scheduler-switch`, and a switch to an unimplemented policy logs a warning and is ignored rather than throwing into the UI. `reset()` restores `defaultScheduler`. Restored the `PRIORITY` snapshot assertion in `tests/kernel/kernel.test.ts` and removed the K-006 throw expectation for `PRIORITY` in `tests/kernel/scheduler.test.ts`.
+- **Decisions:** Priority is not time-sliced: the quantum applies only to RR, so a priority process runs until it blocks, finishes, or is outranked. A new higher-priority arrival preempts at step 5 of the next tick, giving one whole tick of execution to the new process; the switch itself preempts but does not dispatch, matching ARCHITECTURE §8.2 ("possible preemption event → next tick dispatch changes") and the mock kernel. Switching away from Priority zeroes nothing and forces nothing; RR first applies at the next scheduling point. The `createScheduler` throw is caught only in `setScheduler` (user input, `void` return) — a misconfigured `defaultScheduler` still fails loudly at construction.
+- **Tests:** `tests/kernel/scheduler-priority.test.ts` (19 tests): strategy ordering and tie-breaks, non-READY filtering, strict-preemption rule, factory construction, most-important-first dispatch, preemption on arrival with claimed CPU slices, no preemption on a tie, no quantum slicing under Priority, documented starvation, `scheduler:changed` payload + log, immediate re-evaluation on switch, no preemption when Priority finds nothing more important, no forced preemption switching away, RR applying at the next point, SJF switch ignored with a warning, same-algorithm no-op, and reset restoring the configured policy. Full suite 335 tests; typecheck, lint, and build pass.
+- **Commit/PR:** PR pending (stacked on #31).
+- **Requests handled:** U2K-004 (board sync, in #31).
+- **Requests opened:** None.
+- **Blockers:** #31 and this stacked PR both need one UI review.
+- **Next:** After K-007 merges, start **K-008 — SJF scheduler** on `kernel/K-008-sjf`; then K-009 statistics.
+
 ---
 
 ## 3. Current state
@@ -231,11 +243,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-007 — `TODO` (start next session) |
+| Kernel task in progress | K-007 — `REVIEW` (`kernel/K-007-priority-scheduler`, stacked on #31) |
 | Last merged kernel PR | #27 — K-006 (`428fab6`) |
-| Next kernel task | K-007 — Priority scheduler, preemption, live switch |
+| Next kernel task | K-008 — SJF scheduler |
 | Open kernel requests | none |
-| Known blockers | none |
+| Known blockers | #31 and the stacked K-007 PR need one UI review |
 
 Update this table at the end of every session.
 
@@ -245,6 +257,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: K-006 is merged (`428fab6`) and `main` is at `62938d1`; start K-007 priority scheduler, preemption, and live `setScheduler`/`scheduler:changed` on `kernel/K-007-priority-scheduler`.
+> Next: land K-006 closeout (#31) and K-007 priority scheduling (stacked PR), then start K-008 SJF on `kernel/K-008-sjf`. `main` is `62938d1` until #31 merges.
 
 If you are mid-task, say exactly where you stopped and what remains.
