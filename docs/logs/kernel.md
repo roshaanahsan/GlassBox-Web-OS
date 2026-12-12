@@ -248,6 +248,18 @@
 - **Blockers:** #31, #32, and this stacked PR each need one UI review; merge in order.
 - **Next:** After K-008 merges, start **K-009 — Stats, CPU timeline, narrative log** on `kernel/K-009-stats`.
 
+### 2026-12-12 — Session 10 — K-009 statistics, CPU timeline, narrative log
+
+- **Branch:** `kernel/K-009-stats`, stacked on `kernel/K-008-sjf` (PR #33), which is stacked on #32 and #31. Retargets to `main` as the earlier PRs merge.
+- **Done:** Added `src/kernel/stats/stats.ts` as the single owner of `KernelStatsSnapshot` and the CPU timeline. Event-derivable counters subscribe to the bus (`process:created`, `process:dispatched`, `process:killed` with `killedBy: "oom"`, `memory:page-fault`, page swap out/in, `deadlock:detected`, `deadlock:recovered`), so later memory/OOM/deadlock tasks raise them by emitting their contract events. The facade records one CPU slice per tick and completion averages through a `processManager.onFree` hook that reads the PCB's `waitTicks` and finished/arrival ticks. Timeline stays capped at `config.cpuTimelineLimit` (120). Added narrative `kernel:log` lines for burst completion and wake-up in the process manager; dispatch, preemption, kill, and scheduler-switch lines already existed. Removed the facade's inline zero-stats object, timeline array, and dispatch counter increment.
+- **Decisions:** Statistics are pull-based for the snapshot and push-based for events: the recorder never reads subsystem state, and subsystems never know stats exist. Completion is recorded from the free hook rather than `process:exited` because the exit event does not carry `waitTicks`, and the hook also covers killed, OOM, and deadlock terminations the same way the mock kernel counts them. `processesCompleted` therefore counts every termination, matching mock parity. `reset()` zeroes counters, sums, and timeline. Timeline push is capped on insert so a long run cannot grow the array, and ticks stay strictly increasing because exactly one slice is appended per unfrozen tick.
+- **Tests:** `tests/kernel/stats.test.ts` (12 tests): created/dispatch counts from events, failed spawns ignored, busy+idle equals the clock, zero/non-NaN averages before completion, wait/turnaround accumulation across two completions, survival across DONE reaping, timeline cap and strict tick increase, busy/idle PID slices, one log line per dispatch/preemption, burst-complete and wake-up lines, subsystem event counters, and reset. Kernel suite 144 tests; full suite 359 tests; typecheck, lint, and build pass.
+- **Commit/PR:** PR pending (stacked on #33).
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** #31, #32, #33, and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-009 merges, start **K-010 — Frame allocator, paging, page tables** on `kernel/K-010-paging`.
+
 ---
 
 ## 3. Current state
@@ -255,11 +267,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-008 — `REVIEW` (`kernel/K-008-sjf`, stacked on #32) |
+| Kernel task in progress | K-009 — `REVIEW` (`kernel/K-009-stats`, stacked on #33) |
 | Last merged kernel PR | #27 — K-006 (`428fab6`) |
-| Next kernel task | K-009 — Stats, CPU timeline, narrative log |
+| Next kernel task | K-010 — Frame allocator, paging, page tables |
 | Open kernel requests | none |
-| Known blockers | #31, #32, and the stacked K-008 PR need one UI review each; merge in order |
+| Known blockers | #31, #32, #33, and the stacked K-009 PR need one UI review each; merge in order |
 
 Update this table at the end of every session.
 
@@ -269,6 +281,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), then the K-008 SJF PR — and start K-009 stats on `kernel/K-009-stats`. `main` is `62938d1` until #31 merges.
+> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), #33 (K-008 SJF), then the K-009 stats PR — and start K-010 paging on `kernel/K-010-paging`. `main` is `62938d1` until #31 merges.
 
 If you are mid-task, say exactly where you stopped and what remains.

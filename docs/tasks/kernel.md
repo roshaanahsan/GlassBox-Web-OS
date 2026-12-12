@@ -72,7 +72,7 @@
 | K-006 | Round Robin scheduler and dispatch | P0 | K-005 | M | DONE | kernel/K-006-round-robin |
 | K-007 | Priority scheduler, preemption, live switch | P0 | K-006 | M | REVIEW | kernel/K-007-priority-scheduler |
 | K-008 | SJF scheduler | P0 | K-006 | S | REVIEW | kernel/K-008-sjf |
-| K-009 | Stats, CPU timeline, narrative log | P0 | K-006 | M | TODO | — |
+| K-009 | Stats, CPU timeline, narrative log | P0 | K-006 | M | REVIEW | kernel/K-009-stats |
 | K-010 | Frame allocator, paging, page tables | P0 | K-004 | L | TODO | — |
 | K-011 | Memory access, page faults, FIFO | P0 | K-010 | L | TODO | — |
 | K-012 | LRU and page-policy switching | P0 | K-011 | S | TODO | — |
@@ -365,13 +365,15 @@
 
 **Acceptance criteria:**
 
-- [ ] `cpuBusyTicks + cpuIdleTicks === tick` after boot.
-- [ ] Averages are 0 before any completion, never NaN.
-- [ ] Timeline length never exceeds 120 and ticks strictly increase.
-- [ ] Every dispatch/preemption has exactly one narrative log line.
-- [ ] Stats survive DONE reaping.
+- [x] `cpuBusyTicks + cpuIdleTicks === tick` after boot.
+- [x] Averages are 0 before any completion, never NaN.
+- [x] Timeline length never exceeds 120 and ticks strictly increase.
+- [x] Every dispatch/preemption has exactly one narrative log line.
+- [x] Stats survive DONE reaping.
 
-**Files:** `src/kernel/stats/stats.ts`, `src/kernel/events/logger.ts`, `src/kernel/kernel.ts`, `tests/kernel/stats.test.ts`.
+**Files:** `src/kernel/stats/stats.ts`, `src/kernel/process/process-manager.ts`, `src/kernel/kernel.ts`, `tests/kernel/stats.test.ts`.
+
+**Implementation notes:** `stats.ts` owns every counter plus the capped timeline. Event-derivable counters subscribe to the bus (`process:created`, `process:dispatched`, `process:killed` for OOM, `memory:page-fault`, swap out/in, `deadlock:detected`, `deadlock:recovered`), so memory, OOM, and deadlock tasks raise them just by emitting their contract events and this module never reads their state. CPU slices and completion averages need values events do not carry, so the facade calls `recordCpuSlice(tick, pid)` once per tick and `recordCompletion(waitTicks, turnaroundTicks)` from the process manager's free hook; the average divides by a positive completion count, so it is 0 and never NaN before the first exit. The timeline cap comes from `config.cpuTimelineLimit` (`CPU_TIMELINE_LIMIT` = 120) and is enforced on push. Dispatch, preemption, kill, and scheduler-switch lines already existed; K-009 adds burst-complete and wake-up lines in the process manager so every CPU-lifecycle decision is narrated exactly once. Counters are independent of the process map, so reaping DONE rows does not change them. The facade's old inline `ZERO_STATS`, timeline array, and `contextSwitches` increment were removed in favour of the recorder.
 
 ---
 
