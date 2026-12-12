@@ -310,10 +310,10 @@
 |---|---|
 | Current milestone | M4 — Interaction |
 | Last merged UI PR | #19 — U-009 (`2508070`) |
-| UI task in progress | U-018 — `REVIEW` on `ui/U-018-controls` (PR pending, stacked on #28) |
+| UI task in progress | U-018 — `REVIEW` on `ui/U-018-controls` (PR #29) |
 | Next UI task | U-020 if U-010/U-011 stay deferred; otherwise U-010 |
-| Open UI requests | none |
-| Known blockers | #28 needs review; U-010/U-011 branches need an open-PR-or-rebuild decision |
+| Open UI requests | U2K-002, U2K-003 |
+| Known blockers | U-010/U-011 branches need an open-PR-or-rebuild decision |
 
 Update this table at the end of every session.
 
@@ -323,6 +323,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land #28, retarget and merge the U-018 PR, then confirm with the human whether U-010/U-011 should open PRs or be rebuilt before starting U-020.
+> Next: merge U-018/PR #29 after Kernel review, then confirm with the human whether U-010/U-011 should open PRs or be rebuilt before starting U-020.
 
 If you are mid-task, say exactly where you stopped and what remains.
