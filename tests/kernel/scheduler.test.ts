@@ -54,8 +54,11 @@ describe("scheduler factory", () => {
     expect(createScheduler("ROUND_ROBIN").algorithm).toBe("ROUND_ROBIN");
   });
 
+  it("builds the Priority strategy", () => {
+    expect(createScheduler("PRIORITY").algorithm).toBe("PRIORITY");
+  });
+
   it("fails loudly for strategies that arrive in later tasks", () => {
-    expect(() => createScheduler("PRIORITY")).toThrow(/K-007/);
     expect(() => createScheduler("SJF")).toThrow(/K-008/);
   });
 });
@@ -248,7 +251,7 @@ describe("kernel dispatch", () => {
     expect(kernel.getSnapshot().kernel.stats.contextSwitches).toBe(2);
   });
 
-  it("does not emit scheduler:changed before K-007", () => {
+  it("does not emit scheduler:changed without an actual switch", () => {
     const kernel = createKernel();
     kernel.boot();
     okPid(kernel, "terminal", LONG_BURST);
