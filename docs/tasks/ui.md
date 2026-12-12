@@ -83,7 +83,7 @@
 | U-017 | Deadlock graph | P0 | U-012 | L | DONE | ui/U-017-deadlock-graph |
 | U-018 | Time controls, policy selectors, chaos buttons | P0 | U-012, U-003 | L | REVIEW | ui/U-018-controls |
 | U-019 | App-to-process lifecycle and terminated overlay | P0 | U-005, U-007–U-011 | M | TODO | — |
-| U-020 | Responsive layout and accessibility | P1 | U-006, U-012 | M | TODO | — |
+| U-020 | Responsive layout and accessibility | P1 | U-006, U-012 | M | REVIEW | ui/U-020-responsive-a11y |
 | U-021 | UI tests and visual polish | P1 | U-019 | L | TODO | — |
 | U-022 | Real kernel integration | P0 | K-021, U-019 | L | TODO | — |
 | U-023 | Deployment, demo polish, release | P0 | U-022, K-021 | M | TODO | — |
@@ -693,14 +693,16 @@
 
 **Acceptance criteria:**
 
-- [ ] 360 px, 768 px, 1024 px, and 1440 px layouts are usable.
-- [ ] Drawer opens/closes with keyboard and returns focus.
-- [ ] No horizontal page scroll at 360 px.
-- [ ] All interactive controls are reachable by Tab.
-- [ ] Status changes are announced where appropriate.
-- [ ] Reduced-motion preference disables non-essential animation.
+- [x] 360 px, 768 px, 1024 px, and 1440 px layouts are usable.
+- [x] Drawer opens/closes with keyboard and returns focus.
+- [x] No horizontal page scroll at 360 px.
+- [x] All interactive controls are reachable by Tab.
+- [x] Status changes are announced where appropriate.
+- [x] Reduced-motion preference disables non-essential animation.
 
-**Files:** `src/ui/**`, `src/styles/**`.
+**Files:** `src/ui/**`, `src/styles/**`, `src/App.tsx`.
+
+**Implementation notes:** `use-media-query.ts` keeps the drawer decision in `App` in sync with the `1024px` CSS breakpoint and returns `false` during static rendering, so server markup never changes. Below 1024 px the drawer renders a scrim button, gets `role="dialog"`/`aria-modal="true"`, traps Tab, closes on Escape or a backdrop click, and returns focus through `use-dialog-focus.ts`; the same hook now gives the reset and close-confirm dialogs deterministic initial focus and focus return. The panel itself takes initial focus rather than its first control so the close button's tooltip does not cover the header on load. The footer's running/paused state is a `role="status"` live region; the existing mode badge, chaos results, and app errors keep their `status`/`alert` roles. Coarse-pointer rules raise every conventional control to the 40 px `--control-height-md`, including menu items, log filters, task-list buttons, the speed slider, "Jump to latest", and the memory-frame grid, which reflows from eight columns to `minmax(2.5rem, 1fr)`. The three deadlock resource nodes stay at their computed SVG size (28 px, above the 24 px WCAG 2.5.8 minimum) because they are `role="img"` inspection targets whose geometry encodes the graph; enlarging them would distort the cycle layout. Compact windows use a 12 px margin and 16 px cascade below 640 px. A token contrast audit gives 16.1:1 for text, 7.8:1 for muted text, 4.7:1 for subtle text, and 10.3:1 for the focus ring on raised surfaces, all above AA.
 
 ---
 

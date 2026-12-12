@@ -79,6 +79,17 @@
   opacity: 0.85;
 }
 
+@media (pointer: coarse) {
+  .frames {
+    grid-template-columns: repeat(auto-fit, minmax(var(--control-height-md), 1fr));
+  }
+
+  .frame {
+    min-height: var(--control-height-md);
+    aspect-ratio: auto;
+  }
+}
+
 .detail {
   min-height: 2.4em;
   margin: 0;

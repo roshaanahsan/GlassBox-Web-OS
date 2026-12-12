@@ -189,12 +189,15 @@ export function defaultWindowGeometry(
   windowNumber: number,
   bounds: WindowBounds,
 ): WindowGeometry {
-  const offset = (windowNumber % 6) * WINDOW_CASCADE_OFFSET;
+  const compact = bounds.width > 0 && bounds.width < 640;
+  const margin = compact ? 12 : WINDOW_WORKSPACE_MARGIN;
+  const cascade = compact ? 16 : WINDOW_CASCADE_OFFSET;
+  const offset = (windowNumber % 6) * cascade;
 
   if (bounds.width <= 0 || bounds.height <= 0) {
     return {
-      x: bounds.x + WINDOW_WORKSPACE_MARGIN + offset,
-      y: bounds.y + WINDOW_WORKSPACE_MARGIN + offset,
+      x: bounds.x + margin + offset,
+      y: bounds.y + margin + offset,
       width: WINDOW_UNBOUNDED_WIDTH,
       height: WINDOW_UNBOUNDED_HEIGHT,
     };
@@ -202,17 +205,17 @@ export function defaultWindowGeometry(
 
   const width = Math.min(
     WINDOW_UNBOUNDED_WIDTH,
-    Math.max(1, bounds.width - WINDOW_WORKSPACE_MARGIN * 2),
+    Math.max(1, bounds.width - margin * 2),
   );
   const height = Math.min(
     WINDOW_UNBOUNDED_HEIGHT,
-    Math.max(1, bounds.height - WINDOW_WORKSPACE_MARGIN * 2),
+    Math.max(1, bounds.height - margin * 2),
   );
 
   return clampWindowGeometry(
     {
-      x: bounds.x + WINDOW_WORKSPACE_MARGIN + offset,
-      y: bounds.y + WINDOW_WORKSPACE_MARGIN + offset,
+      x: bounds.x + margin + offset,
+      y: bounds.y + margin + offset,
       width,
       height,
     },

@@ -1,10 +1,11 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import type { AppKind } from "../../shared/contracts";
 import { Button } from "../components/Button";
 import { IconButton } from "../components/IconButton";
 import { Tooltip } from "../components/Tooltip";
 import { CloseIcon, PanelRightIcon, ResetIcon } from "../components/icons";
+import { useDialogFocus } from "../components/use-dialog-focus";
 import { WindowTaskList } from "../windows/WindowTaskList";
 import { AppLauncher } from "./AppLauncher";
 import styles from "./Taskbar.module.css";
@@ -28,9 +29,13 @@ export interface ResetDialogProps {
 export function ResetDialog({ onCancel, onConfirm }: ResetDialogProps) {
   const titleId = useId();
   const copyId = useId();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogFocus({ active: true, containerRef: dialogRef });
 
   return (
     <div
+      ref={dialogRef}
       className={styles.resetDialog}
       role="alertdialog"
       aria-modal="false"
@@ -54,7 +59,6 @@ export function ResetDialog({ onCancel, onConfirm }: ResetDialogProps) {
         <Button
           size="sm"
           variant="ghost"
-          autoFocus
           onClick={onCancel}
         >
           Cancel
