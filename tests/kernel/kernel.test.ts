@@ -22,11 +22,7 @@ describe("createKernel", () => {
     expect(snapshot.kernel.processes).toEqual([]);
     expect(snapshot.kernel.lastEventSeq).toBe(0);
     expect(snapshot.kernel.memory.frames).toHaveLength(16);
-    expect(snapshot.kernel.resources.map((resource) => resource.id)).toEqual([
-      "R1",
-      "R2",
-      "R3",
-    ]);
+    expect(snapshot.kernel.resources.map((resource) => resource.id)).toEqual(["R1", "R2", "R3"]);
   });
 
   it("returns the same snapshot reference until state changes", () => {
@@ -137,15 +133,15 @@ describe("createKernel", () => {
       memoryTotalMB: 256,
       swapTotalMB: 128,
       defaultQuantumTicks: 2,
-      // K-007 restores the non-default policy here; SJF moves to K-008.
-      defaultScheduler: "PRIORITY",
+      // K-007 restored PRIORITY; K-008 adds SJF, the last configured policy.
+      defaultScheduler: "SJF",
     });
     const snapshot = kernel.getSnapshot();
 
     expect(snapshot.kernel.memory.frames).toHaveLength(4);
     expect(snapshot.kernel.memory.freeFrames).toBe(4);
     expect(snapshot.kernel.memory.swapFreeSlots).toBe(2);
-    expect(snapshot.kernel.scheduler.algorithm).toBe("PRIORITY");
+    expect(snapshot.kernel.scheduler.algorithm).toBe("SJF");
     expect(snapshot.kernel.scheduler.quantumTicks).toBe(2);
   });
 
