@@ -260,6 +260,18 @@
 - **Blockers:** #31, #32, #33, and this stacked PR each need one UI review; merge in order.
 - **Next:** After K-009 merges, start **K-010 — Frame allocator, paging, page tables** on `kernel/K-010-paging`.
 
+### 2026-12-12 — Session 11 — K-010 frame allocator, paging, page tables
+
+- **Branch:** `kernel/K-010-paging`, stacked on `kernel/K-009-stats` (PR #34), which is stacked on #33, #32, and #31. Retargets to `main` as the earlier PRs merge.
+- **Done:** Added `src/kernel/memory/memory-manager.ts`: 16 frames of 64 MB, one page table per process, ascending-frame allocation that rounds MB up to pages, trusty `free(pid)`, `pageStats`, `snapshot`, `invariants`, and `reset`. `memory:allocated` carries requested/allocated MB, frame indices, and per-allocation internal fragmentation; `memory:freed` carries freed MB and frame indices; both also emit narrative `kernel:log` lines. The process manager gained optional `allocateMemory` and `pageStats` dependencies, so a spawn reserves frames before the PCB is visible (a failed reservation returns `OUT_OF_MEMORY` and creates no process) and `ProcessSnapshot.residentPages`/`swappedPages` are projected from the page table. The kernel creates memory before the process manager, frees frames through `processManager.onFree`, and builds the snapshot memory block from `memory.snapshot()`. Removed the facade's placeholder frame builders and zeroed memory object.
+- **Decisions:** K-010 deliberately does not evict: when the free frames cannot satisfy a request it returns `OUT_OF_MEMORY` without mutating anything, leaving victim selection and page faults to K-011 and swapping to K-013. Allocation is all-or-nothing and frames are chosen in index order so tests and replays are deterministic. A duplicate `allocate` for the same PID is rejected rather than treated as a grow; growth belongs to the `alloc` syscall path in K-019. Internal fragmentation is summed per process and clamped at zero, external stays 0 because paging has no external holes. `invariants()` is the reusable checker future memory tasks and K-021 integration tests will call after every fault/eviction.
+- **Tests:** `tests/kernel/memory.test.ts` (15 tests): initial totals, rounding and internal fragmentation, per-process frame separation and page counts, free event/indices, full-memory `OUT_OF_MEMORY`, no partial allocation, invalid/duplicate requests, aggregate fragmentation, zero-MB allocation, reset; plus kernel wiring for spawn allocation, close-time free, spawn failure once frames run out and recovery after a close, reset freeing all frames, and snapshot consistency. Kernel suite 159 tests; full suite 374 tests; typecheck, lint, and build pass.
+- **Commit/PR:** PR pending (stacked on #34).
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** #31, #32, #33, #34, and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-010 merges, start **K-011 — Memory access, page faults, FIFO** on `kernel/K-011-page-faults`.
+
 ---
 
 ## 3. Current state
@@ -267,11 +279,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-009 — `REVIEW` (`kernel/K-009-stats`, stacked on #33) |
+| Kernel task in progress | K-010 — `REVIEW` (`kernel/K-010-paging`, stacked on #34) |
 | Last merged kernel PR | #27 — K-006 (`428fab6`) |
-| Next kernel task | K-010 — Frame allocator, paging, page tables |
+| Next kernel task | K-011 — Memory access, page faults, FIFO |
 | Open kernel requests | none |
-| Known blockers | #31, #32, #33, and the stacked K-009 PR need one UI review each; merge in order |
+| Known blockers | #31–#34 and the stacked K-010 PR need one UI review each; merge in order |
 
 Update this table at the end of every session.
 
@@ -281,6 +293,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), #33 (K-008 SJF), then the K-009 stats PR — and start K-010 paging on `kernel/K-010-paging`. `main` is `62938d1` until #31 merges.
+> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), #33 (K-008 SJF), #34 (K-009 stats), then the K-010 paging PR — and start K-011 page faults on `kernel/K-011-page-faults`. `main` is `62938d1` until #31 merges.
 
 If you are mid-task, say exactly where you stopped and what remains.

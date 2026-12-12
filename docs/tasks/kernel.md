@@ -73,7 +73,7 @@
 | K-007 | Priority scheduler, preemption, live switch | P0 | K-006 | M | REVIEW | kernel/K-007-priority-scheduler |
 | K-008 | SJF scheduler | P0 | K-006 | S | REVIEW | kernel/K-008-sjf |
 | K-009 | Stats, CPU timeline, narrative log | P0 | K-006 | M | REVIEW | kernel/K-009-stats |
-| K-010 | Frame allocator, paging, page tables | P0 | K-004 | L | TODO | — |
+| K-010 | Frame allocator, paging, page tables | P0 | K-004 | L | REVIEW | kernel/K-010-paging |
 | K-011 | Memory access, page faults, FIFO | P0 | K-010 | L | TODO | — |
 | K-012 | LRU and page-policy switching | P0 | K-011 | S | TODO | — |
 | K-013 | Swapping and swap slots | P0 | K-011 | M | TODO | — |
@@ -398,14 +398,16 @@
 
 **Acceptance criteria:**
 
-- [ ] `frames.length === 16` always.
-- [ ] A frame has at most one owner page.
-- [ ] Freeing a process releases all its frames.
-- [ ] Internal fragmentation is correct and non-negative.
-- [ ] Allocation failure is returned, not thrown.
-- [ ] Events carry frame indices.
+- [x] `frames.length === 16` always.
+- [x] A frame has at most one owner page.
+- [x] Freeing a process releases all its frames.
+- [x] Internal fragmentation is correct and non-negative.
+- [x] Allocation failure is returned, not thrown.
+- [x] Events carry frame indices.
 
-**Files:** `src/kernel/memory/**`, `tests/kernel/memory.test.ts`.
+**Files:** `src/kernel/memory/memory-manager.ts`, `src/kernel/kernel.ts`, `src/kernel/process/process-manager.ts`, `tests/kernel/memory.test.ts`.
+
+**Implementation notes:** `memory-manager.ts` owns the 16 frames, a page table per process, and the counters exposed in `MemorySnapshot`. Allocation computes the whole requirement first (`ceil(mb / 64)` frames), rejects negative/NaN/duplicate requests with `INVALID_ARGUMENT`, and returns `OUT_OF_MEMORY` without touching frames when the request does not fit, so a failure never leaks a partial table (eviction/victim selection is K-011's job). Frames are assigned in ascending index order for determinism; each page records `loadTick`/`lastAccessTick` at allocation and the frame stores the owner back-reference. `free(pid)` clears every frame, removes the table, and emits `memory:freed` only when something was released. Internal fragmentation is summed as `pages x 64 - requestedMB`, clamped at zero; external is always 0. `invariants()` checks frame/table back-references, owner uniqueness, swap state, and fragmentation; tests call it after every mutation. The kernel creates the memory manager before the process manager so spawn reserves frames through an admission hook before the PCB becomes visible; termination frees frames through `processManager.onFree`, and snapshot projection overlays `residentPages`/`swappedPages` from the page table. Reset clears frames, tables, and counters. The facade's placeholder memory object and frame builders were removed.
 
 ---
 
