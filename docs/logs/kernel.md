@@ -236,6 +236,18 @@
 - **Blockers:** #31 and this stacked PR both need one UI review.
 - **Next:** After K-007 merges, start **K-008 — SJF scheduler** on `kernel/K-008-sjf`; then K-009 statistics.
 
+### 2026-12-12 — Session 9 — K-008 SJF scheduler
+
+- **Branch:** `kernel/K-008-sjf`, stacked on `kernel/K-007-priority-scheduler` (PR #32), which is itself stacked on #31. Retargets to `main` as the earlier PRs merge.
+- **Done:** Added `src/kernel/scheduler/sjf.ts`: smallest `remainingTicks` wins, ties break by `arrivalTick` then `pid`, non-`READY` rows are ignored, and `shouldPreempt` always returns `false`. The factory now builds `SJF`; all three contract algorithms construct, so the "unimplemented policy" warning path in `setScheduler` is dormant but kept for future algorithms. The facade needed no new branch: K-007's quantum guard already applies slicing only to `ROUND_ROBIN`, so SJF is non-preemptive. Restored the `SJF` configured-policy assertion in `tests/kernel/kernel.test.ts`, replaced the K-008 factory-throw expectation with a build assertion, and moved the now-obsolete "SJF switch is ignored" test out of `scheduler-priority.test.ts`.
+- **Decisions:** This is short-job-first, not shortest-remaining-time-first. `pickNext` sees the remaining burst because the kernel re-asks only when the CPU is free; there is no re-evaluation inside a burst, and a shorter job that arrives mid-burst waits for the next scheduling point. That is the behaviour FEATURES F-035 asks for, and it keeps the strategy a pure, stateless `pickNext`/`shouldPreempt` pair like RR and Priority. Switching to SJF follows the same rule as RR: `scheduler:changed` + log, no forced preemption, new policy applied at the next scheduling point.
+- **Tests:** `tests/kernel/scheduler-sjf.test.ts` (13 tests): smallest remaining first, remaining-vs-original distinction, deterministic tie-breaks, non-`READY` filtering, never preempts, empty queue, factory construction, shortest-ready dispatch independent of spawn order, no preemption when a shorter job arrives, no quantum slicing, RR-vs-SJF dispatch order on the same workload, switch emits `scheduler:changed` without preemption, and reset restoring the configured policy. Kernel suite 132 tests; full suite 347 tests; typecheck, lint, and build pass.
+- **Commit/PR:** PR pending (stacked on #32).
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** #31, #32, and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-008 merges, start **K-009 — Stats, CPU timeline, narrative log** on `kernel/K-009-stats`.
+
 ---
 
 ### 2026-12-18 — K-006 closeout merged and K-007 rebased
@@ -257,11 +269,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-007 — `REVIEW` (`kernel/K-007-priority-scheduler`, rebased onto `main` `c6dffab`) |
-| Last merged kernel PR | #31 — K-006 closeout (`59d3891`) |
-| Next kernel task | K-008 — SJF scheduler (PR #33, pending stack sync) |
-| Open kernel requests | K2U-003 (P2); sync reply K2U-007 rides on #59 |
-| Known blockers | #32 needs one UI review; #33–#59 sync in order after each parent merge |
+| Kernel task in progress | K-008 — `REVIEW` (`kernel/K-008-sjf`, rebased onto `main` `da28850`) |
+| Last merged kernel PR | #32 — K-007 priority scheduler (`da28850`) |
+| Next kernel task | K-009 — Stats, CPU timeline, narrative log |
+| Open kernel requests | K2U-003 (P2) |
+| Known blockers | #33 awaits UI review; #34–#59 sync in order after each parent merge |
 
 Update this table at the end of every session.
 
@@ -271,6 +283,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: after #32 (K-007) merges, rebase #33 (`kernel/K-008-sjf`) onto the new `main`, force-push with `--force-with-lease`, request UI review, and repeat for #34–#43, #55, #57, #58, #59 in order. `main` is `c6dffab` until #32 merges.
+> Next: land #33 (K-008 SJF) after UI review, then rebase #34 (`kernel/K-009-stats`) onto the new `main`, force-push with `--force-with-lease`, and continue the stack in order through #43, #55, #57, #58, #59. `main` is `da28850` until #33 merges.
 
 If you are mid-task, say exactly where you stopped and what remains.
