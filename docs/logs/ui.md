@@ -333,14 +333,14 @@
 | Item | Value |
 |---|---|
 | Current milestone | M4 — Interaction (UI); kernel still completing M1 process core |
-| Overall completion | ~50% size-weighted estimate: UI ~72% including the two PRs, kernel ~27% |
-| Last merged UI PR | #19 — U-009 (`2508070`) |
+| Overall completion | ~50% size-weighted estimate: UI ~72% including the open PRs, kernel ~27% |
+| Last merged UI PR | #29 — U-018 (`afb56bc`) |
 | UI task in progress | U-020 — `REVIEW` on `ui/U-020-responsive-a11y` (PR #30) |
-| Kernel state | K-001–K-006 merged, K-006 as `428fab6`; K-007 next; kernel board/log still say `REVIEW` |
-| PR stack | #28 → #29 → #30, all awaiting `azaz-source`; merge in that order |
+| Kernel state | K-001–K-006 merged, K-006 as `428fab6`; K-007 next |
+| PR stack | #30 only; retargeted to `main` by Kernel review |
 | Next UI task | U-021 after #30 merges; U-010/U-011 depend on the U2K-003 decision |
-| Open UI requests | U2K-002 (review #28/#29/#30), U2K-003 (U-010/U-011 approach), U2K-004 (kernel board sync) |
-| Known blockers | #28 needs review; #29/#30 are stacked; U-010/U-011 branches need an open-PR-or-rebuild decision |
+| Open UI requests | U2K-002 (review #30), U2K-003 (U-010/U-011 approach), U2K-004 (kernel board sync) |
+| Known blockers | U-010/U-011 branches need an open-PR-or-rebuild decision |
 
 Update this table at the end of every session.
 
@@ -350,6 +350,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land #28, retarget and merge #29, retarget and merge #30, then start U-021; confirm the U-010/U-011 approach once U2K-003 is answered, and wait for K-021 before U-022.
+> Next: merge U-020/PR #30 after Kernel review, then start U-021 UI tests and visual polish; confirm the U-010/U-011 approach once U2K-003 is answered, and wait for K-021 before U-022.
 
 If you are mid-task, say exactly where you stopped and what remains.
