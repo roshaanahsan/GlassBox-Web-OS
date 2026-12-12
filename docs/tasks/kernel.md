@@ -71,7 +71,7 @@
 | K-005 | Workload profiles and per-tick execution | P0 | K-004 | M | DONE | kernel/K-005-workload |
 | K-006 | Round Robin scheduler and dispatch | P0 | K-005 | M | DONE | kernel/K-006-round-robin |
 | K-007 | Priority scheduler, preemption, live switch | P0 | K-006 | M | REVIEW | kernel/K-007-priority-scheduler |
-| K-008 | SJF scheduler | P0 | K-006 | S | TODO | — |
+| K-008 | SJF scheduler | P0 | K-006 | S | REVIEW | kernel/K-008-sjf |
 | K-009 | Stats, CPU timeline, narrative log | P0 | K-006 | M | TODO | — |
 | K-010 | Frame allocator, paging, page tables | P0 | K-004 | L | TODO | — |
 | K-011 | Memory access, page faults, FIFO | P0 | K-010 | L | TODO | — |
@@ -334,12 +334,14 @@
 
 **Acceptance criteria:**
 
-- [ ] Selection uses remaining burst, not original burst.
-- [ ] No preemption while a process is running.
-- [ ] Ties are deterministic.
-- [ ] Documented as SJF, not SRTF, in code comments and UI labels.
+- [x] Selection uses remaining burst, not original burst.
+- [x] No preemption while a process is running.
+- [x] Ties are deterministic.
+- [x] Documented as SJF, not SRTF, in code comments and UI labels.
 
-**Files:** `src/kernel/scheduler/sjf.ts`, `tests/kernel/scheduler-sjf.test.ts`.
+**Files:** `src/kernel/scheduler/sjf.ts`, `src/kernel/scheduler/index.ts`, `tests/kernel/scheduler-sjf.test.ts`.
+
+**Implementation notes:** `sjf.ts` picks the smallest `remainingTicks` and breaks ties by `arrivalTick` then `pid`, so selection is deterministic and never depends on spawn or queue order. `shouldPreempt` always returns `false`; the facade already asks `pickNext` only when the CPU is free, so SJF is non-preemptive without a special case. The facade needed no change beyond the factory: the quantum guard already limits slicing to `ROUND_ROBIN` (K-007), so an SJF process runs until it blocks or finishes. The strategy doc, factory comment, and tests call this SJF, not SRTF: there is no re-evaluation during a running burst, and a shorter arrival waits for the next scheduling point. `setScheduler("SJF")` emits `scheduler:changed` and applies at the next scheduling point without forcing a preemption, and `reset()` restores `defaultScheduler`. The requested RR comparison lives in `scheduler-sjf.test.ts`: the same two jobs dispatch in opposite order under Round Robin and SJF.
 
 ---
 

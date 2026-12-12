@@ -236,6 +236,18 @@
 - **Blockers:** #31 and this stacked PR both need one UI review.
 - **Next:** After K-007 merges, start **K-008 — SJF scheduler** on `kernel/K-008-sjf`; then K-009 statistics.
 
+### 2026-12-12 — Session 9 — K-008 SJF scheduler
+
+- **Branch:** `kernel/K-008-sjf`, stacked on `kernel/K-007-priority-scheduler` (PR #32), which is itself stacked on #31. Retargets to `main` as the earlier PRs merge.
+- **Done:** Added `src/kernel/scheduler/sjf.ts`: smallest `remainingTicks` wins, ties break by `arrivalTick` then `pid`, non-`READY` rows are ignored, and `shouldPreempt` always returns `false`. The factory now builds `SJF`; all three contract algorithms construct, so the "unimplemented policy" warning path in `setScheduler` is dormant but kept for future algorithms. The facade needed no new branch: K-007's quantum guard already applies slicing only to `ROUND_ROBIN`, so SJF is non-preemptive. Restored the `SJF` configured-policy assertion in `tests/kernel/kernel.test.ts`, replaced the K-008 factory-throw expectation with a build assertion, and moved the now-obsolete "SJF switch is ignored" test out of `scheduler-priority.test.ts`.
+- **Decisions:** This is short-job-first, not shortest-remaining-time-first. `pickNext` sees the remaining burst because the kernel re-asks only when the CPU is free; there is no re-evaluation inside a burst, and a shorter job that arrives mid-burst waits for the next scheduling point. That is the behaviour FEATURES F-035 asks for, and it keeps the strategy a pure, stateless `pickNext`/`shouldPreempt` pair like RR and Priority. Switching to SJF follows the same rule as RR: `scheduler:changed` + log, no forced preemption, new policy applied at the next scheduling point.
+- **Tests:** `tests/kernel/scheduler-sjf.test.ts` (13 tests): smallest remaining first, remaining-vs-original distinction, deterministic tie-breaks, non-`READY` filtering, never preempts, empty queue, factory construction, shortest-ready dispatch independent of spawn order, no preemption when a shorter job arrives, no quantum slicing, RR-vs-SJF dispatch order on the same workload, switch emits `scheduler:changed` without preemption, and reset restoring the configured policy. Kernel suite 132 tests; full suite 347 tests; typecheck, lint, and build pass.
+- **Commit/PR:** PR pending (stacked on #32).
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** #31, #32, and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-008 merges, start **K-009 — Stats, CPU timeline, narrative log** on `kernel/K-009-stats`.
+
 ---
 
 ## 3. Current state
@@ -243,11 +255,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-007 — `REVIEW` (`kernel/K-007-priority-scheduler`, stacked on #31) |
+| Kernel task in progress | K-008 — `REVIEW` (`kernel/K-008-sjf`, stacked on #32) |
 | Last merged kernel PR | #27 — K-006 (`428fab6`) |
-| Next kernel task | K-008 — SJF scheduler |
+| Next kernel task | K-009 — Stats, CPU timeline, narrative log |
 | Open kernel requests | none |
-| Known blockers | #31 and the stacked K-007 PR need one UI review |
+| Known blockers | #31, #32, and the stacked K-008 PR need one UI review each; merge in order |
 
 Update this table at the end of every session.
 
@@ -257,6 +269,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land K-006 closeout (#31) and K-007 priority scheduling (stacked PR), then start K-008 SJF on `kernel/K-008-sjf`. `main` is `62938d1` until #31 merges.
+> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), then the K-008 SJF PR — and start K-009 stats on `kernel/K-009-stats`. `main` is `62938d1` until #31 merges.
 
 If you are mid-task, say exactly where you stopped and what remains.
