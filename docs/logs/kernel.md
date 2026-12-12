@@ -212,6 +212,18 @@
 - **Blockers:** None.
 - **Next:** After K-006 merges, start **K-007 — Priority scheduler, preemption, live switch** on `kernel/K-007-priority-scheduler`.
 
+### 2026-12-12 — Session 7 — K-006 merged and UI review sweep
+
+- **Branch:** `docs/kernel-K-006-closeout` (docs only).
+- **Done:** K-006 merged to `main` as `428fab6` (PR #27, squash) after Roshaan reviewed it and synced the branch with `main`. That same day I reviewed and merged the UI stack one PR at a time: #28 U-009 closeout → `fdadfae`, #29 U-018 simulation controls → `afb56bc`, #30 U-020 responsive drawer → `62938d1`. Each branch was synced with `main` during review (merge commit, no force-push), conflicts were resolved in the UI docs only, and CI was green on every merged head. `main` now carries 315 tests.
+- **Decisions:** Merged strictly in order so each squash did not invalidate the next PR's approval; every UI PR was re-run locally (typecheck, lint, tests, build) before approval, not just trusted from CI. Reviewed U-018 against the contract: the controls read every value from `RuntimeSnapshot`, Step is disabled unless paused, chaos guards mirror the host rules, and `ActionResult` errors are surfaced in a `role="alert"` instead of being swallowed. Noted that `setScheduler`/`setPageReplacement` are still silent `void` stubs (only `injectChaos` returns `NOT_IMPLEMENTED`); the UI docs wording will be corrected by UI. K-006's `createScheduler` guard still throws for `PRIORITY`/`SJF`, which K-007 replaces.
+- **Tests:** Docs only in this branch. Last code gate on `main` (`62938d1`): typecheck, lint, 315 tests, build all pass.
+- **Commit/PR:** PR pending (docs only): K-006 → DONE, this log, and replies K2U-002..K2U-004.
+- **Requests handled:** U2K-002 (review #28/#29/#30), U2K-003 (U-010/U-011 approach — recommended rebuilding later, human decides), U2K-004 (kernel board sync).
+- **Requests opened:** K2U-002, K2U-003, K2U-004 in `docs/requests/from-kernel.md`.
+- **Blockers:** This docs PR needs one UI review. No technical blocker for K-007.
+- **Next:** Start **K-007 — Priority scheduler, preemption, live switch** on `kernel/K-007-priority-scheduler`; restore the `PRIORITY` snapshot assertion and wire `setScheduler` + `scheduler:changed`.
+
 ---
 
 ## 3. Current state
@@ -219,9 +231,9 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-006 — REVIEW (`kernel/K-006-round-robin`) |
-| Last merged kernel PR | #15 — K-005 (`14d3109`) |
-| Next kernel task | K-007 |
+| Kernel task in progress | K-007 — `TODO` (start next session) |
+| Last merged kernel PR | #27 — K-006 (`428fab6`) |
+| Next kernel task | K-007 — Priority scheduler, preemption, live switch |
 | Open kernel requests | none |
 | Known blockers | none |
 
@@ -233,6 +245,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: K-006 (Round Robin dispatch and quantum preemption) is in review on `kernel/K-006-round-robin`; after it merges, start K-007 priority scheduler on `kernel/K-007-priority-scheduler`.
+> Next: K-006 is merged (`428fab6`) and `main` is at `62938d1`; start K-007 priority scheduler, preemption, and live `setScheduler`/`scheduler:changed` on `kernel/K-007-priority-scheduler`.
 
 If you are mid-task, say exactly where you stopped and what remains.
