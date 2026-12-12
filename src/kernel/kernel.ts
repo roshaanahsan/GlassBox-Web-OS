@@ -15,12 +15,10 @@ import {
   type ActionResult,
   type AppKind,
   type ChaosKind,
-  type CpuSlice,
   type FrameSnapshot,
   type KernelClient,
   type KernelConfig,
   type KernelEvent,
-  type KernelStatsSnapshot,
   type PageReplacementPolicy,
   type Pid,
   type RuntimeSnapshot,
@@ -40,6 +38,7 @@ import { createLogger } from "./events/logger";
 import { createProcessManager } from "./process/process-manager";
 import { createScheduler, toSchedulable } from "./scheduler";
 import type { Scheduler } from "./scheduler";
+import { createStats } from "./stats/stats";
 
 export type ResetReason = "user" | "test";
 
@@ -70,22 +69,6 @@ export const TICK_PHASES = [
 
 export type TickPhase = (typeof TICK_PHASES)[number];
 
-const ZERO_STATS: KernelStatsSnapshot = {
-  processesCreated: 0,
-  processesCompleted: 0,
-  contextSwitches: 0,
-  cpuBusyTicks: 0,
-  cpuIdleTicks: 0,
-  pageFaults: 0,
-  swapsOut: 0,
-  swapsIn: 0,
-  oomKills: 0,
-  deadlocksDetected: 0,
-  deadlocksRecovered: 0,
-  averageWaitTicks: 0,
-  averageTurnaroundTicks: 0,
-};
-
 /**
  * Create a kernel facade from a validated configuration.
  *
@@ -115,8 +98,18 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
   // `setScheduler` can replace the policy live and emit `scheduler:changed`.
   let scheduler = createScheduler(config.defaultScheduler);
 
-  let stats: KernelStatsSnapshot = { ...ZERO_STATS };
-  let cpuTimeline: CpuSlice[] = [];
+  // K-009: counters come from events, while CPU slices and completion averages
+  // need values the events do not carry, so the facade records them directly.
+  const stats = createStats({ bus, cpuTimelineLimit: config.cpuTimelineLimit });
+
+  processManager.onFree((pid) => {
+    const pcb = processManager.get(pid);
+
+    if (pcb !== undefined && pcb.finishedAtTick !== null) {
+      stats.recordCompletion(pcb.waitTicks, pcb.finishedAtTick - pcb.arrivalTick);
+    }
+  });
+
   let freezeUntilTick: number | null = null;
   let snapshot: RuntimeSnapshot = buildSnapshot();
 
@@ -190,8 +183,8 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
           modifiedAtTick: 0,
           children: [],
         },
-        stats: { ...stats },
-        cpuTimeline: [...cpuTimeline],
+        stats: stats.snapshot(),
+        cpuTimeline: stats.timeline(),
         lastEventSeq: bus.lastSeq,
       },
     };
@@ -240,8 +233,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     bus.clear();
     clock.reset();
 
-    stats = { ...ZERO_STATS };
-    cpuTimeline = [];
+    stats.reset();
     freezeUntilTick = null;
     processManager.reset();
     // A reset returns to the configured policy, not whatever was live.
@@ -284,7 +276,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
             // Step 4: freeze skips scheduling/execution but still records an
             // idle CPU slot and publishes the tick summary.
             frozen = true;
-            recordCpuSlice(tickNow, null);
+            stats.recordCpuSlice(tickNow, null);
           } else if (freezeUntilTick !== null && tickNow === freezeUntilTick) {
             recoverFromDeadlock();
           }
@@ -320,7 +312,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
 
         case "stats-timeline":
           if (!frozen) {
-            recordCpuSlice(tickNow, runningThisTick);
+            stats.recordCpuSlice(tickNow, runningThisTick);
           }
           break;
 
@@ -394,8 +386,6 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
       dispatched.quantumUsed = 0;
     }
 
-    stats.contextSwitches += 1;
-
     bus.emit(clock.tick, "process:dispatched", {
       pid: next.pid,
       algorithm: scheduler.algorithm,
@@ -460,22 +450,6 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
   /** Step 4 (final freeze tick) — recovery runs before execution resumes. */
   function recoverFromDeadlock(): void {
     // K-017 picks a victim and clears freezeUntilTick.
-  }
-
-  /** Step 9 — CPU counters and the capped timeline slice. */
-  function recordCpuSlice(tickNow: number, pid: Pid | null): void {
-    cpuTimeline.push({ tick: tickNow, pid });
-
-    const overflow = cpuTimeline.length - config.cpuTimelineLimit;
-    if (overflow > 0) {
-      cpuTimeline = cpuTimeline.slice(overflow);
-    }
-
-    if (pid === null) {
-      stats.cpuIdleTicks += 1;
-    } else {
-      stats.cpuBusyTicks += 1;
-    }
   }
 
   /** Step 10 — summary event, then snapshot, then subscribers. */
