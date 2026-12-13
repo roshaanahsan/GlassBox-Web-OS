@@ -27,7 +27,7 @@ import type {
 } from "../../shared/contracts";
 import type { EventBus } from "../events/event-bus";
 import { createLogger } from "../events/logger";
-import { fifoPolicy } from "./fifo";
+import { createPageReplacement } from "./page-replacement";
 
 export interface MemoryManagerConfig {
   memoryTotalMB: number;
@@ -82,6 +82,12 @@ export interface MemoryManager {
   allocate(pid: Pid, requestedMB: number): AllocationResult;
   /** Simulate a page access, raising a fault when the page is not resident. */
   access(pid: Pid, virtualPage: VirtualPage): AccessResult;
+  /**
+   * Switch the replacement policy. Nothing is evicted at switch time; the new
+   * policy applies to the next victim selection. Invalid policies are logged
+   * and ignored rather than thrown, because the observer API returns `void`.
+   */
+  setPolicy(policy: PageReplacementPolicy): void;
   /** Release every frame and swap slot owned by a process. */
   free(pid: Pid): FreeResult;
   pageStats(pid: Pid): PageStats;
@@ -162,8 +168,7 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
    */
   function evictPage(excludePid: Pid): EvictedPage | null {
     const candidates = frames.filter((frame) => frame.ownerPid !== excludePid);
-    // K-011 ships FIFO; K-012 replaces this with the live policy lookup.
-    const victimIndex = fifoPolicy.selectVictim(candidates, { tick: now() });
+    const victimIndex = createPageReplacement(policy).selectVictim(candidates, { tick: now() });
 
     if (victimIndex === null) {
       return null;
@@ -431,6 +436,28 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
     return { ok: true, fault: true, frame: frameIndex, evicted: eviction };
   }
 
+  function setPolicy(next: PageReplacementPolicy): void {
+    if (next !== "FIFO" && next !== "LRU") {
+      logger.warn(
+        "memory",
+        `Ignored page-replacement policy "${String(next)}"; expected FIFO or LRU.`,
+      );
+      return;
+    }
+
+    if (next === policy) {
+      return;
+    }
+
+    const from = policy;
+    policy = next;
+    bus.emit(now(), "memory:policy-changed", { from, to: next });
+    logger.info(
+      "memory",
+      `Page replacement policy switched from ${from} to ${next} at tick ${now()}.`,
+    );
+  }
+
   function free(pid: Pid): FreeResult {
     const table = tables.get(pid);
 
@@ -597,6 +624,7 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
   return {
     allocate,
     access,
+    setPolicy,
     free,
     pageStats,
     snapshot,

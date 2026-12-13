@@ -14,6 +14,8 @@ import type {
   PageReplacementPolicy,
   Tick,
 } from "../../shared/contracts";
+import { fifoPolicy } from "./fifo";
+import { lruPolicy } from "./lru";
 
 export interface ReplacementContext {
   tick: Tick;
@@ -28,4 +30,17 @@ export interface PageReplacementPolicyImpl {
    */
   selectVictim(frames: readonly FrameSnapshot[], context: ReplacementContext): FrameIndex | null;
   reset(): void;
+}
+
+/**
+ * Map a contract policy to its implementation. The exhaustive switch keeps the
+ * compiler honest if a future policy is added to `PageReplacementPolicy`.
+ */
+export function createPageReplacement(policy: PageReplacementPolicy): PageReplacementPolicyImpl {
+  switch (policy) {
+    case "FIFO":
+      return fifoPolicy;
+    case "LRU":
+      return lruPolicy;
+  }
 }
