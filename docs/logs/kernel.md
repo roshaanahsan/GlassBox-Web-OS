@@ -284,6 +284,18 @@
 - **Blockers:** #31–#35 and this stacked PR each need one UI review; merge in order.
 - **Next:** After K-011 merges, start **K-012 — LRU and page-policy switching** on `kernel/K-012-lru`.
 
+### 2026-12-13 — Session 13 — K-012 LRU and live page-policy switch
+
+- **Branch:** `kernel/K-012-lru`, stacked on `kernel/K-011-page-faults` (PR #36), which is stacked on #35 → #34 → #33 → #32 → #31.
+- **Done:** Added `src/kernel/memory/lru.ts` (oldest `lastAccessTick`, ties by frame index, free frames ignored) and `createPageReplacement(policy)` in `page-replacement.ts` as the exhaustive strategy map. `memory-manager.ts` now resolves the strategy on every victim selection instead of hard-coding FIFO, and gained `setPolicy(policy)`: invalid values warn and change nothing, the current policy is a no-op, otherwise it updates the live policy, emits `memory:policy-changed`, and logs the switch. The facade's `setPageReplacement` stub now delegates through `applyMutation`, so the snapshot refreshes when the event fires. `reset()` restores the configured default policy.
+- **Decisions:** The policy variable is the single source of truth for the snapshot and victim selection, so no strategy object needs to be cached or invalidated on switch. Switching is inert by design — it never scans or evicts; the next allocation or fault is the first decision under the new policy, which is what the acceptance criteria require. LRU uses frame metadata (`lastAccessTick`) rather than page-table copies, keeping the frame the single source of truth; both are updated together on hits and fault loads. FIFO was left byte-for-byte apart from now being selected through the factory.
+- **Tests:** `tests/kernel/lru.test.ts` (10 tests): LRU-vs-FIFO crafted sequence, frame-index tie-break, switch-without-eviction plus event/log payloads, switching back to FIFO, invalid policy rejection, same-policy no-op, reset-to-default, and kernel wiring for persistence, invalid/same-policy handling, and reset. Full suite 396 tests; typecheck, lint, and build pass.
+- **Commit/PR:** PR pending (stacked on #36).
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** #31–#36 and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-012 merges, start **K-013 — Swapping and swap slots** on `kernel/K-013-swap`.
+
 ---
 
 ## 3. Current state
@@ -291,11 +303,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-011 — `REVIEW` (`kernel/K-011-page-faults`, stacked on #35) |
+| Kernel task in progress | K-012 — `REVIEW` (`kernel/K-012-lru`, stacked on #36) |
 | Last merged kernel PR | #27 — K-006 (`428fab6`) |
-| Next kernel task | K-012 — LRU and page-policy switching |
+| Next kernel task | K-013 — Swapping and swap slots |
 | Open kernel requests | none |
-| Known blockers | #31–#35 and the stacked K-011 PR need one UI review each; merge in order |
+| Known blockers | #31–#36 and the stacked K-012 PR need one UI review each; merge in order |
 
 Update this table at the end of every session.
 
@@ -305,6 +317,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), #33 (K-008 SJF), #34 (K-009 stats), #35 (K-010 paging), then the K-011 page-fault PR — and start K-012 LRU/policy switching on `kernel/K-012-lru`. `main` is `62938d1` until #31 merges.
+> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), #33 (K-008 SJF), #34 (K-009 stats), #35 (K-010 paging), #36 (K-011 page faults), then the K-012 LRU PR — and start K-013 swapping on `kernel/K-013-swap`. `main` is `62938d1` until #31 merges.
 
 If you are mid-task, say exactly where you stopped and what remains.
