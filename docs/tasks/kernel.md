@@ -73,8 +73,8 @@
 | K-007 | Priority scheduler, preemption, live switch | P0 | K-006 | M | DONE | kernel/K-007-priority-scheduler |
 | K-008 | SJF scheduler | P0 | K-006 | S | DONE | kernel/K-008-sjf |
 | K-009 | Stats, CPU timeline, narrative log | P0 | K-006 | M | DONE | kernel/K-009-stats |
-| K-010 | Frame allocator, paging, page tables | P0 | K-004 | L | REVIEW | kernel/K-010-paging |
-| K-011 | Memory access, page faults, FIFO | P0 | K-010 | L | TODO | — |
+| K-010 | Frame allocator, paging, page tables | P0 | K-004 | L | DONE | kernel/K-010-paging |
+| K-011 | Memory access, page faults, FIFO | P0 | K-010 | L | REVIEW | kernel/K-011-page-faults |
 | K-012 | LRU and page-policy switching | P0 | K-011 | S | TODO | — |
 | K-013 | Swapping and swap slots | P0 | K-011 | M | TODO | — |
 | K-014 | OOM killer | P0 | K-013 | M | TODO | — |
@@ -432,14 +432,16 @@
 
 **Acceptance criteria:**
 
-- [ ] Access interval per profile is respected.
-- [ ] Resident access updates LRU metadata but emits no event.
-- [ ] FIFO victim is the oldest loaded page, ties by frame index.
-- [ ] After eviction, victim's page table entry is non-resident (or swapped in K-013).
-- [ ] Invariants hold after every fault.
-- [ ] Page-fault counter increments once per fault.
+- [x] Access interval per profile is respected.
+- [x] Resident access updates LRU metadata but emits no event.
+- [x] FIFO victim is the oldest loaded page, ties by frame index.
+- [x] After eviction, victim's page table entry is non-resident (or swapped in K-013).
+- [x] Invariants hold after every fault.
+- [x] Page-fault counter increments once per fault.
 
-**Files:** `src/kernel/memory/page-replacement.ts`, `src/kernel/memory/fifo.ts`, `src/kernel/memory/memory-manager.ts`, `tests/kernel/page-fault.test.ts`.
+**Files:** `src/kernel/memory/page-replacement.ts`, `src/kernel/memory/fifo.ts`, `src/kernel/memory/memory-manager.ts`, `src/kernel/kernel.ts`, `tests/kernel/page-fault.test.ts`.
+
+**Implementation notes:** `page-replacement.ts` mirrors the contract's `PageReplacementPolicyImpl`: a strategy only chooses a victim frame from the frames handed to it, so the manager keeps ownership of mutation and events. `fifo.ts` picks the resident page with the oldest `loadTick`, scanning in index order and preferring the lower frame on equal ticks (all pages of one allocation share a tick), skips free frames, and has a no-op `reset`. `memory.access(pid, page)` updates page and frame `lastAccessTick` silently on a hit; an unknown process or out-of-range/non-integer page returns `INVALID_ARGUMENT`; a non-resident page loads into the lowest free frame or evicts a FIFO victim other than the faulting process, increments `pageFaults` once, emits `memory:page-fault` with the frame and optional `evicted` triple, and always logs a narrative line. Allocation now follows ARCHITECTURE §6.6: a request larger than physical memory returns `OUT_OF_MEMORY` up front, otherwise free frames are taken first and FIFO evicts other processes' pages until the request is satisfied. Until K-013 wires swap slots, an evicted page becomes `SWAPPED` with `swapSlot: null` and reloads on demand (contents are simulated, so nothing is lost); the invariant that a swapped page has a slot is therefore deferred to K-013. K-011 still uses FIFO directly because it is the only implemented strategy; K-012 replaces the call with a live policy lookup. The process manager already produced accesses on each profile's interval; the facade now forwards that hook to `memory.access`. The K-010 "full memory fails" tests were rewritten to cover the new eviction path.
 
 ---
 

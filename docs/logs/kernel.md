@@ -272,6 +272,18 @@
 - **Blockers:** #31, #32, #33, #34, and this stacked PR each need one UI review; merge in order.
 - **Next:** After K-010 merges, start **K-011 — Memory access, page faults, FIFO** on `kernel/K-011-page-faults`.
 
+### 2026-12-13 — Session 12 — K-011 page faults, FIFO eviction
+
+- **Branch:** `kernel/K-011-page-faults`, stacked on `kernel/K-010-paging` (PR #35), which is stacked on #34 → #33 → #32 → #31. Retargets to `main` as the earlier PRs merge.
+- **Done:** Added `src/kernel/memory/page-replacement.ts` (the contract's `PageReplacementPolicyImpl`, a pure victim chooser) and `src/kernel/memory/fifo.ts` (oldest `loadTick`, ties by frame index, ignores free frames). `memory-manager.ts` gained `access(pid, page)`: resident hits update page/frame `lastAccessTick` silently; invalid process/page returns `INVALID_ARGUMENT`; non-resident pages load into the lowest free frame or evict another process's FIFO victim, increment `pageFaults` once, emit `memory:page-fault` with the frame and optional `evicted` triple, and log a narrative line. Allocation now follows ARCHITECTURE §6.6 and evicts via FIFO when free frames run out, failing only when the request exceeds the 16 frames. The kernel forwards the process manager's existing interval hook to `memory.access`; the process manager already computed `(pid + accessIndex) % pageCount` from each profile.
+- **Decisions:** K-011 evicts without a swap area, so a victim becomes `SWAPPED` with `swapSlot: null` and reloads on demand; contents are simulated, and K-013 fills in slots and tightens the invariant. Faulting processes never evict their own pages (mock parity, avoids instant self-thrash), and ties prefer the lower frame index so one allocation's pages evict in order. Allocation-time eviction changes K-010's "full memory fails" behaviour to mock/architecture behaviour; over-capacity requests still fail without partial state. Only FIFO exists until K-012, so the manager calls `fifoPolicy` directly and the live policy lookup lands with LRU.
+- **Tests:** `tests/kernel/page-fault.test.ts` (10 tests): silent resident hit metadata, invalid accesses, FIFO tie-break, load-time vs access-time victim, requester exclusion, free-frame fault with event, no-free-frame fault with evicted payload, counter separation, kernel access interval, and snapshot coherence while running. `tests/kernel/memory.test.ts` updated for allocation-time eviction and over-capacity failure (17 tests). Kernel suite 171 tests; full suite 386 tests; typecheck, lint, and build pass.
+- **Commit/PR:** PR pending (stacked on #35).
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** #31–#35 and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-011 merges, start **K-012 — LRU and page-policy switching** on `kernel/K-012-lru`.
+
 ---
 
 ### 2026-12-18 — K-006 closeout merged and K-007 rebased
@@ -293,11 +305,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-010 — `REVIEW` (`kernel/K-010-paging`, rebased onto `main` `d5124ce`) |
-| Last merged kernel PR | #34 — K-009 stats and timeline (`d5124ce`) |
-| Next kernel task | K-011 — Memory access, page faults, FIFO |
+| Kernel task in progress | K-011 — `REVIEW` (`kernel/K-011-page-faults`, rebased onto `main` `20e4e3f`) |
+| Last merged kernel PR | #35 — K-010 paging (`20e4e3f`) |
+| Next kernel task | K-012 — LRU and page-policy switching |
 | Open kernel requests | K2U-003 (P2) |
-| Known blockers | #35 awaits UI review; #36–#59 sync in order after each parent merge |
+| Known blockers | #36 awaits UI review; #37–#59 sync in order after each parent merge |
 
 Update this table at the end of every session.
 
@@ -307,6 +319,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land #35 (K-010 paging) after UI review, then rebase #36 (`kernel/K-011-page-faults`) onto the new `main`, force-push with `--force-with-lease`, and continue the stack in order through #43, #55, #57, #58, #59. `main` is `d5124ce` until #35 merges.
+> Next: land #36 (K-011 page faults) after UI review, then rebase #37 (`kernel/K-012-lru`) onto the new `main`, force-push with `--force-with-lease`, and continue the stack in order through #43, #55, #57, #58, #59. `main` is `20e4e3f` until #36 merges.
 
 If you are mid-task, say exactly where you stopped and what remains.
