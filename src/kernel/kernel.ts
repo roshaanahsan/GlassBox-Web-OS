@@ -113,6 +113,11 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
   processManager.onFree((pid) => {
     memory.free(pid);
   });
+  // K-011: the process manager already schedules simulated accesses from each
+  // profile's interval; the memory manager owns the fault/eviction decision.
+  processManager.onMemoryAccess((pid, virtualPage) => {
+    memory.access(pid, virtualPage);
+  });
   // K-006 constructs the configured strategy once; K-007 makes it swappable so
   // `setScheduler` can replace the policy live and emit `scheduler:changed`.
   let scheduler = createScheduler(config.defaultScheduler);

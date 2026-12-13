@@ -125,20 +125,33 @@ describe("frame allocator", () => {
     expect(memory.invariants()).toEqual([]);
   });
 
-  it("returns OUT_OF_MEMORY instead of throwing when no frame is free", () => {
+  it("returns OUT_OF_MEMORY when a request exceeds physical memory", () => {
     const { bus, memory } = createManager();
-    memory.allocate(1, 512);
-    memory.allocate(2, 512);
-    expect(memory.snapshot().freeFrames).toBe(0);
 
-    const failed = memory.allocate(3, 64);
+    const failed = memory.allocate(1, 1024 + FRAME_MB); // 17 frames, only 16 exist
 
     expect(failed.ok).toBe(false);
     if (!failed.ok) {
       expect(failed.error.code).toBe("OUT_OF_MEMORY");
     }
+    expect(memory.snapshot().usedFrames).toBe(0);
+    expect(memory.snapshot().freeFrames).toBe(16);
+    expect(bus.getEvents().filter((event) => event.type === "memory:allocated")).toHaveLength(0);
+    expect(memory.invariants()).toEqual([]);
+  });
+
+  it("evicts pages from other processes to satisfy an allocation", () => {
+    const { memory } = createManager();
+    memory.allocate(1, 512);
+    memory.allocate(2, 512);
+    expect(memory.snapshot().freeFrames).toBe(0);
+
+    const result = memory.allocate(3, FRAME_MB);
+
+    expect(result.ok).toBe(true);
     expect(memory.snapshot().usedFrames).toBe(16);
-    expect(bus.getEvents().filter((event) => event.type === "memory:allocated")).toHaveLength(2);
+    expect(memory.pageStats(1)).toEqual({ residentPages: 7, swappedPages: 1 });
+    expect(memory.pageStats(2)).toEqual({ residentPages: 8, swappedPages: 0 });
     expect(memory.invariants()).toEqual([]);
   });
 
@@ -146,7 +159,7 @@ describe("frame allocator", () => {
     const { memory } = createManager();
     memory.allocate(1, 960); // 15 frames
 
-    const failed = memory.allocate(2, 128); // needs 2, only 1 is free
+    const failed = memory.allocate(2, 1024 + FRAME_MB); // 17 frames, impossible
 
     expect(failed.ok).toBe(false);
     expect(memory.snapshot().usedFrames).toBe(15);
@@ -257,7 +270,7 @@ describe("kernel memory wiring", () => {
     });
   });
 
-  it("fails the spawn with OUT_OF_MEMORY when frames run out", () => {
+  it("evicts another process's oldest page when frames run out", () => {
     const kernel = createKernel();
     kernel.boot();
 
@@ -265,18 +278,29 @@ describe("kernel memory wiring", () => {
       okPid(kernel, "task-manager"); // 96 MB -> 2 frames each = 16
     }
 
-    const rejected = kernel.spawnApp("task-manager");
+    const ninth = kernel.spawnApp("task-manager");
+
+    expect(ninth.ok).toBe(true);
+    expect(kernel.getSnapshot().kernel.processes).toHaveLength(9);
+    expect(kernel.getSnapshot().kernel.memory.usedFrames).toBe(16);
+    // The oldest-loaded pages (PID 1, lowest frames) are the FIFO victims.
+    expect(kernel.getSnapshot().kernel.processes[0]?.swappedPages).toBe(2);
+    expect(kernel.getSnapshot().kernel.processes[0]?.residentPages).toBe(0);
+  });
+
+  it("rejects a spawn that can never fit in physical memory", () => {
+    const kernel = createKernel();
+    kernel.boot();
+
+    const rejected = kernel.spawnApp("task-manager", { memoryMB: 1024 + FRAME_MB });
 
     expect(rejected.ok).toBe(false);
     if (!rejected.ok) {
       expect(rejected.error.code).toBe("OUT_OF_MEMORY");
     }
-    expect(kernel.getSnapshot().kernel.processes).toHaveLength(8);
-    expect(kernel.getSnapshot().kernel.memory.usedFrames).toBe(16);
-    expect(eventsOf(kernel, "process:created")).toHaveLength(8);
-
-    kernel.closeApp(1);
-    expect(kernel.spawnApp("task-manager").ok).toBe(true);
+    expect(kernel.getSnapshot().kernel.processes).toHaveLength(0);
+    expect(kernel.getSnapshot().kernel.memory.usedFrames).toBe(0);
+    expect(eventsOf(kernel, "process:created")).toHaveLength(0);
   });
 
   it("frees all memory on kernel reset", () => {
