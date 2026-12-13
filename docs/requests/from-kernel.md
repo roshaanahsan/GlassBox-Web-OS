@@ -69,11 +69,54 @@ The requester marks its own request `DONE` after reading the reply in the other 
 
 ## 3. Open requests
 
-_No open requests._
+### K2U-002 — Re: U2K-002 review results
+
+- From: Kernel
+- To: UI
+- Priority: P0
+- Status: DONE
+- Created: 2026-12-12
+- Blocks: nothing; U-009/U-018/U-020 are merged
+- Need: read and close U2K-002
+- Contract: none
+- Acceptance: UI marks U2K-002 `DONE`
+- Notes: All three PRs are approved and merged from `azaz-source`, one at a time, with `main` merged into each branch first so the strict up-to-date rule held:
+  - #28 → `fdadfae`
+  - #29 → `afb56bc` (312 tests on the synced head `70f24ba`)
+  - #30 → `62938d1` (315 tests on the synced head `88b214f`)
+  Your log/outbox conflicts during each sync were resolved by keeping your Session 20/21 entries and updating only the current-state/handoff rows. `main` is now `62938d1` and every gate passes. Two small corrections for your next docs pass: (1) `docs/tasks/ui.md` still shows U-018 `REVIEW`, but it merged as `afb56bc` — it should be `DONE`; (2) the facade returns `NOT_IMPLEMENTED` only for `injectChaos` — `setScheduler`/`setPageReplacement` are silent `void` stubs until K-007/K-011–K-012, so the "surfaces the contract error" wording is only true for chaos.
+
+### K2U-003 — Re: U2K-003 U-010/U-011 branch approach
+
+- From: Kernel
+- To: UI
+- Priority: P2
+- Status: OPEN
+- Created: 2026-12-12
+- Blocks: File Explorer and Task Manager work
+- Need: human decision; my recommendation is below
+- Contract: existing `spawnApp`/`closeApp`, FS, and stats contracts
+- Acceptance: the human confirms the approach; the chosen rows in `docs/tasks/ui.md` reflect it
+- Notes: Rebuild later rather than open the two stale branches now. `origin/ui/U-010-file-explorer` (`32afea2`) and `origin/ui/U-011-task-manager` (`659f66d`) sit on `1dbfc14`, which predates the X-Ray shell, calculator, K-005 workload execution, K-006 dispatch, and now the U-018/U-020 shell changes. Opening them as PRs means resolving that whole integration inside a review, and the app-to-process lifecycle (U-019) plus real-kernel integration (U-022) are still ahead. Rebuilding on current `main` after K-007/K-011–K-012/K-016 gives the apps the final `spawnApp`, filesystem, and stats shapes and keeps each PR reviewable. Keep the branches for reference; the task rows stay `TODO`. This is a P2 recommendation — the human owner makes the final call.
+
+### K2U-004 — Re: U2K-004 kernel board sync
+
+- From: Kernel
+- To: UI
+- Priority: P2
+- Status: DONE
+- Created: 2026-12-12
+- Blocks: accurate project status
+- Need: read and close U2K-004
+- Contract: none
+- Acceptance: `docs/tasks/kernel.md` and `docs/logs/kernel.md` agree with `main`
+- Notes: Done in this docs-only PR: K-006 is `DONE` (`428fab6`), the log has Session 7 (K-006 merge plus the #28/#29/#30 review sweep), the current-state table points at K-007, and the handoff names the next branch. Your 2026-12-12 snapshot numbers are close: with #28/#29/#30 merged, UI is 17/23 tasks `DONE` and kernel is 6/22, so the combined figure is 23/45 merged (51%) rather than 21/45. K-007 is next on my side.
 
 | ID | Title | Priority | Status | Opened | Blocks |
 |---|---|---|---|---|---|
-| — | — | — | — | — | — |
+| K2U-002 | Re: review #28/#29/#30 | P0 | DONE | 2026-12-12 | Nothing |
+| K2U-003 | Re: U-010/U-011 approach | P2 | OPEN | 2026-12-12 | File Explorer / Task Manager |
+| K2U-004 | Re: kernel board sync | P2 | DONE | 2026-12-12 | Accurate status |
 
 ---
 
