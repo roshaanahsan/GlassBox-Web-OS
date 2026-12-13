@@ -320,6 +320,18 @@
 - **Blockers:** #31–#38 and this stacked PR each need one UI review; merge in order.
 - **Next:** After K-014 merges, start **K-015 — Resource manager and wait queues** on `kernel/K-015-resources`.
 
+### 2026-12-13 — Session 16 — K-015 resource manager
+
+- **Branch:** `kernel/K-015-resources`, stacked on `kernel/K-014-oom` (PR #39), which is stacked on #38 → #37 → #36 → #35 → #34 → #33 → #32 → #31.
+- **Done:** Added `src/kernel/resources/resource-manager.ts`: R1 Printer, R2 Scanner, R3 Disk at capacity 1, with grant, FIFO wait queues, release/wake, death cleanup, snapshot, lookup helpers, reset, and invariants. The manager talks to processes only through a five-method `ResourceProcessPort` (`isAlive`, `hold`, `unhold`, `block`, `wake`); the kernel implements it over PCBs and `processManager.transition`. `request` grants immediately when free, otherwise queues with `waitingFor.kind = "resource"` and moves READY/RUNNING to WAITING (`resource-blocked`), returning `outcome: "blocked"`; `release` frees and wakes the first live waiter to READY (`resource-granted`); releasing an unheld resource is an `INVALID_STATE` typed error. The kernel publishes `resources.snapshot()` instead of the hard-coded placeholders, resets the manager, and calls `releaseAll(pid)` from `onFree` so a terminating process drops every resource and wakes each queue.
+- **Decisions:** The port keeps the resource ↔ process dependency acyclic (ARCHITECTURE §6.7) and lets tests drive queue logic without a scheduler; the facade stays the only place that knows both modules. The manager owns queue positions at enqueue time, matching the mock and the `WaitReason` contract; later removals of dead waiters do not renumber the survivors. Releasing an unheld resource returns a typed error as K-015 requires, even though the mock returns `{ released: false }` as success; K-019's syscall layer will surface the error. The manager remains private to the facade because resource syscalls land in K-019; only the snapshot and death hook are wired now.
+- **Tests:** `tests/kernel/resources.test.ts` (10 tests): immediate grant and events, blocking with wait reason, FIFO order plus duplicate rejection, release/wake with event order, release-unheld typed error, death cleanup releasing multiple resources and waking queues, dying-waiter removal, validation of resource IDs/PIDs/duplicates with `holderOf`/`waitersOf`, reset to empty tables, and the kernel snapshot/reset wiring. Full suite 427 tests; typecheck, lint, and build pass.
+- **Commit/PR:** PR pending (stacked on #39).
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** #31–#39 and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-015 merges, start **K-016 — Wait-for graph, deadlock detection, freeze** on `kernel/K-016-deadlock`.
+
 ---
 
 ## 3. Current state
@@ -327,11 +339,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-014 — `REVIEW` (`kernel/K-014-oom`, stacked on #38) |
+| Kernel task in progress | K-015 — `REVIEW` (`kernel/K-015-resources`, stacked on #39) |
 | Last merged kernel PR | #27 — K-006 (`428fab6`) |
-| Next kernel task | K-015 — Resource manager and wait queues |
+| Next kernel task | K-016 — Wait-for graph, deadlock detection, freeze |
 | Open kernel requests | none |
-| Known blockers | #31–#38 and the stacked K-014 PR need one UI review each; merge in order |
+| Known blockers | #31–#39 and the stacked K-015 PR need one UI review each; merge in order |
 
 Update this table at the end of every session.
 
@@ -341,6 +353,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), #33 (K-008 SJF), #34 (K-009 stats), #35 (K-010 paging), #36 (K-011 faults), #37 (K-012 LRU), #38 (K-013 swap), then the K-014 OOM PR — and start K-015 resources on `kernel/K-015-resources`. `main` is `62938d1` until #31 merges.
+> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), #33 (K-008 SJF), #34 (K-009 stats), #35 (K-010 paging), #36 (K-011 faults), #37 (K-012 LRU), #38 (K-013 swap), #39 (K-014 OOM), then the K-015 resources PR — and start K-016 deadlock detection on `kernel/K-016-deadlock`. `main` is `62938d1` until #31 merges.
 
 If you are mid-task, say exactly where you stopped and what remains.
