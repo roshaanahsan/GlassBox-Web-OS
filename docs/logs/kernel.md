@@ -308,6 +308,18 @@
 - **Blockers:** #31–#37 and this stacked PR each need one UI review; merge in order.
 - **Next:** After K-013 merges, start **K-014 — OOM killer** on `kernel/K-014-oom`.
 
+### 2026-12-13 — Session 15 — K-014 OOM killer
+
+- **Branch:** `kernel/K-014-oom`, stacked on `kernel/K-013-swap` (PR #38), which is stacked on #37 → #36 → #35 → #34 → #33 → #32 → #31.
+- **Done:** Added `src/kernel/memory/oom.ts` with the pure `selectOomVictim` comparator: lowest priority (largest numeric value), then largest resident MB, then highest PID; the requester, DONE rows, and retained rows are excluded. The kernel facade gained `resolveOom(requesterPid, neededMB)`: it reads `freeMB`/`swapFreeMB` from the memory snapshot, emits `memory:oom` with the victim (or `null`), logs an error naming the victim, and kills it through `processManager.kill(pid, "oom")`, which emits `process:killed` and releases memory via the existing `onFree` hook. Spawn admission now accepts an optional `resolveOom` dependency: on `OUT_OF_MEMORY` it asks the kernel for a victim and, if one was killed, retries the same allocation for the same PID exactly once. The page-fault hook retries `memory.access` once after a successful OOM kill, with the requester excluded so it survives.
+- **Decisions:** Victim selection stays a pure snapshot function in `memory/oom.ts`; the facade owns eventing and the kill so the memory manager never depends on the process manager (ARCHITECTURE §6.6's acyclic rule). The spawn path retries inside the process manager because only it knows the PID assigned to the admission attempt; a failed spawn still consumes that PID and the retry reuses it, matching the mock kernel's `handleOom`. The page-fault retry lives in the already-existing `onMemoryAccess` hook; `memory.access` emits nothing on failure, so a failed first attempt leaves no partial state and the retry emits exactly one fault. `memory:oom` is emitted before the kill so `freeMB`/`swapFreeMB` describe the failure the requester saw. Resources and files are not freed yet because their free hooks arrive in K-015/K-018; the kill path already invokes every registered hook, so no follow-up wiring is needed.
+- **Tests:** `tests/kernel/oom.test.ts` (11 tests): comparator priority/footprint/PID order, requester/DONE/finished exclusion, null candidate, input immutability; kernel spawn retry success (16 frames + 32 slots full, PID 49 spawns after PID 48 dies), swap-slot release on a swapped victim, retry-failure with exactly one kill, no-victim OOM for a 17-frame request, and a page-fault OOM where PID 1 survives and PID 48 dies. Full suite 417 tests; typecheck, lint, and build pass.
+- **Commit/PR:** PR pending (stacked on #38).
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** #31–#38 and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-014 merges, start **K-015 — Resource manager and wait queues** on `kernel/K-015-resources`.
+
 ---
 
 ## 3. Current state
@@ -315,11 +327,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-013 — `REVIEW` (`kernel/K-013-swap`, stacked on #37) |
+| Kernel task in progress | K-014 — `REVIEW` (`kernel/K-014-oom`, stacked on #38) |
 | Last merged kernel PR | #27 — K-006 (`428fab6`) |
-| Next kernel task | K-014 — OOM killer |
+| Next kernel task | K-015 — Resource manager and wait queues |
 | Open kernel requests | none |
-| Known blockers | #31–#37 and the stacked K-013 PR need one UI review each; merge in order |
+| Known blockers | #31–#38 and the stacked K-014 PR need one UI review each; merge in order |
 
 Update this table at the end of every session.
 
@@ -329,6 +341,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), #33 (K-008 SJF), #34 (K-009 stats), #35 (K-010 paging), #36 (K-011 faults), #37 (K-012 LRU), then the K-013 swap PR — and start K-014 OOM killer on `kernel/K-014-oom`. `main` is `62938d1` until #31 merges.
+> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), #33 (K-008 SJF), #34 (K-009 stats), #35 (K-010 paging), #36 (K-011 faults), #37 (K-012 LRU), #38 (K-013 swap), then the K-014 OOM PR — and start K-015 resources on `kernel/K-015-resources`. `main` is `62938d1` until #31 merges.
 
 If you are mid-task, say exactly where you stopped and what remains.
