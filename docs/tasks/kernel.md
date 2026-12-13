@@ -78,7 +78,7 @@
 | K-012 | LRU and page-policy switching | P0 | K-011 | S | REVIEW | kernel/K-012-lru |
 | K-013 | Swapping and swap slots | P0 | K-011 | M | REVIEW | kernel/K-013-swap |
 | K-014 | OOM killer | P0 | K-013 | M | REVIEW | kernel/K-014-oom |
-| K-015 | Resource manager and wait queues | P0 | K-004 | M | TODO | — |
+| K-015 | Resource manager and wait queues | P0 | K-004 | M | REVIEW | kernel/K-015-resources |
 | K-016 | Wait-for graph, deadlock detection, freeze | P0 | K-015 | L | TODO | — |
 | K-017 | Deadlock recovery and forced scenario | P0 | K-016 | M | TODO | — |
 | K-018 | In-memory file system and seed | P0 | K-004 | L | TODO | — |
@@ -557,13 +557,15 @@
 
 **Acceptance criteria:**
 
-- [ ] A resource has at most one holder.
-- [ ] Wait queue is FIFO and has no duplicates.
-- [ ] A granted waiter moves to READY with reason `resource-granted`.
-- [ ] Releasing an unheld resource is a typed error, not a throw.
-- [ ] Snapshot lists holders and waiters correctly.
+- [x] A resource has at most one holder.
+- [x] Wait queue is FIFO and has no duplicates.
+- [x] A granted waiter moves to READY with reason `resource-granted`.
+- [x] Releasing an unheld resource is a typed error, not a throw.
+- [x] Snapshot lists holders and waiters correctly.
 
-**Files:** `src/kernel/resources/resource-manager.ts`, `tests/kernel/resources.test.ts`.
+**Files:** `src/kernel/resources/resource-manager.ts`, `src/kernel/kernel.ts`, `tests/kernel/resources.test.ts`.
+
+**Implementation notes:** The manager owns `ResourceState` rows for R1 Printer, R2 Scanner, and R3 Disk with capacity 1, holders, and FIFO waiters. It never imports the process manager: a `ResourceProcessPort` exposes `isAlive`, `hold`, `unhold`, `block`, and `wake`, and the kernel implements it over PCBs and `processManager.transition`. `request(pid, resourceId)` validates the resource ID, the live PID, duplicate holds, and duplicate waits, then either grants immediately (`resource:requested` + `resource:granted`, PCB `heldResources` updated) or appends the PID to the queue, sets `waitingFor` to `{ kind: "resource", resourceId, holderPid, queuePosition }`, and moves READY/RUNNING to WAITING with reason `resource-blocked`; it returns `outcome: "blocked"` with `{ granted: false, waiting: true }`. If the process cannot block, the queued PID is rolled back and no event is emitted. `release(pid, resourceId)` removes the holder, emits `resource:released`, and grants the resource to the first live waiter, which wakes to READY with reason `resource-granted` and emits `resource:granted`; dead waiters are skipped. Releasing an unheld resource returns `INVALID_STATE` without throwing or emitting. `releaseAll(pid)` is wired to the process manager's `onFree` hook: it releases every held resource (emitting `resource:released` and waking each queue) and removes the dying PID from every wait queue, so a later grant cannot resurrect it. The kernel snapshot now reads `resources.snapshot()` instead of the K-002 placeholders, and `reset()` clears the manager. The kernel facade keeps the manager private; K-019 will expose `requestResource`/`releaseResource` through the validated syscall layer. Tests use a fake port to drive grants, blocking, FIFO order, duplicate rejection, release/wake, death cleanup, validation, reset, and the kernel's published snapshot.
 
 ---
 

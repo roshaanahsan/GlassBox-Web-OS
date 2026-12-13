@@ -37,6 +37,7 @@ import { createLogger } from "./events/logger";
 import { createMemoryManager } from "./memory/memory-manager";
 import { selectOomVictim } from "./memory/oom";
 import { createProcessManager } from "./process/process-manager";
+import { createResourceManager } from "./resources/resource-manager";
 import { createScheduler, toSchedulable } from "./scheduler";
 import type { Scheduler } from "./scheduler";
 import { createStats } from "./stats/stats";
@@ -131,6 +132,65 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
   // `setScheduler` can replace the policy live and emit `scheduler:changed`.
   let scheduler = createScheduler(config.defaultScheduler);
 
+  // K-015: the resource manager owns holders and FIFO wait queues. This port is
+  // the only place it touches the PCB, which keeps resources independent of the
+  // process manager and deadlock detection acyclic (ARCHITECTURE.md §6.7).
+  const resources = createResourceManager({
+    bus,
+    now: () => clock.tick,
+    process: {
+      isAlive: (pid) => {
+        const pcb = processManager.get(pid);
+        return pcb !== undefined && pcb.state !== "DONE";
+      },
+      hold: (pid, resourceId) => {
+        const pcb = processManager.get(pid);
+
+        if (pcb !== undefined && !pcb.heldResources.includes(resourceId)) {
+          pcb.heldResources.push(resourceId);
+        }
+      },
+      unhold: (pid, resourceId) => {
+        const pcb = processManager.get(pid);
+
+        if (pcb !== undefined) {
+          pcb.heldResources = pcb.heldResources.filter((held) => held !== resourceId);
+        }
+      },
+      block: (pid, reason) => {
+        const pcb = processManager.get(pid);
+
+        if (pcb === undefined || (pcb.state !== "READY" && pcb.state !== "RUNNING")) {
+          return false;
+        }
+
+        pcb.waitingFor = reason;
+
+        if (!processManager.transition(pid, "WAITING", "resource-blocked")) {
+          pcb.waitingFor = null;
+          return false;
+        }
+
+        return true;
+      },
+      wake: (pid) => {
+        const pcb = processManager.get(pid);
+
+        if (pcb === undefined || pcb.state !== "WAITING" || pcb.waitingFor?.kind !== "resource") {
+          return false;
+        }
+
+        pcb.waitingFor = null;
+        return processManager.transition(pid, "READY", "resource-granted");
+      },
+    },
+  });
+  // A terminating process releases its resources before the PCB is reaped, and
+  // each release wakes the next live waiter.
+  processManager.onFree((pid) => {
+    resources.releaseAll(pid);
+  });
+
   // K-009: counters come from events, while CPU slices and completion averages
   // need values the events do not carry, so the facade records them directly.
   const stats = createStats({ bus, cpuTimelineLimit: config.cpuTimelineLimit });
@@ -165,11 +225,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
           currentPid: processManager.currentPid(),
         },
         memory: memory.snapshot(),
-        resources: [
-          { id: "R1", name: "Printer", capacity: 1, holders: [], waiters: [] },
-          { id: "R2", name: "Scanner", capacity: 1, holders: [], waiters: [] },
-          { id: "R3", name: "Disk", capacity: 1, holders: [], waiters: [] },
-        ],
+        resources: resources.snapshot(),
         deadlock: {
           detected: false,
           cycle: [],
@@ -239,6 +295,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
 
     stats.reset();
     memory.reset();
+    resources.reset();
     freezeUntilTick = null;
     processManager.reset();
     // A reset returns to the configured policy, not whatever was live.
