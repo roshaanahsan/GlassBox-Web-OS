@@ -76,7 +76,7 @@
 | K-010 | Frame allocator, paging, page tables | P0 | K-004 | L | REVIEW | kernel/K-010-paging |
 | K-011 | Memory access, page faults, FIFO | P0 | K-010 | L | REVIEW | kernel/K-011-page-faults |
 | K-012 | LRU and page-policy switching | P0 | K-011 | S | REVIEW | kernel/K-012-lru |
-| K-013 | Swapping and swap slots | P0 | K-011 | M | TODO | — |
+| K-013 | Swapping and swap slots | P0 | K-011 | M | REVIEW | kernel/K-013-swap |
 | K-014 | OOM killer | P0 | K-013 | M | TODO | — |
 | K-015 | Resource manager and wait queues | P0 | K-004 | M | TODO | — |
 | K-016 | Wait-for graph, deadlock detection, freeze | P0 | K-015 | L | TODO | — |
@@ -494,13 +494,15 @@
 
 **Acceptance criteria:**
 
-- [ ] A swapped page has a slot and no frame.
-- [ ] A resident page has a frame and no slot.
-- [ ] Swap counters match slot math.
-- [ ] Freeing a process releases its swap slots.
-- [ ] Swap exhaustion is reported, not silently ignored.
+- [x] A swapped page has a slot and no frame.
+- [x] A resident page has a frame and no slot.
+- [x] Swap counters match slot math.
+- [x] Freeing a process releases its swap slots.
+- [x] Swap exhaustion is reported, not silently ignored.
 
 **Files:** `src/kernel/memory/memory-manager.ts`, `tests/kernel/swap.test.ts`.
+
+**Implementation notes:** The manager owns a 32-entry `swapSlots` array of `{ pid, virtualPage }` (or `null`). Eviction picks a victim with the live policy, then takes the lowest free slot: it writes the slot entry, marks the page `SWAPPED` with `swapSlot` and no frame, clears the frame back-reference, increments `swapsOut`, emits `memory:page-swapped-out` with the frame, slot, and policy, and logs the move. If no slot is free, the eviction is refused before any mutation, so callers get `OUT_OF_MEMORY` with no partial state. Allocation pre-checks `victimsNeeded <= freeSwapSlots` before evicting, so a request that cannot be satisfied never leaves some victims swapped out. A fault on a swapped page captures its slot, allocates/evicts a frame, clears the slot entry, sets the page resident, increments `pageFaults` and `swapsIn`, and emits `memory:page-fault` followed by `memory:page-swapped-in` with the old slot and new frame. Counter deltas are checked in tests against occupied slots (`swapsOut - swapsIn === used slots` when nothing was freed). `free(pid)` clears every slot the process owns alongside its frames and includes swapped MB in `freedMB`. The snapshot derives `swapUsedMB`/`swapFreeSlots` from the slot array, so totals can never exceed 2048 MB. Invariants now require a swapped page to have a slot/no frame, a resident page to have a frame/no slot, and every occupied slot to point back to its page-table entry.
 
 ---
 
