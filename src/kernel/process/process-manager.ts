@@ -25,16 +25,8 @@ import {
 } from "../../shared/contracts";
 import type { EventBus } from "../events/event-bus";
 import { createLogger } from "../events/logger";
-import {
-  toSchedulable,
-  type SchedulableProcess,
-} from "../scheduler/scheduler";
-import {
-  createPcb,
-  toProcessSnapshot,
-  toProcessSummary,
-  type Pcb,
-} from "./pcb";
+import { toSchedulable, type SchedulableProcess } from "../scheduler/scheduler";
+import { createPcb, toProcessSnapshot, toProcessSummary, type Pcb } from "./pcb";
 
 export interface ProcessManagerConfig {
   maxProcesses: number;
@@ -55,6 +47,12 @@ export interface ProcessManagerDeps {
   allocateMemory?: (pid: Pid, memoryMB: number) => MemoryAdmission;
   /** Resident/swapped counts projected into `ProcessSnapshot` (K-010). */
   pageStats?: (pid: Pid) => { residentPages: number; swappedPages: number };
+  /**
+   * OOM hook (K-014). Admission failed with `OUT_OF_MEMORY`; the kernel may
+   * kill one victim and return true, in which case the spawn retries the same
+   * allocation exactly once. The hook never creates the process itself.
+   */
+  resolveOom?: (requesterPid: Pid, neededMB: number) => boolean;
 }
 
 export type MemoryAdmission = { ok: true } | { ok: false; error: SyscallError };
@@ -63,11 +61,7 @@ export interface ProcessManager {
   spawn(kind: ProcessKind, options?: SpawnOptions): SpawnResult;
   kill(pid: Pid, killedBy: KilledBy): SyscallResult<"kill">;
   exit(pid: Pid, reason?: ExitReason, code?: number): SyscallResult<"exit">;
-  transition(
-    pid: Pid,
-    to: ProcessState,
-    reason: ProcessTransitionReason,
-  ): boolean;
+  transition(pid: Pid, to: ProcessState, reason: ProcessTransitionReason): boolean;
   dispatch(pid: Pid): boolean;
   releaseCurrent(reason: ProcessTransitionReason): boolean;
   /** Accumulate one tick of wait time for every READY or WAITING process. */
@@ -97,10 +91,7 @@ export interface ProcessManager {
  * Legal live-state transitions. `DONE` is reached only through `kill`/`exit`
  * so termination always records the exit reason, code, and free hooks.
  */
-const ALLOWED_TRANSITIONS: Record<
-  Exclude<ProcessState, "DONE">,
-  readonly ProcessState[]
-> = {
+const ALLOWED_TRANSITIONS: Record<Exclude<ProcessState, "DONE">, readonly ProcessState[]> = {
   NEW: ["READY"],
   READY: ["RUNNING"],
   RUNNING: ["READY", "WAITING"],
@@ -164,11 +155,7 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
     return ALLOWED_TRANSITIONS[from].includes(to);
   }
 
-  function transition(
-    pid: Pid,
-    to: ProcessState,
-    reason: ProcessTransitionReason,
-  ): boolean {
+  function transition(pid: Pid, to: ProcessState, reason: ProcessTransitionReason): boolean {
     const pcb = processes.get(pid);
 
     if (!pcb) {
@@ -310,7 +297,17 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
     nextPid += 1;
 
     const pcb = createPcb({ pid, kind, tick: now(), ...options });
-    const admission = deps.allocateMemory?.(pid, pcb.memoryRequestedMB);
+    let admission = deps.allocateMemory?.(pid, pcb.memoryRequestedMB);
+
+    if (
+      admission !== undefined &&
+      !admission.ok &&
+      admission.error.code === "OUT_OF_MEMORY" &&
+      deps.resolveOom?.(pid, pcb.memoryRequestedMB) === true
+    ) {
+      // One retry after the kernel freed a victim; a second failure is final.
+      admission = deps.allocateMemory?.(pid, pcb.memoryRequestedMB);
+    }
 
     if (admission !== undefined && !admission.ok) {
       // The allocator emits nothing on failure and never mutates frames, so
@@ -351,11 +348,7 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
     return { ok: true, data: null, outcome: "completed" };
   }
 
-  function exit(
-    pid: Pid,
-    reason: ExitReason = "normal",
-    code = 0,
-  ): SyscallResult<"exit"> {
+  function exit(pid: Pid, reason: ExitReason = "normal", code = 0): SyscallResult<"exit"> {
     const pcb = processes.get(pid);
 
     if (!pcb) {
@@ -470,10 +463,7 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
     pcb.accessCounter += 1;
 
     if (pcb.accessCounter % pcb.memoryAccessEveryTicks === 0) {
-      const pageCount = Math.max(
-        1,
-        Math.ceil(pcb.memoryRequestedMB / config.frameSizeMB),
-      );
+      const pageCount = Math.max(1, Math.ceil(pcb.memoryRequestedMB / config.frameSizeMB));
       const accessIndex = pcb.accessCounter / pcb.memoryAccessEveryTicks;
       const virtualPage = (pcb.pid + accessIndex) % pageCount;
 
@@ -558,13 +548,9 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
     reset,
     get: (pid) => processes.get(pid),
     snapshots: () =>
-      [...processes.values()]
-        .sort((left, right) => left.pid - right.pid)
-        .map(snapshotOf),
+      [...processes.values()].sort((left, right) => left.pid - right.pid).map(snapshotOf),
     summaries: () =>
-      [...processes.values()]
-        .sort((left, right) => left.pid - right.pid)
-        .map(toProcessSummary),
+      [...processes.values()].sort((left, right) => left.pid - right.pid).map(toProcessSummary),
     readyQueue: () => [...readyQueue],
     schedulables,
     currentPid: () => currentPid,
