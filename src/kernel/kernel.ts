@@ -567,9 +567,15 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     }
   }
 
+  /**
+   * Live page-replacement switch — F-048, ARCHITECTURE.md §6.6.
+   *
+   * The memory manager validates the policy, records it in the snapshot, and
+   * emits `memory:policy-changed`; switching never evicts immediately, so the
+   * next fault is the first decision made under the new policy.
+   */
   function setPageReplacement(policy: PageReplacementPolicy): void {
-    // Page replacement policies land in K-011 and K-012.
-    void policy;
+    applyMutation(() => memory.setPolicy(policy));
   }
 
   function injectChaos(kind: ChaosKind): ActionResult {
