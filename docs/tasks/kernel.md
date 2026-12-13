@@ -77,7 +77,7 @@
 | K-011 | Memory access, page faults, FIFO | P0 | K-010 | L | REVIEW | kernel/K-011-page-faults |
 | K-012 | LRU and page-policy switching | P0 | K-011 | S | REVIEW | kernel/K-012-lru |
 | K-013 | Swapping and swap slots | P0 | K-011 | M | REVIEW | kernel/K-013-swap |
-| K-014 | OOM killer | P0 | K-013 | M | TODO | — |
+| K-014 | OOM killer | P0 | K-013 | M | REVIEW | kernel/K-014-oom |
 | K-015 | Resource manager and wait queues | P0 | K-004 | M | TODO | — |
 | K-016 | Wait-for graph, deadlock detection, freeze | P0 | K-015 | L | TODO | — |
 | K-017 | Deadlock recovery and forced scenario | P0 | K-016 | M | TODO | — |
@@ -525,13 +525,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Victim selection matches the documented order exactly.
-- [ ] OOM kill frees all victim memory and swap.
-- [ ] Only one retry occurs.
-- [ ] Requesting process survives when the retry succeeds.
-- [ ] Log and event include enough detail for the X-Ray.
+- [x] Victim selection matches the documented order exactly.
+- [x] OOM kill frees all victim memory and swap.
+- [x] Only one retry occurs.
+- [x] Requesting process survives when the retry succeeds.
+- [x] Log and event include enough detail for the X-Ray.
 
-**Files:** `src/kernel/memory/oom.ts`, `src/kernel/kernel.ts`, `tests/kernel/oom.test.ts`.
+**Files:** `src/kernel/memory/oom.ts`, `src/kernel/kernel.ts`, `src/kernel/process/process-manager.ts`, `tests/kernel/oom.test.ts`.
+
+**Implementation notes:** `oom.ts` exports the pure `selectOomVictim(processes, { requesterPid, frameSizeMB })`. It filters out the requester, `DONE` rows, and retained (`finishedAtTick !== null`) rows, then sorts a copy by largest numeric priority (lowest importance), largest `residentPages * frameSizeMB` (swapped pages do not help), and highest PID. The kernel facade owns orchestration in `resolveOom(requesterPid, neededMB)`: it snapshots memory for `freeMB`/`swapFreeMB`, emits `memory:oom` with the victim (or `null` when nobody can be sacrificed), logs an error naming the victim, priority, and resident pages, then calls `processManager.kill(pid, "oom")`. The process manager already frees memory through its `onFree` hook and emits `process:killed` with `killedBy: "oom"`, which the stats module counts as `oomKills`. Spawn admission gained an `resolveOom` dependency: on `OUT_OF_MEMORY`, the process manager calls the hook once and, if the kernel reports a kill, retries the same allocation for the same PID exactly once; a second failure is returned unchanged. Page-fault OOM lives in the existing `onMemoryAccess` hook: a failed `memory.access` that returns `OUT_OF_MEMORY` resolves a victim and retries the access once; the requester is excluded from selection, so it survives. Resource and file cleanup are no-ops today because K-015/K-018 have not attached those free hooks yet; the kill path already invokes every registered hook, so they will be released automatically when those tasks land. Tests cover the comparator order, exclusion rules, input immutability, spawn retry success, retry failure, swap-slot release, no-victim reporting, and page-fault survival.
 
 ---
 

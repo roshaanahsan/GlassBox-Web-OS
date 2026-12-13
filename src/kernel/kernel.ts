@@ -35,6 +35,7 @@ import { createConfig } from "./config";
 import { createEventBus } from "./events/event-bus";
 import { createLogger } from "./events/logger";
 import { createMemoryManager } from "./memory/memory-manager";
+import { selectOomVictim } from "./memory/oom";
 import { createProcessManager } from "./process/process-manager";
 import { createScheduler, toSchedulable } from "./scheduler";
 import type { Scheduler } from "./scheduler";
@@ -107,6 +108,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     now: () => clock.tick,
     allocateMemory: (pid, memoryMB) => memory.allocate(pid, memoryMB),
     pageStats: (pid) => memory.pageStats(pid),
+    resolveOom: (requesterPid, neededMB) => resolveOom(requesterPid, neededMB),
   });
   // Termination releases frames before stats records the completion; neither
   // hook removes the PCB, so both can still read it.
@@ -115,7 +117,14 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
   });
   // K-011: the process manager already schedules simulated accesses from each
   // profile's interval; the memory manager owns the fault/eviction decision.
+  // K-014 adds one OOM retry when a fault cannot find a frame or swap slot.
   processManager.onMemoryAccess((pid, virtualPage) => {
+    const first = memory.access(pid, virtualPage);
+
+    if (first.ok || first.error.code !== "OUT_OF_MEMORY" || !resolveOom(pid, config.frameSizeMB)) {
+      return;
+    }
+
     memory.access(pid, virtualPage);
   });
   // K-006 constructs the configured strategy once; K-007 makes it swappable so
@@ -576,6 +585,51 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
    */
   function setPageReplacement(policy: PageReplacementPolicy): void {
     applyMutation(() => memory.setPolicy(policy));
+  }
+
+  /**
+   * OOM orchestration — F-047, ARCHITECTURE.md §6.6.
+   *
+   * The memory manager only reports `OUT_OF_MEMORY`; the kernel chooses one
+   * victim (lowest priority, then largest resident memory, then highest PID),
+   * names it in `memory:oom`, and kills it through the process manager. The
+   * free hooks release the victim's frames, swap slots, resources, and file
+   * handles before the caller retries the request exactly once. Returning
+   * false means no victim exists, so the caller must report the failure as is.
+   */
+  function resolveOom(requesterPid: Pid, neededMB: number): boolean {
+    const before = memory.snapshot();
+    const freeMB = before.freeFrames * config.frameSizeMB;
+    const swapFreeMB = before.swapFreeSlots * config.frameSizeMB;
+    const victim = selectOomVictim(processManager.snapshots(), {
+      requesterPid,
+      frameSizeMB: config.frameSizeMB,
+    });
+
+    bus.emit(clock.tick, "memory:oom", {
+      requesterPid,
+      victimPid: victim?.pid ?? null,
+      neededMB,
+      freeMB,
+      swapFreeMB,
+    });
+
+    if (victim === null) {
+      logger.error(
+        "memory",
+        `OOM: PID ${requesterPid} needed ${neededMB} MB, only ${freeMB} MB free and ${swapFreeMB} MB swap free, and no process can be sacrificed.`,
+      );
+      return false;
+    }
+
+    logger.error(
+      "memory",
+      `OOM: PID ${requesterPid} needed ${neededMB} MB, only ${freeMB} MB free and ${swapFreeMB} MB swap free. Killing PID ${victim.pid} (priority ${victim.priority}, ${victim.residentPages} resident page(s)).`,
+    );
+    // The process manager emits `process:killed` with `killedBy: "oom"`, which
+    // the stats module counts, and the free hooks release the victim's memory.
+    processManager.kill(victim.pid, "oom");
+    return true;
   }
 
   function injectChaos(kind: ChaosKind): ActionResult {
