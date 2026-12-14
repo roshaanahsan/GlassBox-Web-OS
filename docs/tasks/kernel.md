@@ -81,7 +81,7 @@
 | K-015 | Resource manager and wait queues | P0 | K-004 | M | REVIEW | kernel/K-015-resources |
 | K-016 | Wait-for graph, deadlock detection, freeze | P0 | K-015 | L | REVIEW | kernel/K-016-deadlock |
 | K-017 | Deadlock recovery and forced scenario | P0 | K-016 | M | REVIEW | kernel/K-017-recovery |
-| K-018 | In-memory file system and seed | P0 | K-004 | L | TODO | — |
+| K-018 | In-memory file system and seed | P0 | K-004 | L | REVIEW | kernel/K-018-filesystem |
 | K-019 | Syscall layer and file-system syscalls | P0 | K-018 | L | TODO | — |
 | K-020 | Chaos scenarios and scenario wiring | P0 | K-014, K-017, K-019 | M | TODO | — |
 | K-021 | Integration, invariants, contract tests | P0 | K-020 | L | TODO | — |
@@ -651,14 +651,16 @@
 
 **Acceptance criteria:**
 
-- [ ] Absolute paths only; `..` rejected.
-- [ ] No operation escapes the simulated root.
-- [ ] Seed matches the documented tree.
-- [ ] Max file size enforced with `INVALID_ARGUMENT` or `IO_ERROR`.
-- [ ] Deleting a non-empty directory fails cleanly.
-- [ ] Reset restores the seed exactly.
+- [x] Absolute paths only; `..` rejected.
+- [x] No operation escapes the simulated root.
+- [x] Seed matches the documented tree.
+- [x] Max file size enforced with `INVALID_ARGUMENT` or `IO_ERROR`.
+- [x] Deleting a non-empty directory fails cleanly.
+- [x] Reset restores the seed exactly.
 
 **Files:** `src/kernel/fs/**`, `tests/kernel/fs.test.ts`.
+
+**Implementation notes:** `path.ts` exports `normalizePath` (absolute only, empty and `.` segments dropped, trailing slashes ignored, any `..` rejected, `""` treated as `/` like the mock), `parentPath`, and `baseName`. `seed.ts` fixes the documented tree: `/home`, `/home/notes`, `/apps`, `/tmp`, plus `/home/readme.txt`, `/home/notes/os-notes.txt`, and `/home/notes/scheduling.txt` with the demo text. `file-system.ts` holds a `Map<path, entry>` and `Map<handle, {pid, path, mode}>`; `open` creates a missing file for `w`/`rw` when the parent directory exists, rejects `r` on a missing file, rejects directories, and truncates on `w`; `read`/`write` require a handle owned by the calling PID with the right mode; `write` enforces `MAX_FILE_SIZE_BYTES` with `IO_ERROR`; `mkdir`/`unlink`/`readdir`/`stat` validate the normalized path; `unlink` refuses the root, missing paths, and non-empty directories. Mutations emit `fs:file-created`, `fs:file-written`, `fs:directory-created`, and `fs:file-deleted`; reads are silent. The module never imports the process manager: a `FileProcessPort.adjustOpenFileCount` keeps `ProcessSnapshot.openFileCount` in step, and `closeAll(pid)` is attached to the process `onFree` hook so handles vanish on death. `reset()` closes handles through the port, reseeds, and resets the handle counter. `snapshot()` builds the metadata tree (no content) for the kernel snapshot, and `invariants()` checks root/parent links, size limits, and handle targets. The facade now publishes `filesystem.snapshot()` instead of the placeholder and resets the module. Data is not counted against simulated RAM, and read/write latency plus syscall wiring land in K-019. Tests cover path normalization and traversal rejection, the exact seed tree, directory/file creation, truncate vs append, read slicing, size limit, invalid paths/directories/missing files, non-empty directory deletion, per-process handle ownership, death cleanup, reset, events, invariants, and the kernel's published/reset tree.
 
 ---
 
