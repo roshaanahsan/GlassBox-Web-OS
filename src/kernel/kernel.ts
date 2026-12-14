@@ -20,6 +20,7 @@ import {
   type KernelEvent,
   type PageReplacementPolicy,
   type Pid,
+  type ResourceId,
   type RuntimeSnapshot,
   type SchedulerAlgorithm,
   type SpawnOptions,
@@ -28,6 +29,7 @@ import {
   type SyscallError,
   type SyscallName,
   type SyscallResult,
+  type Tick,
   type Unsubscribe,
 } from "../shared/contracts";
 import { createClock } from "./clock";
@@ -37,7 +39,9 @@ import { createLogger } from "./events/logger";
 import { createMemoryManager } from "./memory/memory-manager";
 import { selectOomVictim } from "./memory/oom";
 import { createProcessManager } from "./process/process-manager";
+import { findDeadlock } from "./resources/deadlock";
 import { createResourceManager } from "./resources/resource-manager";
+import { buildWaitForGraph } from "./resources/wait-for-graph";
 import { createScheduler, toSchedulable } from "./scheduler";
 import type { Scheduler } from "./scheduler";
 import { createStats } from "./stats/stats";
@@ -70,6 +74,32 @@ export const TICK_PHASES = [
 ] as const;
 
 export type TickPhase = (typeof TICK_PHASES)[number];
+
+/**
+ * Detection bookkeeping for the snapshot and the freeze. K-016 fills detection;
+ * K-017 owns `victimPid`, `recoveredAtTick`, and clearing the cycle.
+ */
+interface DeadlockState {
+  detected: boolean;
+  cycle: Pid[];
+  resources: ResourceId[];
+  detectedAtTick: Tick | null;
+  freezeUntilTick: Tick | null;
+  victimPid: Pid | null;
+  recoveredAtTick: Tick | null;
+}
+
+function emptyDeadlockState(): DeadlockState {
+  return {
+    detected: false,
+    cycle: [],
+    resources: [],
+    detectedAtTick: null,
+    freezeUntilTick: null,
+    victimPid: null,
+    recoveredAtTick: null,
+  };
+}
 
 /**
  * Create a kernel facade from a validated configuration.
@@ -203,7 +233,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     }
   });
 
-  let freezeUntilTick: number | null = null;
+  let deadlockState: DeadlockState = emptyDeadlockState();
   let snapshot: RuntimeSnapshot = buildSnapshot();
 
   function buildSnapshot(): RuntimeSnapshot {
@@ -227,13 +257,13 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
         memory: memory.snapshot(),
         resources: resources.snapshot(),
         deadlock: {
-          detected: false,
-          cycle: [],
-          resources: [],
-          detectedAtTick: null,
-          freezeUntilTick,
-          victimPid: null,
-          recoveredAtTick: null,
+          detected: deadlockState.detected,
+          cycle: [...deadlockState.cycle],
+          resources: [...deadlockState.resources],
+          detectedAtTick: deadlockState.detectedAtTick,
+          freezeUntilTick: deadlockState.freezeUntilTick,
+          victimPid: deadlockState.victimPid,
+          recoveredAtTick: deadlockState.recoveredAtTick,
         },
         filesystem: {
           name: "/",
@@ -296,7 +326,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     stats.reset();
     memory.reset();
     resources.reset();
-    freezeUntilTick = null;
+    deadlockState = emptyDeadlockState();
     processManager.reset();
     // A reset returns to the configured policy, not whatever was live.
     scheduler = createScheduler(config.defaultScheduler);
@@ -334,13 +364,20 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
           break;
 
         case "freeze-check":
-          if (freezeUntilTick !== null && tickNow < freezeUntilTick) {
+          if (deadlockState.freezeUntilTick !== null && tickNow < deadlockState.freezeUntilTick) {
             // Step 4: freeze skips scheduling/execution but still records an
             // idle CPU slot and publishes the tick summary.
             frozen = true;
             stats.recordCpuSlice(tickNow, null);
-          } else if (freezeUntilTick !== null && tickNow === freezeUntilTick) {
+          } else if (
+            deadlockState.freezeUntilTick !== null &&
+            tickNow === deadlockState.freezeUntilTick
+          ) {
+            // The recovery tick is the last frozen tick: K-017 kills the victim
+            // and clears the state here, and the CPU still reports idle.
             recoverFromDeadlock();
+            frozen = true;
+            stats.recordCpuSlice(tickNow, null);
           }
           break;
 
@@ -504,14 +541,60 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     // K-011/K-013/K-014/K-015 own the post-tick subsystems.
   }
 
-  /** Step 8 — wait-for graph and cycle detection. */
+  /**
+   * Step 8 — build the wait-for graph and detect the first cycle.
+   *
+   * Runs at tick end when any process waits on a held resource, and again after
+   * a resource request so a cycle is reported at the request that closes it.
+   * Detection happens once per deadlock: while `detected` is set, the cycle is
+   * frozen and K-017 owns recovery.
+   */
   function detectDeadlock(): void {
-    // K-016 owns detection; no waits exist before K-015.
+    if (deadlockState.detected) {
+      return;
+    }
+
+    const graph = buildWaitForGraph(resources.snapshot());
+
+    if (graph.nodes.length === 0) {
+      return;
+    }
+
+    const deadlock = findDeadlock(graph);
+
+    if (deadlock === null) {
+      return;
+    }
+
+    const freezeUntilTick = clock.tick + config.deadlockFreezeTicks;
+
+    deadlockState = {
+      detected: true,
+      cycle: [...deadlock.cycle],
+      resources: [...deadlock.resources],
+      detectedAtTick: clock.tick,
+      freezeUntilTick,
+      victimPid: null,
+      recoveredAtTick: null,
+    };
+
+    bus.emit(clock.tick, "deadlock:detected", {
+      cycle: [...deadlock.cycle],
+      resources: [...deadlock.resources],
+      freezeUntilTick,
+    });
+    logger.error(
+      "deadlock",
+      `Deadlock detected at tick ${clock.tick}: PIDs ${deadlock.cycle.join(
+        " -> ",
+      )} wait on ${deadlock.resources.join(", ") || "no resources"}. Freezing until tick ${freezeUntilTick}.`,
+    );
   }
 
   /** Step 4 (final freeze tick) — recovery runs before execution resumes. */
   function recoverFromDeadlock(): void {
-    // K-017 picks a victim and clears freezeUntilTick.
+    // K-017 picks the victim, kills it, releases its resources, wakes eligible
+    // waiters, and clears `deadlockState`.
   }
 
   /** Step 10 — summary event, then snapshot, then subscribers. */
@@ -773,6 +856,24 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
 
         processManager.transition(pid, "READY", "yield");
         return { ok: true, data: null, outcome: "completed" } as SyscallResult<K>;
+      }
+
+      case "requestResource": {
+        // K-016 wires the request path ahead of K-019's validated syscall layer
+        // because cycle detection must run at the request that closes a cycle.
+        const { resourceId } = args as SyscallArgs<"requestResource">;
+        const result = resources.request(pid, resourceId);
+
+        if (result.ok) {
+          detectDeadlock();
+        }
+
+        return result as SyscallResult<K>;
+      }
+
+      case "releaseResource": {
+        const { resourceId } = args as SyscallArgs<"releaseResource">;
+        return resources.release(pid, resourceId) as SyscallResult<K>;
       }
 
       case "getpid":
