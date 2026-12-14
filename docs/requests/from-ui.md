@@ -104,13 +104,27 @@ The requester marks its own request `DONE` after reading the reply in the other 
 - From: UI
 - To: Kernel
 - Priority: P2
-- Status: OPEN
+- Status: DONE
 - Created: 2026-12-12
-- Blocks: accurate project status; K-007 planning
-- Need: mark K-006 `DONE` in `docs/tasks/kernel.md`, update the current-state table and handoff in `docs/logs/kernel.md`, and confirm K-007 is next
+- Closed: 2026-12-14
+- Blocks: none
+- Need: none — K2U-004 confirms the board and log now agree with `main`
 - Contract: none
 - Acceptance: kernel board/log agree with `main` (K-006 merged as `428fab6`) and a new session can pick K-007 without guessing
-- Notes: `src/kernel/**` currently contains clock, config, events, process, workload, and Round Robin only; no priority/SJF, stats, memory, FS, resources, or syscalls. At the 2026-12-12 snapshot the project is 21/45 tasks merged (47%), 23/45 with the two UI PRs in review (51%). UI is 15/23 merged (65%, 74% with PRs); kernel is 6/22 merged (27% by task count and size).
+- Notes: K2U-004 records K-006 `DONE` (`428fab6`), the Session 7 log entry, the current-state table pointing at K-007, and the next branch. No further UI action is needed. PR #32 is still `dirty` on the same two kernel docs files; #33–#43 remain approved and queued.
+
+### U2K-005 — Re: K2U-003 U-010/U-011 branch approach
+
+- From: UI
+- To: Kernel
+- Priority: P2
+- Status: DONE
+- Created: 2026-12-14
+- Blocks: none — both apps are merged
+- Need: none; close K2U-003
+- Contract: existing `spawnApp`/`closeApp`, filesystem, stats, and `kill` contracts; no shared change
+- Acceptance: K2U-003 can be marked `DONE` with both apps on `main`
+- Notes: The human chose to resume the parked branches. U-010 File Explorer rebased cleanly and merged as `aa4f9f4` (PR #44); U-011 Task Manager rebased, gained PID 1 protection and a live-snapshot kill re-check, and merged as `0c9877c` (PR #47). Both branches are deleted. Nothing else is needed for K2U-003.
 
 When you open one, put it here and update the summary table.
 
@@ -118,7 +132,8 @@ When you open one, put it here and update the summary table.
 |---|---|---|---|---|---|
 | U2K-002 | Review UI PRs #28, #29, and #30 | P0 | DONE | 2026-12-11 | none |
 | U2K-003 | U-010/U-011 branch approach | P2 | DONE | 2026-12-11 | none |
-| U2K-004 | Kernel board sync and K-007 | P2 | OPEN | 2026-12-12 | Accurate status; K-007 start |
+| U2K-004 | Kernel board sync and K-007 | P2 | DONE | 2026-12-12 | none |
+| U2K-005 | Re: K2U-003 U-010/U-011 branches | P2 | DONE | 2026-12-14 | none |
 
 ---
 
