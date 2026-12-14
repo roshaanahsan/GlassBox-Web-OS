@@ -341,8 +341,8 @@
 ### 2026-12-14 — Session 23 — U-010 merge closeout
 
 - **Branch:** `docs/U-010-closeout`, from `main` at `aa4f9f4`.
-- **Done:** Squash-merged PR #44 as `aa4f9f4` after typecheck, lint, 324 tests, and build passed; the remote branch auto-deleted; marked U-010 `DONE` and advanced the next task to U-011. The merged PR also closed U2K-002/U2K-003 and restored U-018/U-020 to `DONE` on the board.
-- **Decisions:** Self-merged under the established UI window: `main` protection was lifted only for the merge and restored immediately to admin enforcement, one approving review, the strict `typecheck, lint, test, build` check, and linear history. The kernel stack stays untouched: #32 is still `dirty`; #33–#42 remain approved and queued.
+- **Done:** Squash-merged PR #44 as `aa4f9f4` after typecheck, lint, 324 tests, and build passed; the remote branch auto-deleted; marked U-010 `DONE` and advanced the next task to U-011. The merged PR also closed U2K-002/U2K-003 and restored U-018/U-020 to `DONE` on the board. After the closeout merge, approved newly opened PR #43 (`K-018` in-memory file system) after reviewing its kernel-only diff.
+- **Decisions:** Self-merged under the established UI window: `main` protection was lifted only for the merge and restored immediately to admin enforcement, one approving review, the strict `typecheck, lint, test, build` check, and linear history. The kernel stack stays untouched: #32 is still `dirty`; #33–#43 remain approved and queued.
 - **Tests:** On PR #44 head `37f40dd`, typecheck, lint, 324 tests across 25 files, and build passed. `main` now contains the same tree at `aa4f9f4`.
 - **Commit/PR:** #44 → `aa4f9f4`; this docs closeout opens as a separate PR.
 - **Requests handled:** U2K-002/U2K-003 were closed in #44.
@@ -360,8 +360,8 @@
 | Overall completion | UI 16/23 tasks (70%, ~78% size-weighted); kernel 6/22 (27%); combined ~50% size-weighted |
 | Last merged UI PR | #44 — U-010 (`aa4f9f4`) |
 | UI task in progress | None — U-010 merged; U-011 queued |
-| Kernel state | K-001–K-006 merged; K-007 `/ #32` blocked by a docs conflict, #33–#42 approved and queued |
-| PR stack | #32 `dirty`; #33–#42 clean, green, approved, and waiting on their parents |
+| Kernel state | K-001–K-006 merged; K-007 `/ #32` blocked by a docs conflict, #33–#43 approved and queued |
+| PR stack | #32 `dirty`; #33–#43 clean, green, approved, and waiting on their parents |
 | Next UI task | U-011 — Task Manager app on `ui/U-011-task-manager` |
 | Open UI requests | U2K-004 (kernel board sync) |
 | Known blockers | Kernel stack #32–#42 cannot land until #32's task/log conflict is resolved |
@@ -374,6 +374,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: build U-011 Task Manager on `ui/U-011-task-manager`; keep the kernel stack parked until #32's task/log conflict is resolved and #33–#42 can land in order.
+> Next: build U-011 Task Manager on `ui/U-011-task-manager`; keep the kernel stack parked until #32's task/log conflict is resolved and #33–#43 can land in order.
 
 If you are mid-task, say exactly where you stopped and what remains.
