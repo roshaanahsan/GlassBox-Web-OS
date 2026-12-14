@@ -9,6 +9,7 @@ import {
 import { Calculator } from "../../apps/calculator/Calculator";
 import { FileExplorer } from "../../apps/files/FileExplorer";
 import { Notepad } from "../../apps/notepad/Notepad";
+import { TaskManager } from "../../apps/task-manager/TaskManager";
 import { Terminal } from "../../apps/terminal/Terminal";
 import { Button } from "../components/Button";
 import { IconButton } from "../components/IconButton";
@@ -389,7 +390,8 @@ export function Window({
           (record.appKind === "terminal" ||
             record.appKind === "notepad" ||
             record.appKind === "calculator" ||
-            record.appKind === "files") &&
+            record.appKind === "files" ||
+            record.appKind === "task-manager") &&
             styles.bodyApp,
         )}
       >
@@ -405,6 +407,8 @@ export function Window({
           <Calculator pid={record.pid} />
         ) : record.appKind === "files" ? (
           <FileExplorer pid={record.pid} />
+        ) : record.appKind === "task-manager" ? (
+          <TaskManager pid={record.pid} />
         ) : (
           <div className={styles.placeholder}>
             <span
