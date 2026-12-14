@@ -154,6 +154,19 @@ describe("window manager reducer", () => {
     expect(state.windows[1]?.geometry).toMatchObject({ x: 80, y: 80 });
   });
 
+  it("opens one window per process and focuses the existing record", () => {
+    const state = openWindow(createWindowManagerState(BOUNDS), "terminal", 7);
+    const duplicate = windowManagerReducer(state, {
+      type: "open",
+      window: { appKind: "notepad", pid: 7 },
+    });
+
+    expect(duplicate.windows).toHaveLength(1);
+    expect(firstWindow(duplicate).id).toBe("window-1");
+    expect(firstWindow(duplicate).appKind).toBe("terminal");
+    expect(duplicate.focusedId).toBe("window-1");
+  });
+
   it("raises the focused window and leaves other records untouched", () => {
     const state = openTwo();
     const focused = windowManagerReducer(state, {

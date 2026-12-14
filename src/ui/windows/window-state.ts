@@ -301,6 +301,14 @@ export function windowManagerReducer(
 ): WindowManagerState {
   switch (action.type) {
     case "open": {
+      const existing = state.windows.find(
+        (window) => window.pid === action.window.pid,
+      );
+
+      if (existing !== undefined) {
+        return focusWindow(state, existing.id);
+      }
+
       const id = `window-${state.nextWindowNumber}`;
       const geometry =
         action.window.geometry !== undefined
