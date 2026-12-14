@@ -356,7 +356,7 @@
 - **Done:** Resumed the parked Task Manager app and rebased it onto current `main`. The live PCB table shows PID, name, state, priority, requested MB plus resident/swapped pages, CPU ticks, held resources, and wait reasons for I/O, resources, child waits, and deadlocks. It sorts by PID by default, toggles stable column sorting from the headers, defaults to the Active filter so killed processes leave the list immediately (All keeps DONE rows inspectable), highlights the running row with `[CPU]`, renders an empty state, and stays scrollable with 64 processes. Kill requires confirmation through the existing `kill` syscall. Added PID 1 protection to match the Terminal and re-read the target from the live snapshot on confirmation so an already-exited process is reported instead of re-killed. Wired `task-manager` into `Window.tsx` alongside the other four apps. Seven Node tests cover sorting, guards, wait formatting, 64 rows, empty/confirmation/error/DONE states, and window wiring.
 - **Decisions:** The Active filter is the default; All keeps DONE rows available for inspection. Kill is refused for PID 1, the Task Manager's own PID, and DONE processes. Every field comes from the existing `ProcessSnapshot` and the `kill` syscall; no shared contract, kernel, or configuration change. The table wrapper scrolls inside the window so wide columns and many rows never create page-level overflow.
 - **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (331 passing across 26 files), and `npm run build` pass on the rebased head.
-- **Commit/PR:** `8260b45` / PR pending.
+- **Commit/PR:** `8260b45` / PR #47, squash-merged as `0c9877c`; the remote branch auto-deleted.
 - **Requests handled:** None.
 - **Requests opened:** None.
 - **Blockers:** Kernel stack still parked on #32; UI has no blockers.
@@ -370,13 +370,13 @@
 |---|---|
 | Current milestone | M4 — Interaction (UI); kernel completing memory and paging |
 | Overall completion | UI 17/23 tasks (74%, ~82% size-weighted); kernel 6/22 (27%); combined ~52% size-weighted |
-| Last merged UI PR | #44 — U-010 (`aa4f9f4`) |
-| UI task in progress | U-011 — PR open; U-019 queued |
+| Last merged UI PR | #47 — U-011 (`0c9877c`) |
+| UI task in progress | None — U-011 merged; U-019 queued |
 | Kernel state | K-001–K-006 merged; K-007 `/ #32` blocked by a docs conflict, #33–#43 approved and queued |
 | PR stack | #32 `dirty`; #33–#43 clean, green, approved, and waiting on their parents |
 | Next UI task | U-019 — App-to-process lifecycle and terminated overlay on `ui/U-019-app-lifecycle` |
 | Open UI requests | U2K-004 (kernel board sync) |
-| Known blockers | Kernel stack #32–#42 cannot land until #32's task/log conflict is resolved |
+| Known blockers | Kernel stack #32–#43 cannot land until #32's task/log conflict is resolved |
 
 Update this table at the end of every session.
 
@@ -386,6 +386,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: merge U-011 Task Manager, then build U-019 App-to-process lifecycle and terminated overlay; keep the kernel stack parked until #32's task/log conflict is resolved and #33–#43 can land in order.
+> Next: build U-019 App-to-process lifecycle and terminated overlay on `ui/U-019-app-lifecycle`; keep the kernel stack parked until #32's task/log conflict is resolved and #33–#43 can land in order.
 
 If you are mid-task, say exactly where you stopped and what remains.
