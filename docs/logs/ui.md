@@ -362,6 +362,18 @@
 - **Blockers:** Kernel stack still parked on #32; UI has no blockers.
 - **Next:** Merge U-011; then build **U-019 — App-to-process lifecycle and terminated overlay** on `ui/U-019-app-lifecycle`.
 
+### 2026-12-14 — Session 25 — U-019 app lifecycle and terminated overlay
+
+- **Branch:** `ui/U-019-app-lifecycle`, from `main` at `1a06b62`.
+- **Done:** Wired window and process lifetimes together in both directions. Launch now runs through `spawnAndOpen`, so a window is created only after `spawnApp` returns a PID; a pending-launch map drops a second click until the window exists, and the reducer focuses the existing record when `open` repeats a PID. `WindowManagerProvider`'s `onCloseProcess` hook is connected to `closeApp`: a successful kill removes the window and a failed one keeps it open while the syscall message appears in the taskbar alert. Added `useProcessLifecycle`, which applies `process:killed`, `process:exited`, and `kernel:reset` events behind a mount-seeded sequence cursor and reconciles `DONE` processes from the snapshot when their event has already left the bounded log. Reset clears windows immediately and again from the reset event. Terminal kills now show the terminated overlay with the correct user/OOM/deadlock/exit-code reason, and relaunching a dead app allocates a new PID. Marked U-019 `DONE`.
+- **Decisions:** Events are the fast path and the snapshot is the fallback; both are safe to repeat because termination is keyed by PID and skips non-running windows. A PID absent from the snapshot is ignored so session-restore fixtures and already-pruned processes do not create false deaths. PID 1 remains protected by Terminal and Task Manager only; window close follows F-025 and calls `closeApp` for any PID, surfacing kernel errors instead of guessing. No shared contract, kernel, or configuration change.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test` (343 passing across 27 files), and `npm run build` pass on PR #50 head `d3caad3`. Eleven new tests cover reason mapping, first-observation skipping, sequence advance and reset rollover, snapshot reconciliation, spawn failure with no window, pending launches, and duplicate-PID opens. A headless Chrome run on a temporary mock-kernel composition verified: Terminal launch, rapid double-click of Notepad creating one window, `kill <pid>` flipping the window and taskbar to terminated with "Killed by user.", Task Manager hiding the dead process, closing the terminated window without a syscall, closing Calculator through `closeApp`, relaunching Notepad with a new PID, the fourth app showing "Process limit of 3 reached." while creating no window, and reset leaving zero windows and no alert. The temporary wiring was reverted before commit.
+- **Commit/PR:** `bf30c2d` / PR #50 (https://github.com/roshaanahsan/GlassBox-Web-OS/pull/50), squash-merged as `2bfc7ae`; the remote branch was already gone, so the delete returned 422.
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** Kernel stack still parked on #32's task/log conflict; UI has no blockers.
+- **Next:** Build **U-021 — UI tests and visual polish** on `ui/U-021-tests-polish`.
+
 ---
 
 ## 3. Current state
@@ -369,13 +381,13 @@
 | Item | Value |
 |---|---|
 | Current milestone | M4 — Interaction (UI); kernel completing memory and paging |
-| Overall completion | UI 17/23 tasks (74%, ~82% size-weighted); kernel 6/22 (27%); combined ~52% size-weighted |
-| Last merged UI PR | #47 — U-011 (`0c9877c`) |
-| UI task in progress | None — U-011 merged; U-019 queued |
+| Overall completion | UI 20/23 tasks (87%, ~85% size-weighted); kernel 6/22 (27%) |
+| Last merged UI PR | #50 — U-019 (`2bfc7ae`) |
+| UI task in progress | None — U-019 merged; U-021 queued |
 | Kernel state | K-001–K-006 merged; K-007 `/ #32` blocked by a docs conflict, #33–#43 approved and queued |
 | PR stack | #32 `dirty`; #33–#43 clean, green, approved, and waiting on their parents |
-| Next UI task | U-019 — App-to-process lifecycle and terminated overlay on `ui/U-019-app-lifecycle` |
-| Open UI requests | U2K-004 (kernel board sync) |
+| Next UI task | U-021 — UI tests and visual polish on `ui/U-021-tests-polish` |
+| Open UI requests | None |
 | Known blockers | Kernel stack #32–#43 cannot land until #32's task/log conflict is resolved |
 
 Update this table at the end of every session.
@@ -386,6 +398,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: build U-019 App-to-process lifecycle and terminated overlay on `ui/U-019-app-lifecycle`; keep the kernel stack parked until #32's task/log conflict is resolved and #33–#43 can land in order.
+> Next: build U-021 — UI tests and visual polish on `ui/U-021-tests-polish`; keep the kernel stack parked until #32's task/log conflict is resolved and #33–#43 can land in order.
 
 If you are mid-task, say exactly where you stopped and what remains.
