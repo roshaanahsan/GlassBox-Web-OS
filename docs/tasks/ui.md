@@ -82,7 +82,7 @@
 | U-016 | Kernel log | P0 | U-012 | M | DONE | ui/U-016-kernel-log |
 | U-017 | Deadlock graph | P0 | U-012 | L | DONE | ui/U-017-deadlock-graph |
 | U-018 | Time controls, policy selectors, chaos buttons | P0 | U-012, U-003 | L | DONE | ui/U-018-controls |
-| U-019 | App-to-process lifecycle and terminated overlay | P0 | U-005, U-007–U-011 | M | TODO | — |
+| U-019 | App-to-process lifecycle and terminated overlay | P0 | U-005, U-007–U-011 | M | REVIEW | ui/U-019-app-lifecycle |
 | U-020 | Responsive layout and accessibility | P1 | U-006, U-012 | M | DONE | ui/U-020-responsive-a11y |
 | U-021 | UI tests and visual polish | P1 | U-019 | L | TODO | — |
 | U-022 | Real kernel integration | P0 | K-021, U-019 | L | TODO | — |
@@ -661,14 +661,16 @@
 
 **Acceptance criteria:**
 
-- [ ] One window per live process.
-- [ ] Killing from Terminal updates the window, taskbar, and Task Manager.
-- [ ] Closing a window frees memory and resources.
-- [ ] A failed spawn shows an error and creates no window.
-- [ ] Reset closes all windows.
-- [ ] No duplicate windows after rapid clicks.
+- [x] One window per live process.
+- [x] Killing from Terminal updates the window, taskbar, and Task Manager.
+- [x] Closing a window frees memory and resources.
+- [x] A failed spawn shows an error and creates no window.
+- [x] Reset closes all windows.
+- [x] No duplicate windows after rapid clicks.
 
 **Files:** `src/ui/windows/**`, `src/runtime/**`, `src/apps/**`.
+
+**Implementation notes:** `launch-app.ts` owns the spawn pipeline: `spawnAndOpen` opens a window only after `spawnApp` returns a PID, and a pending-launch map rejects a second click until the first window record exists, so rapid clicks spawn one process. `window-state.ts` also focuses the existing record when `open` repeats a PID. `DesktopSession` bridges `WindowManagerProvider`'s `onCloseProcess` hook to `kernelActions.closeApp(pid)`: success closes the window and clears any error, while failure keeps it open and shows the syscall message through the taskbar alert. `useProcessLifecycle` maps `process:killed`, `process:exited`, and `kernel:reset` events onto window actions behind a sequence cursor seeded on mount; snapshot reconciliation terminates a window whose process is already `DONE` when its event has left the bounded log, so the overlay survives event eviction. Reset clears windows synchronously and again from the reset event. Covered by `tests/ui/app-lifecycle.test.ts` (reason mapping, sequence rollover, snapshot fallback, spawn arbitration) plus the duplicate-PID reducer test.
 
 ---
 
