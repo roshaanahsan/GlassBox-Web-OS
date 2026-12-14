@@ -80,7 +80,7 @@
 | K-014 | OOM killer | P0 | K-013 | M | REVIEW | kernel/K-014-oom |
 | K-015 | Resource manager and wait queues | P0 | K-004 | M | REVIEW | kernel/K-015-resources |
 | K-016 | Wait-for graph, deadlock detection, freeze | P0 | K-015 | L | REVIEW | kernel/K-016-deadlock |
-| K-017 | Deadlock recovery and forced scenario | P0 | K-016 | M | TODO | — |
+| K-017 | Deadlock recovery and forced scenario | P0 | K-016 | M | REVIEW | kernel/K-017-recovery |
 | K-018 | In-memory file system and seed | P0 | K-004 | L | TODO | — |
 | K-019 | Syscall layer and file-system syscalls | P0 | K-018 | L | TODO | — |
 | K-020 | Chaos scenarios and scenario wiring | P0 | K-014, K-017, K-019 | M | TODO | — |
@@ -619,13 +619,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Recovery happens exactly at `freezeUntilTick`.
-- [ ] Victim matches the documented order.
-- [ ] All victim resources are released and waiters woken.
-- [ ] Cycle clears and normal scheduling resumes.
-- [ ] Scenario is deterministic and safe to trigger twice.
+- [x] Recovery happens exactly at `freezeUntilTick`.
+- [x] Victim matches the documented order.
+- [x] All victim resources are released and waiters woken.
+- [x] Cycle clears and normal scheduling resumes.
+- [x] Scenario is deterministic and safe to trigger twice.
 
 **Files:** `src/kernel/resources/deadlock.ts`, `src/kernel/kernel.ts`, `tests/kernel/deadlock-recovery.test.ts`.
+
+**Implementation notes:** `deadlock.ts` gained `selectDeadlockVictim(cycle, processes)`: it keeps the cycle's live rows and sorts by largest numeric priority (lowest importance), then largest `arrivalTick` (youngest), then highest PID, returning the first PID or `null`. The facade's `recoverFromDeadlock()` runs on the tick equal to `freezeUntilTick`, captures the victim's `heldResources`, kills it with `processManager.kill(pid, "deadlock")`, and clears the cycle. The kill's existing `onFree` hooks free memory and call `resources.releaseAll(pid)`, which emits `resource:released`, removes the victim from every wait queue, and grants each freed resource to its first live waiter (waking it to READY and emitting `resource:granted`). The facade then records `victimPid`/`recoveredAtTick`, emits `deadlock:recovered` with the victim, released IDs, and cycle, and logs a warning; the next tick dispatches the survivor normally. `injectChaos("force-deadlock")` validates that no scenario/deadlock is active (`INVALID_STATE`) and that R1/R2 have no holder or waiter (`RESOURCE_BUSY`), spawns `deadlock-a` then `deadlock-b`, and records a four-step scenario. Each post-tick step fires only when its own process is RUNNING, so the order A→R1, B→R2, A→R2, B→R1 is identical under every scheduler: A takes R1, B takes R2, A blocks on R2, then B blocks on R1 and the request helper detects the cycle. The scenario clears itself when step three closes the cycle; a participant dying aborts it with a warning. Reset clears the pending scenario. Tests cover the victim order (priority, arrival, PID), DONE/out-of-cycle exclusion, recovery exactly at `freezeUntilTick`, survivor wake and scheduling resume, multi-resource release, the full forced scenario with exact tick/payload determinism, duplicate-injection rejection, `RESOURCE_BUSY` with no spawn, and re-injection after reset.
 
 ---
 

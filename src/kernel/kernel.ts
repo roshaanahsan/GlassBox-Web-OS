@@ -39,7 +39,7 @@ import { createLogger } from "./events/logger";
 import { createMemoryManager } from "./memory/memory-manager";
 import { selectOomVictim } from "./memory/oom";
 import { createProcessManager } from "./process/process-manager";
-import { findDeadlock } from "./resources/deadlock";
+import { findDeadlock, selectDeadlockVictim } from "./resources/deadlock";
 import { createResourceManager } from "./resources/resource-manager";
 import { buildWaitForGraph } from "./resources/wait-for-graph";
 import { createScheduler, toSchedulable } from "./scheduler";
@@ -99,6 +99,17 @@ function emptyDeadlockState(): DeadlockState {
     victimPid: null,
     recoveredAtTick: null,
   };
+}
+
+/**
+ * Scripted force-deadlock injection. Each step fires only when its process is
+ * RUNNING, producing the exact order A→R1, B→R2, A→R2, B→R1 regardless of
+ * scheduler or tick timing.
+ */
+interface DeadlockScenario {
+  aPid: Pid;
+  bPid: Pid;
+  step: 0 | 1 | 2 | 3;
 }
 
 /**
@@ -234,6 +245,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
   });
 
   let deadlockState: DeadlockState = emptyDeadlockState();
+  let pendingDeadlock: DeadlockScenario | null = null;
   let snapshot: RuntimeSnapshot = buildSnapshot();
 
   function buildSnapshot(): RuntimeSnapshot {
@@ -327,6 +339,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     memory.reset();
     resources.reset();
     deadlockState = emptyDeadlockState();
+    pendingDeadlock = null;
     processManager.reset();
     // A reset returns to the configured policy, not whatever was live.
     scheduler = createScheduler(config.defaultScheduler);
@@ -538,7 +551,9 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
 
   /** Step 7 — faults, evictions, resource requests, and OOM handling. */
   function runPostTick(): void {
-    // K-011/K-013/K-014/K-015 own the post-tick subsystems.
+    // K-017: the scripted force-deadlock scenario issues one request per step
+    // once its process is RUNNING.
+    advanceDeadlockScenario();
   }
 
   /**
@@ -593,8 +608,94 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
 
   /** Step 4 (final freeze tick) — recovery runs before execution resumes. */
   function recoverFromDeadlock(): void {
-    // K-017 picks the victim, kills it, releases its resources, wakes eligible
-    // waiters, and clears `deadlockState`.
+    const cycle = [...deadlockState.cycle];
+    const victimPid = selectDeadlockVictim(cycle, processManager.snapshots());
+    const victim = victimPid === null ? undefined : processManager.get(victimPid);
+    const releasedResources = victim === undefined ? [] : [...victim.heldResources];
+
+    if (victimPid !== null) {
+      // The free hooks release the victim's memory and resources; each resource
+      // release wakes its first live waiter, which rejoins the ready queue.
+      processManager.kill(victimPid, "deadlock");
+    }
+
+    deadlockState = {
+      detected: false,
+      cycle: [],
+      resources: [],
+      detectedAtTick: null,
+      freezeUntilTick: null,
+      victimPid,
+      recoveredAtTick: clock.tick,
+    };
+
+    bus.emit(clock.tick, "deadlock:recovered", {
+      victimPid: victimPid ?? cycle[0] ?? -1,
+      releasedResources,
+      cycle,
+    });
+    logger.warn(
+      "deadlock",
+      `Recovered from deadlock at tick ${clock.tick}: killed PID ${victimPid ?? "none"} and released ${
+        releasedResources.join(", ") || "no resources"
+      }. Execution resumes.`,
+    );
+  }
+
+  /**
+   * One request step of the force-deadlock scenario. Steps wait for their own
+   * process to be RUNNING, so the sequence is identical under every scheduler.
+   */
+  function advanceDeadlockScenario(): void {
+    if (pendingDeadlock === null) {
+      return;
+    }
+
+    const { aPid, bPid, step } = pendingDeadlock;
+    const first = processManager.get(aPid);
+    const second = processManager.get(bPid);
+
+    if (
+      first === undefined ||
+      second === undefined ||
+      first.state === "DONE" ||
+      second.state === "DONE"
+    ) {
+      pendingDeadlock = null;
+      logger.warn("chaos", "Forced deadlock scenario aborted because a participant died.");
+      return;
+    }
+
+    const running = processManager.currentPid();
+
+    if (step === 0 && running === aPid) {
+      if (requestResourceFor(aPid, "R1").ok) {
+        pendingDeadlock = { aPid, bPid, step: 1 };
+      }
+    } else if (step === 1 && running === bPid) {
+      if (requestResourceFor(bPid, "R2").ok) {
+        pendingDeadlock = { aPid, bPid, step: 2 };
+      }
+    } else if (step === 2 && running === aPid) {
+      if (requestResourceFor(aPid, "R2").ok) {
+        pendingDeadlock = { aPid, bPid, step: 3 };
+      }
+    } else if (step === 3 && running === bPid) {
+      // This block closes the cycle; detection runs inside the helper.
+      requestResourceFor(bPid, "R1");
+      pendingDeadlock = null;
+    }
+  }
+
+  /** Shared request path so callers get detection after every grant/block. */
+  function requestResourceFor(pid: Pid, resourceId: ResourceId): SyscallResult<"requestResource"> {
+    const result = resources.request(pid, resourceId);
+
+    if (result.ok) {
+      detectDeadlock();
+    }
+
+    return result;
   }
 
   /** Step 10 — summary event, then snapshot, then subscribers. */
@@ -773,7 +874,60 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
   }
 
   function injectChaos(kind: ChaosKind): ActionResult {
-    return { ok: false, error: notImplemented(`injectChaos("${kind}")`) };
+    if (kind !== "force-deadlock") {
+      return { ok: false, error: notImplemented(`injectChaos("${kind}")`) };
+    }
+
+    return applyMutation(() => {
+      if (pendingDeadlock !== null || deadlockState.detected) {
+        return {
+          ok: false,
+          error: {
+            code: "INVALID_STATE",
+            message: "A deadlock scenario is already active.",
+          },
+        };
+      }
+
+      const r1Free = resources.holderOf("R1") === null && resources.waitersOf("R1").length === 0;
+      const r2Free = resources.holderOf("R2") === null && resources.waitersOf("R2").length === 0;
+
+      if (!r1Free || !r2Free) {
+        return {
+          ok: false,
+          error: {
+            code: "RESOURCE_BUSY",
+            message: "R1 and R2 must both be free to force a deadlock.",
+          },
+        };
+      }
+
+      const first = processManager.spawn("deadlock-a");
+
+      if (!first.ok) {
+        return { ok: false, error: first.error };
+      }
+
+      const second = processManager.spawn("deadlock-b");
+
+      if (!second.ok) {
+        processManager.kill(first.pid, "system");
+        return { ok: false, error: second.error };
+      }
+
+      pendingDeadlock = { aPid: first.pid, bPid: second.pid, step: 0 };
+
+      bus.emit(clock.tick, "chaos:injected", {
+        kind: "force-deadlock",
+        details: `PID ${first.pid} (A) will take R1 then request R2; PID ${second.pid} (B) will take R2 then request R1.`,
+      });
+      logger.warn(
+        "chaos",
+        `Force-deadlock scenario injected with PID ${first.pid} (A) and PID ${second.pid} (B).`,
+      );
+
+      return { ok: true };
+    });
   }
 
   function spawnApp(kind: AppKind, options?: SpawnOptions): SpawnResult {
@@ -862,13 +1016,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
         // K-016 wires the request path ahead of K-019's validated syscall layer
         // because cycle detection must run at the request that closes a cycle.
         const { resourceId } = args as SyscallArgs<"requestResource">;
-        const result = resources.request(pid, resourceId);
-
-        if (result.ok) {
-          detectDeadlock();
-        }
-
-        return result as SyscallResult<K>;
+        return requestResourceFor(pid, resourceId) as SyscallResult<K>;
       }
 
       case "releaseResource": {

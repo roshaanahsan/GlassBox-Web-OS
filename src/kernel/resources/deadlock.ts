@@ -11,7 +11,7 @@
  * and the freeze.
  */
 
-import type { Pid, ResourceId } from "../../shared/contracts";
+import type { Pid, ProcessSnapshot, ResourceId } from "../../shared/contracts";
 import type { WaitForGraph } from "./wait-for-graph";
 
 export interface DeadlockCycle {
@@ -100,4 +100,29 @@ function resourcesOf(cycle: readonly Pid[], graph: WaitForGraph): ResourceId[] {
   }
 
   return resources;
+}
+
+/**
+ * Pick the recovery victim from the cycle using the documented order:
+ * lowest priority (largest number), then youngest arrival, then highest PID.
+ * Dead rows are ignored. Returns `null` when none of the cycle's processes
+ * still exists.
+ */
+export function selectDeadlockVictim(
+  cycle: readonly Pid[],
+  processes: readonly ProcessSnapshot[],
+): Pid | null {
+  const inCycle = new Set(cycle);
+  const candidates = processes.filter(
+    (process) => process.state !== "DONE" && inCycle.has(process.pid),
+  );
+
+  candidates.sort(
+    (left, right) =>
+      right.priority - left.priority ||
+      right.arrivalTick - left.arrivalTick ||
+      right.pid - left.pid,
+  );
+
+  return candidates[0]?.pid ?? null;
 }

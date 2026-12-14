@@ -344,6 +344,18 @@
 - **Blockers:** #31–#40 and this stacked PR each need one UI review; merge in order.
 - **Next:** After K-016 merges, start **K-017 — Deadlock recovery and forced scenario** on `kernel/K-017-recovery`.
 
+### 2026-12-14 — Session 18 — K-017 deadlock recovery
+
+- **Branch:** `kernel/K-017-recovery`, stacked on `kernel/K-016-deadlock` (PR #41), which is stacked on #40 → #39 → #38 → #37 → #36 → #35 → #34 → #33 → #32 → #31.
+- **Done:** Added `selectDeadlockVictim(cycle, processes)` to `deadlock.ts` (lowest priority → largest numeric, then youngest arrival → largest `arrivalTick`, then highest PID; DONE rows ignored). Implemented `recoverFromDeadlock()`: at the tick equal to `freezeUntilTick` it captures the victim's held resources, kills it with `killedBy: "deadlock"`, lets the existing `onFree` hooks free memory and `releaseAll` free resources/wake waiters, then clears the cycle, records `victimPid`/`recoveredAtTick`, emits `deadlock:recovered`, and logs. Implemented `injectChaos("force-deadlock")`: guards active scenarios (`INVALID_STATE`) and busy R1/R2 (`RESOURCE_BUSY`) before spawning, spawns `deadlock-a`/`deadlock-b`, emits `chaos:injected`, and records a four-step script. `advanceDeadlockScenario()` runs in the post-tick phase and issues each request only when its process is RUNNING, producing A→R1, B→R2, A→R2, B→R1 under any scheduler; the closing request detects the cycle. Reset clears the pending script.
+- **Decisions:** The script waits for RUNNING instead of mutating holder/wait tables, so every transition and event goes through the real resource and process managers and the READY→WAITING rule in the state machine is respected. The mock forms the graph instantly, but its immediate method needs a READY→WAITING transition that ARCHITECTURE forbids; the tick-scripted version matches FEATURES.md's "exact schedule is deterministic" without a contract change. Recovery uses the process manager's kill so memory, resources, open handles (K-018), and stats run through the same free path as every other death. The recovery tick stays idle (it is the third frozen tick) and the survivor is dispatched on the following tick. The scenario emits `chaos:injected` when the two processes are spawned rather than after the cycle closes, so the event exists even if the user resets mid-scenario; the script aborts with a warning if a participant dies first. Re-injection after recovery usually returns `RESOURCE_BUSY` because the survivor holds R1/R2; reset restores a clean injectable state.
+- **Tests:** `tests/kernel/deadlock-recovery.test.ts` (14 tests): victim order by priority/arrival/PID, DONE and out-of-cycle exclusion, null victim, recovery exactly at `freezeUntilTick` with the recovered event and stats, survivor wake and next-tick dispatch, priority-driven victim, multi-resource release, the full forced scenario with exact tick/payload values, determinism across two runs, duplicate-injection rejection, `RESOURCE_BUSY` with no spawn, and re-injection after reset. Full suite 455 tests; typecheck, lint, and build pass.
+- **Commit/PR:** PR pending (stacked on #41).
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** #31–#41 and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-017 merges, start **K-018 — In-memory file system and seed** on `kernel/K-018-filesystem`.
+
 ---
 
 ## 3. Current state
@@ -351,11 +363,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-016 — `REVIEW` (`kernel/K-016-deadlock`, stacked on #40) |
+| Kernel task in progress | K-017 — `REVIEW` (`kernel/K-017-recovery`, stacked on #41) |
 | Last merged kernel PR | #27 — K-006 (`428fab6`) |
-| Next kernel task | K-017 — Deadlock recovery and forced scenario |
+| Next kernel task | K-018 — In-memory file system and seed |
 | Open kernel requests | none |
-| Known blockers | #31–#40 and the stacked K-016 PR need one UI review each; merge in order |
+| Known blockers | #31–#41 and the stacked K-017 PR need one UI review each; merge in order |
 
 Update this table at the end of every session.
 
@@ -365,6 +377,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), #33 (K-008 SJF), #34 (K-009 stats), #35 (K-010 paging), #36 (K-011 faults), #37 (K-012 LRU), #38 (K-013 swap), #39 (K-014 OOM), #40 (K-015 resources), then the K-016 deadlock PR — and start K-017 deadlock recovery on `kernel/K-017-recovery`. `main` is `62938d1` until #31 merges.
+> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), #33 (K-008 SJF), #34 (K-009 stats), #35 (K-010 paging), #36 (K-011 faults), #37 (K-012 LRU), #38 (K-013 swap), #39 (K-014 OOM), #40 (K-015 resources), #41 (K-016 detection), then the K-017 recovery PR — and start K-018 in-memory file system on `kernel/K-018-filesystem`. `main` is `62938d1` until #31 merges.
 
 If you are mid-task, say exactly where you stopped and what remains.
