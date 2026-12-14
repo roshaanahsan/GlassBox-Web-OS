@@ -79,7 +79,7 @@
 | K-013 | Swapping and swap slots | P0 | K-011 | M | REVIEW | kernel/K-013-swap |
 | K-014 | OOM killer | P0 | K-013 | M | REVIEW | kernel/K-014-oom |
 | K-015 | Resource manager and wait queues | P0 | K-004 | M | REVIEW | kernel/K-015-resources |
-| K-016 | Wait-for graph, deadlock detection, freeze | P0 | K-015 | L | TODO | — |
+| K-016 | Wait-for graph, deadlock detection, freeze | P0 | K-015 | L | REVIEW | kernel/K-016-deadlock |
 | K-017 | Deadlock recovery and forced scenario | P0 | K-016 | M | TODO | — |
 | K-018 | In-memory file system and seed | P0 | K-004 | L | TODO | — |
 | K-019 | Syscall layer and file-system syscalls | P0 | K-018 | L | TODO | — |
@@ -588,13 +588,15 @@
 
 **Acceptance criteria:**
 
-- [ ] A cycle is reported with participating PIDs and resources.
-- [ ] No false positive when a holder is not waiting.
-- [ ] Freeze skips execution but still emits ticks and updates the timeline as idle.
-- [ ] Detection is deterministic across runs.
-- [ ] Invariants hold during the freeze.
+- [x] A cycle is reported with participating PIDs and resources.
+- [x] No false positive when a holder is not waiting.
+- [x] Freeze skips execution but still emits ticks and updates the timeline as idle.
+- [x] Detection is deterministic across runs.
+- [x] Invariants hold during the freeze.
 
 **Files:** `src/kernel/resources/wait-for-graph.ts`, `src/kernel/resources/deadlock.ts`, `tests/kernel/deadlock.test.ts`.
+
+**Implementation notes:** `wait-for-graph.ts` exports `buildWaitForGraph(ResourceSnapshot[])`, which reads the live holder of each resource in ID order and adds one edge per queued waiter (waiter → current holder) plus a waiter → resource map; nodes are returned sorted by PID. Deriving edges from the live resource table rather than the `holderPid` captured at block time keeps them correct after a release hands the resource to a new owner. `deadlock.ts` exports the pure `findDeadlock(graph)`: a white/grey/black DFS over the sorted node list that returns the first closed cycle and the resources those PIDs wait on, deduplicated in cycle order. The kernel facade holds a `DeadlockState` (`detected`, `cycle`, `resources`, `detectedAtTick`, `freezeUntilTick`, `victimPid`, `recoveredAtTick`) and publishes it in the snapshot. `detectDeadlock()` runs at the end of every tick and immediately after a successful `requestResource` syscall, so a cycle is reported at the request that closes it; while `detected` is set it does nothing. On a cycle it records the state, emits `deadlock:detected` with the cycle, resources, and `freezeUntilTick = tick + deadlockFreezeTicks`, and logs an error. The freeze-check phase skips scheduling, execution, and post-tick work while `tick < freezeUntilTick`, records an idle CPU slice, and keeps publishing `kernel:tick` with `runningPid: null`; the tick equal to `freezeUntilTick` also stays idle and calls the recovery seam. K-017 owns the victim kill and clearing the state. Because detection had to happen at resource requests, K-016 also wires `requestResource` and `releaseResource` through the existing `executeSyscall` switch; K-019 replaces that incremental dispatcher with the validated syscall layer (`syscall:entered`/`exited`, mode, active syscall). Tests cover graph construction, no-wait and free-resource cases, two- and three-process cycles, self-waits, acyclic prefixes, insertion-order determinism, kernel detection at the closing request, the no-false-positive holder case, three idle freeze ticks with the timeline and dispatch count unchanged, and reset.
 
 ---
 

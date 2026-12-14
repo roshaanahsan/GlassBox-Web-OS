@@ -332,6 +332,18 @@
 - **Blockers:** #31–#39 and this stacked PR each need one UI review; merge in order.
 - **Next:** After K-015 merges, start **K-016 — Wait-for graph, deadlock detection, freeze** on `kernel/K-016-deadlock`.
 
+### 2026-12-14 — Session 17 — K-016 deadlock detection
+
+- **Branch:** `kernel/K-016-deadlock`, stacked on `kernel/K-015-resources` (PR #40), which is stacked on #39 → #38 → #37 → #36 → #35 → #34 → #33 → #32 → #31.
+- **Done:** Added `src/kernel/resources/wait-for-graph.ts` (`buildWaitForGraph`): one edge per queued waiter to the resource's live holder, a waiter → resource map, nodes sorted by PID, and resource rows read in ID order. Added `src/kernel/resources/deadlock.ts` (`findDeadlock`): pure white/grey/black DFS over the sorted nodes that returns the first cycle plus the resources the cycle waits on. The facade now holds a full `DeadlockState` (`detected`, `cycle`, `resources`, `detectedAtTick`, `freezeUntilTick`, `victimPid`, `recoveredAtTick`) and publishes it in the snapshot instead of the hard-coded placeholder. `detectDeadlock()` runs at tick end and immediately after a successful `requestResource`, records the cycle, emits `deadlock:detected`, and logs an error; the freeze phase skips scheduling, execution, and post-tick work for `tick < freezeUntilTick`, records idle CPU slices, and still publishes `kernel:tick` with `runningPid: null`. The recovery tick is the third frozen tick and calls the K-017 seam. `requestResource` and `releaseResource` now dispatch through `executeSyscall` (ahead of K-019's validated layer) so a deadlock can form and be detected through the public client.
+- **Decisions:** Edges come from the live resource table, not the `holderPid` captured when a process blocked, so a handoff after release cannot leave a stale edge. DFS starts from the lowest PID and follows one edge per node, making the reported cycle stable. Detection is idempotent while `detected` is set; K-017 owns the victim, resource release, waiter wake, and clearing the state. The tick equal to `freezeUntilTick` stays idle (matching the mock's three frozen ticks) and calls recovery, which is a no-op until K-017. Wiring the two resource syscalls in K-016 is the smallest change that makes "detection after resource requests" real and testable; K-019 will replace the incremental switch with the validated syscall layer.
+- **Tests:** `tests/kernel/deadlock.test.ts` (14 tests): graph construction with live holders, free-resource waiters, empty graph, two- and three-process cycles, self-wait, holder-not-waiting false positive guard, acyclic prefix plus later cycle, insertion-order determinism, kernel detection at the closing request with exact payload/snapshot/stats, a blocked waiter whose holder is not waiting, three idle freeze ticks with unchanged CPU time/timeline/dispatch count, determinism across identical runs, and reset. Full suite 441 tests; typecheck, lint, and build pass.
+- **Commit/PR:** PR pending (stacked on #40).
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** #31–#40 and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-016 merges, start **K-017 — Deadlock recovery and forced scenario** on `kernel/K-017-recovery`.
+
 ---
 
 ## 3. Current state
@@ -339,11 +351,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-015 — `REVIEW` (`kernel/K-015-resources`, stacked on #39) |
+| Kernel task in progress | K-016 — `REVIEW` (`kernel/K-016-deadlock`, stacked on #40) |
 | Last merged kernel PR | #27 — K-006 (`428fab6`) |
-| Next kernel task | K-016 — Wait-for graph, deadlock detection, freeze |
+| Next kernel task | K-017 — Deadlock recovery and forced scenario |
 | Open kernel requests | none |
-| Known blockers | #31–#39 and the stacked K-015 PR need one UI review each; merge in order |
+| Known blockers | #31–#40 and the stacked K-016 PR need one UI review each; merge in order |
 
 Update this table at the end of every session.
 
@@ -353,6 +365,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), #33 (K-008 SJF), #34 (K-009 stats), #35 (K-010 paging), #36 (K-011 faults), #37 (K-012 LRU), #38 (K-013 swap), #39 (K-014 OOM), then the K-015 resources PR — and start K-016 deadlock detection on `kernel/K-016-deadlock`. `main` is `62938d1` until #31 merges.
+> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), #33 (K-008 SJF), #34 (K-009 stats), #35 (K-010 paging), #36 (K-011 faults), #37 (K-012 LRU), #38 (K-013 swap), #39 (K-014 OOM), #40 (K-015 resources), then the K-016 deadlock PR — and start K-017 deadlock recovery on `kernel/K-017-recovery`. `main` is `62938d1` until #31 merges.
 
 If you are mid-task, say exactly where you stopped and what remains.
