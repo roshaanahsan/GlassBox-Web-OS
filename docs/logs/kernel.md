@@ -356,6 +356,18 @@
 - **Blockers:** #31–#41 and this stacked PR each need one UI review; merge in order.
 - **Next:** After K-017 merges, start **K-018 — In-memory file system and seed** on `kernel/K-018-filesystem`.
 
+### 2026-12-14 — Session 19 — K-018 in-memory file system
+
+- **Branch:** `kernel/K-018-filesystem`, stacked on `kernel/K-017-recovery` (PR #42), which is stacked on #41 → #40 → #39 → #38 → #37 → #36 → #35 → #34 → #33 → #32 → #31.
+- **Done:** Added `src/kernel/fs/path.ts` (`normalizePath`, `parentPath`, `baseName`), `src/kernel/fs/seed.ts` (the documented tree and demo file text), and `src/kernel/fs/file-system.ts` (the in-memory tree, per-process handle table, `fs:*` events, snapshot, reset, invariants). The facade now creates the file system, publishes `filesystem.snapshot()` in the kernel snapshot, closes handles from the process `onFree` hook, and resets the module on `reset()`. Added `tests/kernel/fs.test.ts` (13 tests).
+- **Decisions:** The file system never imports the process manager; a one-method `FileProcessPort.adjustOpenFileCount` mirrors handle counts into the PCB, exactly like the resource manager's port, which keeps the dependency graph acyclic. `normalizePath("")` returns `/` to match the mock, while relative paths and any `..` segment return `null` and become `INVALID_ARGUMENT`. `open` with mode `w` truncates like `fopen`; `rw` appends from the current body length because reads are handled by slicing and there is no seek in the contract. `mkdir` on an existing path and `unlink` on a non-empty directory return `IO_ERROR`; write beyond `MAX_FILE_SIZE_BYTES` also returns `IO_ERROR` and leaves the file untouched. Only mutations emit `fs:*` events (reads are silent), and file contents are deliberately excluded from the snapshot tree to keep it metadata-only. Read/write latency and the syscall layer stay in K-019.
+- **Tests:** `tests/kernel/fs.test.ts` (13 tests): path normalization and traversal rejection, `parentPath`/`baseName`, the exact seed tree and directory listings, create/read/write/close with events, truncate vs append, the 64 KB limit, invalid paths/directories/missing files, non-empty directory deletion, per-process handle ownership, death cleanup, reset restoring the seed and dropping handles, invariants, and the kernel's published/reset tree. Full suite 468 tests; typecheck, lint, and build pass.
+- **Commit/PR:** PR pending (stacked on #42).
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** #31–#42 and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-018 merges, start **K-019 — Syscall layer and file-system syscalls** on `kernel/K-019-syscalls`.
+
 ---
 
 ## 3. Current state
@@ -363,11 +375,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-017 — `REVIEW` (`kernel/K-017-recovery`, stacked on #41) |
+| Kernel task in progress | K-018 — `REVIEW` (`kernel/K-018-filesystem`, stacked on #42) |
 | Last merged kernel PR | #27 — K-006 (`428fab6`) |
-| Next kernel task | K-018 — In-memory file system and seed |
+| Next kernel task | K-019 — Syscall layer and file-system syscalls |
 | Open kernel requests | none |
-| Known blockers | #31–#41 and the stacked K-017 PR need one UI review each; merge in order |
+| Known blockers | #31–#42 and the stacked K-018 PR need one UI review each; merge in order |
 
 Update this table at the end of every session.
 
@@ -377,6 +389,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), #33 (K-008 SJF), #34 (K-009 stats), #35 (K-010 paging), #36 (K-011 faults), #37 (K-012 LRU), #38 (K-013 swap), #39 (K-014 OOM), #40 (K-015 resources), #41 (K-016 detection), then the K-017 recovery PR — and start K-018 in-memory file system on `kernel/K-018-filesystem`. `main` is `62938d1` until #31 merges.
+> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), #33 (K-008 SJF), #34 (K-009 stats), #35 (K-010 paging), #36 (K-011 faults), #37 (K-012 LRU), #38 (K-013 swap), #39 (K-014 OOM), #40 (K-015 resources), #41 (K-016 detection), #42 (K-017 recovery), then the K-018 file-system PR — and start K-019 syscall layer and file-system syscalls on `kernel/K-019-syscalls`. `main` is `62938d1` until #31 merges.
 
 If you are mid-task, say exactly where you stopped and what remains.
