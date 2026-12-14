@@ -36,6 +36,7 @@ import { createClock } from "./clock";
 import { createConfig } from "./config";
 import { createEventBus } from "./events/event-bus";
 import { createLogger } from "./events/logger";
+import { createFileSystem } from "./fs/file-system";
 import { createMemoryManager } from "./memory/memory-manager";
 import { selectOomVictim } from "./memory/oom";
 import { createProcessManager } from "./process/process-manager";
@@ -232,6 +233,26 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     resources.releaseAll(pid);
   });
 
+  // K-018: the file system owns the seeded tree and per-process handles. The
+  // port mirrors handle counts into the PCB; the free hook closes every handle
+  // the terminating process still owns.
+  const filesystem = createFileSystem({
+    bus,
+    now: () => clock.tick,
+    process: {
+      adjustOpenFileCount: (pid, delta) => {
+        const pcb = processManager.get(pid);
+
+        if (pcb !== undefined) {
+          pcb.openFileCount = Math.max(0, pcb.openFileCount + delta);
+        }
+      },
+    },
+  });
+  processManager.onFree((pid) => {
+    filesystem.closeAll(pid);
+  });
+
   // K-009: counters come from events, while CPU slices and completion averages
   // need values the events do not carry, so the facade records them directly.
   const stats = createStats({ bus, cpuTimelineLimit: config.cpuTimelineLimit });
@@ -277,14 +298,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
           victimPid: deadlockState.victimPid,
           recoveredAtTick: deadlockState.recoveredAtTick,
         },
-        filesystem: {
-          name: "/",
-          path: "/",
-          type: "directory",
-          sizeBytes: 0,
-          modifiedAtTick: 0,
-          children: [],
-        },
+        filesystem: filesystem.snapshot(),
         stats: stats.snapshot(),
         cpuTimeline: stats.timeline(),
         lastEventSeq: bus.lastSeq,
@@ -338,6 +352,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     stats.reset();
     memory.reset();
     resources.reset();
+    filesystem.reset();
     deadlockState = emptyDeadlockState();
     pendingDeadlock = null;
     processManager.reset();
