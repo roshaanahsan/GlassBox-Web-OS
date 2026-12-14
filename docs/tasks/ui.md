@@ -82,7 +82,7 @@
 | U-016 | Kernel log | P0 | U-012 | M | DONE | ui/U-016-kernel-log |
 | U-017 | Deadlock graph | P0 | U-012 | L | DONE | ui/U-017-deadlock-graph |
 | U-018 | Time controls, policy selectors, chaos buttons | P0 | U-012, U-003 | L | DONE | ui/U-018-controls |
-| U-019 | App-to-process lifecycle and terminated overlay | P0 | U-005, U-007–U-011 | M | REVIEW | ui/U-019-app-lifecycle |
+| U-019 | App-to-process lifecycle and terminated overlay | P0 | U-005, U-007–U-011 | M | DONE | ui/U-019-app-lifecycle |
 | U-020 | Responsive layout and accessibility | P1 | U-006, U-012 | M | DONE | ui/U-020-responsive-a11y |
 | U-021 | UI tests and visual polish | P1 | U-019 | L | TODO | — |
 | U-022 | Real kernel integration | P0 | K-021, U-019 | L | TODO | — |
