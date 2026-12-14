@@ -73,7 +73,7 @@
 | U-007 | Terminal app | P0 | U-005, U-003 | L | DONE | ui/U-007-terminal |
 | U-008 | Notepad app | P0 | U-005, U-003 | M | DONE | ui/U-008-notepad |
 | U-009 | Calculator app | P0 | U-005 | M | DONE | ui/U-009-calculator |
-| U-010 | File Explorer app | P0 | U-008, U-003 | L | REVIEW | ui/U-010-file-explorer |
+| U-010 | File Explorer app | P0 | U-008, U-003 | L | DONE | ui/U-010-file-explorer |
 | U-011 | Task Manager app | P0 | U-005, U-003 | M | TODO | — |
 | U-012 | X-Ray shell, mode badge, stats header | P0 | U-002 | M | DONE | ui/U-012-xray-shell |
 | U-013 | CPU timeline | P0 | U-012 | M | DONE | ui/U-013-cpu-timeline |
