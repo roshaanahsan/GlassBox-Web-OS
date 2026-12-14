@@ -73,7 +73,7 @@
 | U-007 | Terminal app | P0 | U-005, U-003 | L | DONE | ui/U-007-terminal |
 | U-008 | Notepad app | P0 | U-005, U-003 | M | DONE | ui/U-008-notepad |
 | U-009 | Calculator app | P0 | U-005 | M | DONE | ui/U-009-calculator |
-| U-010 | File Explorer app | P0 | U-008, U-003 | L | TODO | — |
+| U-010 | File Explorer app | P0 | U-008, U-003 | L | REVIEW | ui/U-010-file-explorer |
 | U-011 | Task Manager app | P0 | U-005, U-003 | M | TODO | — |
 | U-012 | X-Ray shell, mode badge, stats header | P0 | U-002 | M | DONE | ui/U-012-xray-shell |
 | U-013 | CPU timeline | P0 | U-012 | M | DONE | ui/U-013-cpu-timeline |
@@ -81,9 +81,9 @@
 | U-015 | Process state board | P0 | U-012 | M | DONE | ui/U-015-process-states |
 | U-016 | Kernel log | P0 | U-012 | M | DONE | ui/U-016-kernel-log |
 | U-017 | Deadlock graph | P0 | U-012 | L | DONE | ui/U-017-deadlock-graph |
-| U-018 | Time controls, policy selectors, chaos buttons | P0 | U-012, U-003 | L | REVIEW | ui/U-018-controls |
+| U-018 | Time controls, policy selectors, chaos buttons | P0 | U-012, U-003 | L | DONE | ui/U-018-controls |
 | U-019 | App-to-process lifecycle and terminated overlay | P0 | U-005, U-007–U-011 | M | TODO | — |
-| U-020 | Responsive layout and accessibility | P1 | U-006, U-012 | M | REVIEW | ui/U-020-responsive-a11y |
+| U-020 | Responsive layout and accessibility | P1 | U-006, U-012 | M | DONE | ui/U-020-responsive-a11y |
 | U-021 | UI tests and visual polish | P1 | U-019 | L | TODO | — |
 | U-022 | Real kernel integration | P0 | K-021, U-019 | L | TODO | — |
 | U-023 | Deployment, demo polish, release | P0 | U-022, K-021 | M | TODO | — |
@@ -383,12 +383,12 @@
 
 **Acceptance criteria:**
 
-- [ ] Seed tree renders correctly.
-- [ ] Navigation works with mouse and keyboard.
-- [ ] Creating/deleting updates Notepad and Terminal views.
-- [ ] Deleting a non-empty folder is blocked with a clear message.
-- [ ] Opening a file starts Notepad with the correct path.
-- [ ] No direct kernel imports.
+- [x] Seed tree renders correctly.
+- [x] Navigation works with mouse and keyboard.
+- [x] Creating/deleting updates Notepad and Terminal views.
+- [x] Deleting a non-empty folder is blocked with a clear message.
+- [x] Opening a file starts Notepad with the correct path.
+- [x] No direct kernel imports.
 
 **Files:** `src/apps/files/**`.
 

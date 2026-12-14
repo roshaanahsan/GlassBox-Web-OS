@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import styles from "./styles/app-shell.module.css";
 import type { RuntimeFactory } from "./runtime/kernel-provider";
@@ -15,6 +15,7 @@ import { Desktop } from "./ui/desktop/Desktop";
 import { planLaunch } from "./ui/desktop/launch-app";
 import { WindowManager } from "./ui/windows/WindowManager";
 import { WindowManagerProvider } from "./ui/windows/WindowManagerProvider";
+import { OpenFileContext } from "./ui/windows/open-file-context";
 import { useWindowActions, useWindows } from "./ui/windows/use-windows";
 import type { OpenWindowInput } from "./ui/windows/window-state";
 import { XRayPanel } from "./ui/xray/XRayPanel";
@@ -50,9 +51,10 @@ function DesktopShellLayout({
   const events = useEvents();
   const drawer = useMediaQuery(DRAWER_QUERY);
   const [launchError, setLaunchError] = useState<string | null>(null);
+  const fileRequestTokenRef = useRef(1);
 
-  const launch = useCallback(
-    (kind: AppKind) => {
+  const launchAppWindow = useCallback(
+    (kind: AppKind, fileRequest?: { path: string; token: number }) => {
       const plan = planLaunch(windows, kind);
 
       if (plan.type === "focus") {
@@ -62,6 +64,10 @@ function DesktopShellLayout({
           windowActions.restoreWindow(plan.windowId);
         } else {
           windowActions.focusWindow(plan.windowId);
+        }
+
+        if (fileRequest !== undefined) {
+          windowActions.setFileRequest(plan.windowId, fileRequest);
         }
 
         return;
@@ -75,9 +81,29 @@ function DesktopShellLayout({
       }
 
       setLaunchError(null);
-      windowActions.openWindow({ appKind: kind, pid: result.pid });
+      windowActions.openWindow(
+        fileRequest === undefined
+          ? { appKind: kind, pid: result.pid }
+          : { appKind: kind, pid: result.pid, fileRequest },
+      );
     },
     [kernelActions, windowActions, windows],
+  );
+
+  const launch = useCallback(
+    (kind: AppKind) => {
+      launchAppWindow(kind);
+    },
+    [launchAppWindow],
+  );
+
+  const openFileInNotepad = useCallback(
+    (path: string) => {
+      const token = fileRequestTokenRef.current;
+      fileRequestTokenRef.current += 1;
+      launchAppWindow("notepad", { path, token });
+    },
+    [launchAppWindow],
   );
 
   const resetSimulation = useCallback(() => {
@@ -120,7 +146,9 @@ function DesktopShellLayout({
             setLaunchError(null);
           }}
         >
-          <WindowManager />
+          <OpenFileContext.Provider value={openFileInNotepad}>
+            <WindowManager />
+          </OpenFileContext.Provider>
         </Desktop>
       </div>
       {drawer && xrayOpen ? (
