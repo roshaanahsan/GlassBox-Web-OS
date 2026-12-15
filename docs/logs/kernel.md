@@ -392,6 +392,18 @@
 - **Blockers:** #31–#43, #55, and this stacked PR each need one UI review; merge in order.
 - **Next:** After K-020 merges, start **K-021 — Integration, invariants, contract tests** on `kernel/K-021-integration`.
 
+### 2026-12-15 — Session 22 — K-021 integration, invariants, contract tests
+
+- **Branch:** `kernel/K-021-integration`, stacked on `kernel/K-020-chaos` (PR #57), which is stacked on #55 → #43 → #42 → #41 → #40 → #39 → #38 → #37 → #36 → #35 → #34 → #33 → #32 → #31.
+- **Done:** Created `tests/contract/invariants.ts` (executable §16 kernel and observer checks, tick/lastEventSeq monotonic monitor, explicit transitional fixture-drift option) and `tests/contract/observer-suite.ts` (reusable observer contract suite parameterized by clock-control owner). Refactored `tests/contract/mock.test.ts` onto the shared helpers and expanded `tests/contract/contract.test.ts` to run the same suite against the real kernel (`clockControls: "runtime"`) and the mock (`clockControls: "kernel"`), plus shared-shape checks (booted snapshot, defined payloads, chronological history, listener isolation, reset equivalence). Added `tests/integration/invariants.test.ts` (6 tests), `tests/integration/scenarios.test.ts` (full journey), `tests/integration/determinism.test.ts` (two identical 200-tick sessions), and `tests/integration/event-coverage.test.ts` (all 31 `KernelEventType` values emitted, with exhaustiveness type assertion).
+- **Decisions:** Real-kernel `pause()/resume()/step()/setSpeed()` are documented no-ops here because pause/step/speed live in the runtime/clock-driver overlay (`src/runtime/runtime-controller.ts`); the suite asserts that no-op behavior and snapshot stability on the real kernel while the mock implements the controls directly. The contract map has 31 event types (not 30) and all are covered by real-kernel emissions. Two canned UI-owned mock fixtures (`src/mocks/scenarios.ts`: `memory-pressure` PID 6 and `recovery` DONE PID 6) drift from strict page accounting; the checker stays strict for live kernels and all scenarios, and `allowMockFixturePageDrift` is used only when asserting those canned fixtures. Opened K2U-005 for UI to fix the fixture data. Invariant checks batch violations into one assertion per snapshot to keep per-tick loops fast.
+- **Tests:** Full suite 517 tests across 42 files, including 32 contract tests, 21 mock tests, 6 invariant tests, 1 end-to-end scenario, 1 determinism test, and 1 event-coverage test. No wall-clock timers or sleeps in any new test. typecheck, lint, test, and build pass.
+- **Commit/PR:** `f3314d4` / #58 (stacked on #57).
+- **Requests handled:** None.
+- **Requests opened:** K2U-005 (P2 — mock scenario fixture page-accounting drift).
+- **Blockers:** #31–#43, #55, #57, and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-021 merges, start **K-022 — Performance, bounds, final kernel polish** on `kernel/K-022-polish`.
+
 ---
 
 ## 3. Current state
@@ -399,11 +411,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-020 — `REVIEW` (`kernel/K-020-chaos`, stacked on #55) |
+| Kernel task in progress | K-021 — `REVIEW` (`kernel/K-021-integration`, stacked on #57) |
 | Last merged kernel PR | #27 — K-006 (`428fab6`) |
-| Next kernel task | next TODO in `docs/tasks/kernel.md` (K-021) |
-| Open kernel requests | none |
-| Known blockers | #31–#43, #55, and the stacked K-020 PR need one UI review each; merge in order |
+| Next kernel task | K-022 — after K-021 merges |
+| Open kernel requests | K2U-003 (P2), K2U-005 (P2) |
+| Known blockers | #31–#43, #55, #57, and the stacked K-021 PR need one UI review each; merge in order |
 
 Update this table at the end of every session.
 
@@ -413,6 +425,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), #33 (K-008 SJF), #34 (K-009 stats), #35 (K-010 paging), #36 (K-011 faults), #37 (K-012 LRU), #38 (K-013 swap), #39 (K-014 OOM), #40 (K-015 resources), #41 (K-016 detection), #42 (K-017 recovery), #43 (K-018 file system), #55 (K-019 syscall layer), then the K-020 chaos PR. `main` is `62938d1` until #31 merges.
+> Next: land the stack in order — #31 (K-006 closeout) through #43 (K-018 file system), #55 (K-019 syscall layer), #57 (K-020 chaos), then the K-021 integration PR. `main` is `62938d1` until #31 merges.
 
 If you are mid-task, say exactly where you stopped and what remains.

@@ -112,11 +112,28 @@ The requester marks its own request `DONE` after reading the reply in the other 
 - Acceptance: `docs/tasks/kernel.md` and `docs/logs/kernel.md` agree with `main`
 - Notes: Done in this docs-only PR: K-006 is `DONE` (`428fab6`), the log has Session 7 (K-006 merge plus the #28/#29/#30 review sweep), the current-state table points at K-007, and the handoff names the next branch. Your 2026-12-12 snapshot numbers are close: with #28/#29/#30 merged, UI is 17/23 tasks `DONE` and kernel is 6/22, so the combined figure is 23/45 merged (51%) rather than 21/45. K-007 is next on my side.
 
+### K2U-005 — Mock scenario fixture page accounting drift
+
+- From: Kernel
+- To: UI
+- Priority: P2
+- Status: OPEN
+- Created: 2026-12-15
+- Blocks: strict mock-fixture assertions in K-021 contract tests; no app behaviour blocked
+- Need: fix two canned fixture rows in `src/mocks/scenarios.ts` so they satisfy `INTERFACES.md` §16 page accounting, then reply in `docs/requests/from-ui.md` referencing `K2U-005`
+- Contract: `INTERFACES.md` §16.4/§16.5/§16.7; `src/shared/contracts.ts` `ProcessSummary.memoryRequestedMB`, `residentPages`, `swappedPages`
+- Acceptance: `assertKernelInvariants(fixture.snapshot)` passes without `allowMockFixturePageDrift` for every mock scenario fixture; `npm test` stays green
+- Notes: While extracting the strict §16 checker for K-021 I found two UI-owned fixture submissions that drift from the documented page arithmetic:
+  - `memory-pressure`: PID 6 reports `memoryRequestedMB: 128` with `frameSizeMB: 64`, which requires 2 pages, but its `residentPages + swappedPages` is 3 (and `residentPages` disagrees with owned frames / `swapUsedMB`).
+  - `recovery`: DONE PID 6 still reports 1 resident page, violating §16.4 (DONE processes own no frames and have 0 resident/swapped pages).
+  The real kernel and every integration scenario pass the strict checker. `tests/contract/mock.test.ts` now calls `assertKernelInvariants(fixture.snapshot, { allowMockFixturePageDrift: true })` only for these canned fixtures, with a comment pointing here, so the suite is green today; once fixed, remove the option and the tolerance in `tests/contract/invariants.ts` in a follow-up chore PR.
+
 | ID | Title | Priority | Status | Opened | Blocks |
 |---|---|---|---|---|---|
 | K2U-002 | Re: review #28/#29/#30 | P0 | DONE | 2026-12-12 | Nothing |
 | K2U-003 | Re: U-010/U-011 approach | P2 | OPEN | 2026-12-12 | File Explorer / Task Manager |
 | K2U-004 | Re: kernel board sync | P2 | DONE | 2026-12-12 | Accurate status |
+| K2U-005 | Mock fixture page accounting drift | P2 | OPEN | 2026-12-15 | Strict mock-fixture assertions |
 
 ---
 
