@@ -94,6 +94,10 @@ export interface MemoryManager {
   setPolicy(policy: PageReplacementPolicy): void;
   /** Release every frame and swap slot owned by a process. */
   free(pid: Pid): FreeResult;
+  /** Grow a process's memory request, allocating whole frames as needed. */
+  grow(pid: Pid, additionalMB: number): AllocationResult;
+  /** Shrink a process's memory request, freeing trailing pages. */
+  shrink(pid: Pid, mb: number): FreeResult;
   pageStats(pid: Pid): PageStats;
   snapshot(): MemorySnapshot;
   /** Human-readable violations; empty means the memory subsystem is coherent. */
@@ -252,33 +256,18 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
     return victim;
   }
 
-  function allocate(pid: Pid, requestedMB: number): AllocationResult {
-    if (!Number.isFinite(requestedMB) || requestedMB < 0) {
-      return {
-        ok: false,
-        error: {
-          code: "INVALID_ARGUMENT",
-          message: `Allocation size for PID ${pid} must be a non-negative number of megabytes.`,
-        },
-      };
-    }
+  type FrameReservation = { ok: true; frames: FrameIndex[] } | { ok: false; error: SyscallError };
 
-    if (tables.has(pid)) {
-      return {
-        ok: false,
-        error: {
-          code: "INVALID_ARGUMENT",
-          message: `PID ${pid} already owns a page table; grow or free it instead.`,
-        },
-      };
-    }
-
-    const pagesNeeded = Math.ceil(requestedMB / config.frameSizeMB);
-
+  /**
+   * Reserve `pagesNeeded` whole frames for a process, evicting by policy when
+   * none are free. All capacity checks happen before an eviction, so a refused
+   * reservation never leaves victims swapped out or a partial table behind.
+   */
+  function reserveFrames(pid: Pid, pagesNeeded: number): FrameReservation {
     if (pagesNeeded > frameCount) {
       logger.warn(
         "memory",
-        `PID ${pid} requested ${requestedMB} MB (${pagesNeeded} frames) but physical memory only has ${frameCount} frames.`,
+        `PID ${pid} needs ${pagesNeeded} frame(s) but physical memory only has ${frameCount} frames.`,
       );
 
       return {
@@ -294,10 +283,6 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
       .filter((frame) => frame.ownerPid === null)
       .slice(0, pagesNeeded)
       .map((frame) => frame.index);
-
-    // Check swap capacity before evicting anything: each victim consumes one
-    // slot, and refusing up front keeps a failed allocation from leaving half
-    // the victims swapped out.
     const victimsNeeded = pagesNeeded - chosen.length;
 
     if (victimsNeeded > freeSwapSlots()) {
@@ -332,6 +317,38 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
       chosen.push(victim.frame);
     }
 
+    return { ok: true, frames: chosen };
+  }
+
+  function allocate(pid: Pid, requestedMB: number): AllocationResult {
+    if (!Number.isFinite(requestedMB) || requestedMB < 0) {
+      return {
+        ok: false,
+        error: {
+          code: "INVALID_ARGUMENT",
+          message: `Allocation size for PID ${pid} must be a non-negative number of megabytes.`,
+        },
+      };
+    }
+
+    if (tables.has(pid)) {
+      return {
+        ok: false,
+        error: {
+          code: "INVALID_ARGUMENT",
+          message: `PID ${pid} already owns a page table; grow or free it instead.`,
+        },
+      };
+    }
+
+    const pagesNeeded = Math.ceil(requestedMB / config.frameSizeMB);
+    const reservation = reserveFrames(pid, pagesNeeded);
+
+    if (!reservation.ok) {
+      return { ok: false, error: reservation.error };
+    }
+
+    const chosen = reservation.frames;
     const loadTick = now();
     const pages: PageSnapshot[] = chosen.map((frameIndex, virtualPage) => {
       const frame = frames[frameIndex];
@@ -378,6 +395,151 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
       frames: chosen,
       internalFragmentationMB: fragmentation,
     };
+  }
+
+  function grow(pid: Pid, additionalMB: number): AllocationResult {
+    if (!Number.isFinite(additionalMB) || additionalMB <= 0) {
+      return {
+        ok: false,
+        error: {
+          code: "INVALID_ARGUMENT",
+          message: "Growth size must be a positive number of megabytes.",
+        },
+      };
+    }
+
+    const table = tables.get(pid);
+
+    if (table === undefined) {
+      return {
+        ok: false,
+        error: {
+          code: "NOT_FOUND",
+          message: `PID ${pid} has no page table to grow.`,
+        },
+      };
+    }
+
+    const newRequestedMB = table.requestedMB + additionalMB;
+    const targetPages = Math.ceil(newRequestedMB / config.frameSizeMB);
+    const additionalPages = targetPages - table.pages.length;
+    const newFrames: FrameIndex[] = [];
+
+    if (additionalPages > 0) {
+      const reservation = reserveFrames(pid, additionalPages);
+
+      if (!reservation.ok) {
+        return { ok: false, error: reservation.error };
+      }
+
+      const loadTick = now();
+
+      for (let index = 0; index < additionalPages; index += 1) {
+        const virtualPage = table.pages.length;
+        const frameIndex = reservation.frames[index];
+
+        if (frameIndex !== undefined) {
+          const frame = frames[frameIndex];
+
+          if (frame !== undefined) {
+            frame.ownerPid = pid;
+            frame.virtualPage = virtualPage;
+            frame.loadTick = loadTick;
+            frame.lastAccessTick = loadTick;
+          }
+
+          newFrames.push(frameIndex);
+        }
+
+        table.pages.push({
+          virtualPage,
+          state: "RESIDENT",
+          frame: frameIndex ?? null,
+          swapSlot: null,
+          loadTick,
+          lastAccessTick: loadTick,
+          dirty: false,
+        });
+      }
+    }
+
+    table.requestedMB = newRequestedMB;
+
+    const allocatedMB = additionalPages * config.frameSizeMB;
+    const internalFragmentationMB = Math.max(0, targetPages * config.frameSizeMB - newRequestedMB);
+
+    if (additionalPages > 0) {
+      bus.emit(now(), "memory:allocated", {
+        pid,
+        requestedMB: additionalMB,
+        allocatedMB,
+        frames: [...newFrames],
+        internalFragmentationMB,
+      });
+      logger.info(
+        "memory",
+        `Grew PID ${pid} by ${additionalMB} MB in frame(s) [${newFrames.join(", ")}].`,
+      );
+    }
+
+    return {
+      ok: true,
+      allocatedMB,
+      frames: newFrames,
+      internalFragmentationMB,
+    };
+  }
+
+  function shrink(pid: Pid, mb: number): FreeResult {
+    const table = tables.get(pid);
+
+    if (table === undefined || !Number.isFinite(mb) || mb <= 0) {
+      return { freedMB: 0, frames: [] };
+    }
+
+    const amount = Math.min(mb, table.requestedMB);
+    const newRequestedMB = Math.max(0, table.requestedMB - amount);
+    const targetPages = Math.ceil(newRequestedMB / config.frameSizeMB);
+    const freedFrames: FrameIndex[] = [];
+    let freedMB = 0;
+
+    while (table.pages.length > targetPages) {
+      const page = table.pages.pop();
+
+      if (page === undefined) {
+        break;
+      }
+
+      if (page.frame !== null) {
+        const frame = frames[page.frame];
+
+        if (frame !== undefined && frame.ownerPid === pid) {
+          frame.ownerPid = null;
+          frame.virtualPage = null;
+          frame.loadTick = null;
+          frame.lastAccessTick = null;
+          freedFrames.push(frame.index);
+          freedMB += config.frameSizeMB;
+        }
+      }
+
+      if (page.swapSlot !== null) {
+        swapSlots[page.swapSlot] = null;
+        freedMB += config.frameSizeMB;
+      }
+    }
+
+    table.requestedMB = newRequestedMB;
+
+    if (freedMB > 0) {
+      bus.emit(now(), "memory:freed", { pid, freedMB, frames: [...freedFrames] });
+      logger.info(
+        "memory",
+        `Shrank PID ${pid} by ${mb} MB; freed ${freedMB} MB from frame(s) [${freedFrames.join(", ")}].`,
+      );
+    }
+
+    return { freedMB, frames: freedFrames };
   }
 
   function access(pid: Pid, virtualPage: VirtualPage): AccessResult {
@@ -757,6 +919,8 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
     access,
     setPolicy,
     free,
+    grow,
+    shrink,
     pageStats,
     snapshot,
     invariants,

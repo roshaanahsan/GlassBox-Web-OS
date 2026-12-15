@@ -400,8 +400,9 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
   }
 
   /**
-   * Wake simulated-I/O waits whose deadline has arrived. A woke process gets a
-   * fresh burst and a clean quantum before it re-enters the ready queue.
+   * Wake simulated-I/O and child waits whose completion has arrived. A woke
+   * process gets a fresh burst and a clean quantum before it re-enters the
+   * ready queue.
    */
   function wakeCompleted(): Pid[] {
     const currentTick = now();
@@ -411,10 +412,20 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
       if (pcb.state !== "WAITING" || pcb.waitingFor === null) {
         continue;
       }
-      if (pcb.waitingFor.kind !== "io") {
-        continue;
-      }
-      if (pcb.waitingFor.wakeAtTick > currentTick) {
+
+      const waitingFor = pcb.waitingFor;
+
+      if (waitingFor.kind === "io") {
+        if (waitingFor.wakeAtTick > currentTick) {
+          continue;
+        }
+      } else if (waitingFor.kind === "child") {
+        const child = processes.get(waitingFor.childPid);
+
+        if (child !== undefined && child.state !== "DONE") {
+          continue;
+        }
+      } else {
         continue;
       }
 
