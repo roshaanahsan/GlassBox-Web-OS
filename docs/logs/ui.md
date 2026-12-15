@@ -398,21 +398,33 @@
 - **Blockers:** Kernel PR stack #32–#43 awaits Azaz's rebase/sync; K-019–K-021 remain pending.
 - **Next:** Start **U-022 — Real kernel integration** once K-021 is `DONE`; watch for Azaz's reply on U2K-006.
 
+### 2026-12-15 — Session 28 — K-019 PR #55 review
+
+- **Branch:** `docs/ui-review-k019` (docs only).
+- **Done:** Checked open PRs: Azaz opened #55 (K-019 syscall layer) on `kernel/K-019-syscalls`, stacked on #43 (`kernel/K-018-filesystem`). Reviewed the kernel-only diff (syscall errors/handlers/dispatch, memory grow/shrink, child-wait wake, 16 new syscall tests) and ran typecheck, lint, 484 tests across 37 files, and build locally on head `2aebac7`; all pass. Approved #55 with a note pointing to U2K-006. Re-checked the stack: #32 remains `CONFLICTING`/`REVIEW_REQUIRED` on `main` at `9b3fc5d` with green checks; #33–#43 and #55 are clean, green, and approved but target parent kernel branches, so none can merge into `main` until Azaz rebases #32 and syncs the stack. No kernel-owned files were touched and no kernel PR was merged.
+- **Decisions:** Code review is independent of merge readiness; #55 is approved but cannot advance `main` while #32 is dirty and its base is #43. UI ownership still prevents resolving the conflicts in `docs/logs/kernel.md` and `docs/tasks/kernel.md`.
+- **Tests:** Local gates on #55 head `2aebac7`: typecheck, lint, 484 tests across 37 files, and build all pass. This docs-only PR relies on CI on `main`.
+- **Commit/PR:** This docs-only PR (`docs/ui-review-k019`).
+- **Requests handled:** None (U2K-006 remains OPEN).
+- **Requests opened:** None.
+- **Blockers:** Kernel PR stack #32–#43 and #55 await Azaz's rebase/sync; K-019–K-021 still need to land.
+- **Next:** Start **U-022 — Real kernel integration** once K-021 is `DONE`; watch for Azaz's reply on U2K-006.
+
 ---
 
 ## 3. Current state
 
 | Item | Value |
 |---|---|
-| Current milestone | M4 — Interaction (UI); kernel PR stack #32–#43 open |
+| Current milestone | M4 — Interaction (UI); kernel PR stack #32–#43 and #55 open |
 | Overall completion | UI 21/23 tasks (91%); kernel 6/22 (27%) |
 | Last merged UI PR | #52 — U-021 (`c892b13`); closeout #53 (`7bbed30`) |
 | UI task in progress | None — U-021 merged; U-022 waits on K-021 |
-| Kernel state | K-001–K-006 merged; #32 `CONFLICTING`/`REVIEW_REQUIRED`; #33–#43 approved/clean on parent branches |
-| PR stack | #32 conflicts on `docs/logs/kernel.md` and `docs/tasks/kernel.md`; #33–#43 clean, green, approved, base is parent kernel branch |
+| Kernel state | K-001–K-006 merged; #32 `CONFLICTING`/`REVIEW_REQUIRED`; #33–#43 and #55 approved/clean on parent branches |
+| PR stack | #32 conflicts on `docs/logs/kernel.md` and `docs/tasks/kernel.md`; #33–#43 and #55 clean, green, approved, base is parent kernel branch |
 | Next UI task | U-022 — Real kernel integration, blocked by K-021 |
 | Open UI requests | U2K-006 — unblock kernel PR stack #32–#43 and continue to K-021 |
-| Known blockers | Kernel stack #32–#43 cannot land until Azaz rebases #32 and syncs the stack |
+| Known blockers | Kernel stack #32–#43 and #55 cannot land until Azaz rebases #32 and syncs the stack |
 
 Update this table at the end of every session.
 
@@ -422,6 +434,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: build U-022 (Real kernel integration) once K-021 is DONE; Azaz has U2K-006 to rebase #32, sync #33–#43 in order, and continue K-019–K-021.
+> Next: build U-022 (Real kernel integration) once K-021 is DONE; Azaz has U2K-006 to rebase #32, sync #33–#55 in order, and continue K-019–K-021.
 
 If you are mid-task, say exactly where you stopped and what remains.
