@@ -374,6 +374,18 @@
 - **Blockers:** Kernel stack still parked on #32's task/log conflict; UI has no blockers.
 - **Next:** Build **U-021 — UI tests and visual polish** on `ui/U-021-tests-polish`.
 
+### 2026-12-15 — Session 26 — U-021 UI tests and visual polish
+
+- **Branch:** `ui/U-021-tests-polish`, from `main` at `07e9a5c`.
+- **Done:** Added a jsdom React Testing Library harness and 28 interaction tests across five suites: window focus/minimise/maximise/close confirmation/failed close/one-window-per-app, launcher keyboard movement and reset confirmation, terminal `ps`/`kill`/history/clear, task-manager sort/filter/kill, and X-Ray pause/step/resume/speed/policies/chaos/log filters/process pinning/frame inspection. Added the shared `Toast` component and moved the taskbar launch error onto it. Added pressed states for buttons, icon buttons, launcher items, and window tasks, plus the pre-boot X-Ray loading state (`aria-busy`, "Booting" footer status, info-coloured dot). Marked U-021 `DONE`.
+- **Decisions:** Interaction tests render the real `DesktopShell` against the mock runtime with clock timers that never fire, so every step is a user action and no test depends on elapsed time. Assertions use roles, accessible names, and visible text; `data-*` checks were removed from the RTL suites. The jsdom setup fails a test that logs `console.error`, and the shared `matchMedia`/measured-rect shims mirror the U-020 breakpoints. The toast stays until explicitly dismissed because a demo viewer may be reading the X-Ray panel when a syscall fails. jsdom is pinned to 26.1.0: jsdom 31 requires Node 22.22+, while `engines` and CI use Node 20. No shared contract, kernel, or production configuration change.
+- **Tests:** On PR #52 head `8635994`, typecheck, lint, the full suite (371 passing across 32 files), and build passed on CI's Node 20 as well as locally on Node 24. A local Node 20.20.2 run reproduced the full 371-test pass before pushing. Headless Chrome at 1536×864 (100%) and 1366×768 at 125% zoom (1092×614 CSS pixels) confirmed the 23 rem panel, collapsed taskbar brand, and usable window workspace.
+- **Commit/PR:** `a2f45b3` plus the Node 20 lock fix `8635994` / PR #52 (https://github.com/roshaanahsan/GlassBox-Web-OS/pull/52), squash-merged as `c892b13`; the remote branch was already gone, so the delete returned 422.
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** U-022 and U-023 wait on K-021; the kernel stack still waits on #32's task/log conflict. UI has no actionable task until K-021 is `DONE`.
+- **Next:** Build **U-022 — Real kernel integration** when K-021 lands; until then, keep the kernel stack parked and do not invent UI work.
+
 ---
 
 ## 3. Current state
@@ -381,12 +393,12 @@
 | Item | Value |
 |---|---|
 | Current milestone | M4 — Interaction (UI); kernel completing memory and paging |
-| Overall completion | UI 20/23 tasks (87%, ~85% size-weighted); kernel 6/22 (27%) |
-| Last merged UI PR | #50 — U-019 (`2bfc7ae`) |
-| UI task in progress | None — U-019 merged; U-021 queued |
+| Overall completion | UI 21/23 tasks (91%); kernel 6/22 (27%) |
+| Last merged UI PR | #52 — U-021 (`c892b13`) |
+| UI task in progress | None — U-021 merged; U-022 waits on K-021 |
 | Kernel state | K-001–K-006 merged; K-007 `/ #32` blocked by a docs conflict, #33–#43 approved and queued |
 | PR stack | #32 `dirty`; #33–#43 clean, green, approved, and waiting on their parents |
-| Next UI task | U-021 — UI tests and visual polish on `ui/U-021-tests-polish` |
+| Next UI task | U-022 — Real kernel integration, blocked by K-021 |
 | Open UI requests | None |
 | Known blockers | Kernel stack #32–#43 cannot land until #32's task/log conflict is resolved |
 
@@ -398,6 +410,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: build U-021 — UI tests and visual polish on `ui/U-021-tests-polish`; keep the kernel stack parked until #32's task/log conflict is resolved and #33–#43 can land in order.
+> Next: build U-022 (Real kernel integration) once K-021 is DONE; until then, keep the kernel stack parked until #32's task/log conflict is resolved and #33–#43 can land in order.
 
 If you are mid-task, say exactly where you stopped and what remains.
