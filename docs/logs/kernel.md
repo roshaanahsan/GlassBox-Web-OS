@@ -380,6 +380,18 @@
 - **Blockers:** #31–#43 and this stacked PR each need one UI review; merge in order.
 - **Next:** After K-019 merges, continue with the next TODO kernel task in `docs/tasks/kernel.md`.
 
+### 2026-12-15 — Session 21 — K-020 chaos scenarios
+
+- **Branch:** `kernel/K-020-chaos`, stacked on `kernel/K-019-syscalls` (PR #55), which is stacked on #43 → #42 → #41 → #40 → #39 → #38 → #37 → #36 → #35 → #34 → #33 → #32 → #31.
+- **Done:** Implemented `injectChaos` for `memory-leak` and `fork-bomb` in `src/kernel/kernel.ts` (boot guard, duplicate-process guard, spawn, `chaos:injected` event, `warn` log, and K-017 delegation for `force-deadlock`). Added `advanceMemoryLeakScenario()` and `advanceForkBombScenario()` to the post-tick phase: one fires per interval via `tick % intervalTicks`, memory-leak grows by 32 MB through `memory.grow` with OOM resolution and one retry, and fork-bomb spawns two children per interval until the process limit with clean typed-failure logging. Added `tests/integration/chaos.test.ts` (7 tests) and updated `tests/kernel/kernel.test.ts` for the boot guard.
+- **Decisions:** Scenario activity is derived from live processes in the process table (kind + non-DONE), so there is no extra chaos state to drift or forget; `reset()` clears processes and memory, and the next injection starts cleanly. Both periodic effects run in the post-tick phase before the K-017 script, gated on global tick modulo matching the mock. Memory-leak growth reuses `memory.grow` and the existing `resolveOom` path (`neededMB = frameSizeMB` as the frame-level request, matching the mock's `handleOom`), keeps `pcb.memoryRequestedMB` in sync on success, and logs `error` on failure; fork-bomb stops a round on the first typed spawn failure and logs `warn` without throwing. `injectChaos` returns `INVALID_STATE` before boot to match the mock (replacing the old `NOT_IMPLEMENTED` expectation).
+- **Tests:** `tests/integration/chaos.test.ts` (7 tests): pre-boot rejection with no events, memory-leak 30-tick growth and duplicate guard, swap/OOM under memory pressure with victim kill and retry, fork-bomb 30-tick spawning and duplicate guard, stop at the 64-process limit with clean warning and repeat ticks, delegated force-deadlock recovery within 30 ticks, and reset clearing all effects before re-injection. Full suite 491 tests; typecheck, lint, and build pass.
+- **Commit/PR:** `bd94daf` / #57 (stacked on #55).
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** #31–#43, #55, and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-020 merges, start **K-021 — Integration, invariants, contract tests** on `kernel/K-021-integration`.
+
 ---
 
 ## 3. Current state
@@ -387,11 +399,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-019 — `REVIEW` (`kernel/K-019-syscalls`, stacked on #43) |
+| Kernel task in progress | K-020 — `REVIEW` (`kernel/K-020-chaos`, stacked on #55) |
 | Last merged kernel PR | #27 — K-006 (`428fab6`) |
-| Next kernel task | next TODO in `docs/tasks/kernel.md` |
+| Next kernel task | next TODO in `docs/tasks/kernel.md` (K-021) |
 | Open kernel requests | none |
-| Known blockers | #31–#43 and the stacked K-019 PR need one UI review each; merge in order |
+| Known blockers | #31–#43, #55, and the stacked K-020 PR need one UI review each; merge in order |
 
 Update this table at the end of every session.
 
@@ -401,6 +413,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), #33 (K-008 SJF), #34 (K-009 stats), #35 (K-010 paging), #36 (K-011 faults), #37 (K-012 LRU), #38 (K-013 swap), #39 (K-014 OOM), #40 (K-015 resources), #41 (K-016 detection), #42 (K-017 recovery), #43 (K-018 file system), then the K-019 syscall-layer PR. `main` is `62938d1` until #31 merges.
+> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), #33 (K-008 SJF), #34 (K-009 stats), #35 (K-010 paging), #36 (K-011 faults), #37 (K-012 LRU), #38 (K-013 swap), #39 (K-014 OOM), #40 (K-015 resources), #41 (K-016 detection), #42 (K-017 recovery), #43 (K-018 file system), #55 (K-019 syscall layer), then the K-020 chaos PR. `main` is `62938d1` until #31 merges.
 
 If you are mid-task, say exactly where you stopped and what remains.

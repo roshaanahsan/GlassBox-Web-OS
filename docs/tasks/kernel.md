@@ -83,7 +83,7 @@
 | K-017 | Deadlock recovery and forced scenario | P0 | K-016 | M | REVIEW | kernel/K-017-recovery |
 | K-018 | In-memory file system and seed | P0 | K-004 | L | REVIEW | kernel/K-018-filesystem |
 | K-019 | Syscall layer and file-system syscalls | P0 | K-018 | L | REVIEW | kernel/K-019-syscalls |
-| K-020 | Chaos scenarios and scenario wiring | P0 | K-014, K-017, K-019 | M | TODO | — |
+| K-020 | Chaos scenarios and scenario wiring | P0 | K-014, K-017, K-019 | M | REVIEW | kernel/K-020-chaos |
 | K-021 | Integration, invariants, contract tests | P0 | K-020 | L | TODO | — |
 | K-022 | Performance, bounds, final kernel polish | P1 | K-021 | M | TODO | — |
 
@@ -716,13 +716,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Each button produces a visible, logged effect.
-- [ ] Repeated injection does not duplicate the scenario.
-- [ ] Fork bomb stops cleanly at 64 processes.
-- [ ] Memory leak can reach swap and OOM.
-- [ ] Reset clears all chaos state.
+- [x] Each button produces a visible, logged effect.
+- [x] Repeated injection does not duplicate the scenario.
+- [x] Fork bomb stops cleanly at 64 processes.
+- [x] Memory leak can reach swap and OOM.
+- [x] Reset clears all chaos state.
 
 **Files:** `src/kernel/kernel.ts`, `src/kernel/process/workload.ts`, `tests/integration/chaos.test.ts`.
+
+**Implementation notes:** `injectChaos` requires a booted kernel (`INVALID_STATE` before boot, matching the mock) and runs through `applyMutation`. `memory-leak` and `fork-bomb` reject a second live process of the same kind with `INVALID_STATE`, spawn their scenario process, emit `chaos:injected` with the contract `details`, and log a `warn` on `chaos`; `force-deadlock` stays delegated to K-017. `runPostTick` now advances the memory-leak and fork-bomb scenarios before the K-017 deadlock script. Both scenarios gate on the global tick modulo `CHAOS.*.intervalTicks` so they fire exactly once per interval: each live `memory-leak` process calls `memory.grow(pid, 32)` and updates `pcb.memoryRequestedMB`, retrying once after `resolveOom` (with `neededMB = frameSizeMB`, matching the mock's frame-level OOM) and logging growth at `warn` or failure at `error`; each live `fork-bomb` parent spawns two `fork-bomb-child` processes with its `pid` as `parentPid`, logging the first typed spawn failure at `warn` and stopping that round cleanly. The scenarios have no separate mutable state beyond the scenario processes, so `reset()` clears them with the process table and memory manager. `tests/integration/chaos.test.ts` (7 tests) covers pre-boot rejection, the first 30 ticks of the leak and fork bomb, duplicate guards, swap and OOM pressure, the 64-process limit and clean spawn-failure warning, delegated force-deadlock recovery, and reset followed by re-injection. Full suite 491 tests; typecheck, lint, and build pass.
 
 ---
 
