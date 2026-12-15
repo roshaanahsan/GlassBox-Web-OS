@@ -57,6 +57,10 @@
   color: var(--color-text);
 }
 
+.button:active {
+  background: var(--color-surface-active);
+}
+
 .button[data-focused="true"] {
   border-color: var(--color-accent);
   background: var(--color-accent-soft);

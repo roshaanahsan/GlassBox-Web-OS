@@ -55,6 +55,10 @@
   background: var(--color-surface-hover);
 }
 
+.item:active {
+  background: var(--color-surface-active);
+}
+
 .item:focus-visible {
   border-color: var(--color-accent);
   background: var(--color-accent-soft);

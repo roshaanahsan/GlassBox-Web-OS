@@ -104,3 +104,7 @@
 .statusDot[data-state="paused"] {
   background: var(--color-warning);
 }
+
+.statusDot[data-state="booting"] {
+  background: var(--color-info);
+}

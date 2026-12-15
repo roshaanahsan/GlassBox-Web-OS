@@ -22,6 +22,11 @@
   color: var(--color-text);
 }
 
+.iconButton:active:not(:disabled) {
+  background: var(--color-surface-active);
+  transform: translateY(1px);
+}
+
 .iconButton:disabled {
   cursor: not-allowed;
   opacity: var(--opacity-disabled);
