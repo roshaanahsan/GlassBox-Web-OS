@@ -82,7 +82,7 @@
 | K-016 | Wait-for graph, deadlock detection, freeze | P0 | K-015 | L | REVIEW | kernel/K-016-deadlock |
 | K-017 | Deadlock recovery and forced scenario | P0 | K-016 | M | REVIEW | kernel/K-017-recovery |
 | K-018 | In-memory file system and seed | P0 | K-004 | L | REVIEW | kernel/K-018-filesystem |
-| K-019 | Syscall layer and file-system syscalls | P0 | K-018 | L | TODO | — |
+| K-019 | Syscall layer and file-system syscalls | P0 | K-018 | L | REVIEW | kernel/K-019-syscalls |
 | K-020 | Chaos scenarios and scenario wiring | P0 | K-014, K-017, K-019 | M | TODO | — |
 | K-021 | Integration, invariants, contract tests | P0 | K-020 | L | TODO | — |
 | K-022 | Performance, bounds, final kernel polish | P1 | K-021 | M | TODO | — |
@@ -684,14 +684,16 @@
 
 **Acceptance criteria:**
 
-- [ ] Unknown syscall returns `NOT_IMPLEMENTED`.
-- [ ] Invalid PID/state/args return typed errors.
-- [ ] Mode is `KERNEL` only during execution; `activeSyscall` is set and cleared.
-- [ ] Blocking calls return `outcome: "blocked"` and wake correctly.
-- [ ] `listProcesses` returns sorted summaries with no live objects.
-- [ ] Every expected error is logged.
+- [x] Unknown syscall returns `NOT_IMPLEMENTED`.
+- [x] Invalid PID/state/args return typed errors.
+- [x] Mode is `KERNEL` only during execution; `activeSyscall` is set and cleared.
+- [x] Blocking calls return `outcome: "blocked"` and wake correctly.
+- [x] `listProcesses` returns sorted summaries with no live objects.
+- [x] Every expected error is logged.
 
-**Files:** `src/kernel/syscall/**`, `tests/kernel/syscall.test.ts`.
+**Files:** `src/kernel/syscall/**`, `src/kernel/memory/memory-manager.ts`, `src/kernel/process/process-manager.ts`, `src/kernel/kernel.ts`, `tests/kernel/syscall.test.ts`.
+
+**Implementation notes:** `errors.ts` owns the result constructors (`ok`, `fail`, `notImplemented`) and argument guards. `handlers.ts` implements every contract syscall. Dispatch validates the caller (missing/DONE → `NOT_FOUND` without mode events), emits `syscall:entered`, flips the facade to `KERNEL` with `activeSyscall = {pid, name, startedTick}`, emits `kernel:mode-changed`, runs the handler under `try/finally` so a bug can never leave KERNEL mode, restores `USER`, and emits `syscall:exited` with `ok`/`blocked`/`error` plus the error code. Errors are logged at `warn` with `source: "syscall"`; blocking calls are logged at `info`. Per-call rules: `yield`, `sleep`, `requestResource`, `wait`, `read`, and `write` require `RUNNING`; `spawn`, `exit`, `kill`, `alloc`, `free`, and the non-blocking FS calls accept any live caller (the process state machine forbids `READY → WAITING`, so only a RUNNING process can park). `sleep` and read/write set `waitingFor.kind = "io"` with `wakeAtTick = tick + ticks` or `tick + FILE_IO_LATENCY_TICKS`, transition to `WAITING`, and return `blocked`; `wakeCompleted` now also wakes `kind: "child"` waits when the child is DONE or missing, and the existing tick-3 resolution returns the process to READY. FS calls perform the data operation immediately and then park for read/write only (the task spec), matching the mock's data timing. `read`/`write` verify the caller is RUNNING before touching the file system, so a refused write leaves file contents and the handle offset unchanged. `alloc`/`free` use new `memory.grow`/`memory.shrink` helpers that reserve or release whole frames with the same eviction and swap pre-checks as `allocate`, update the PCB request, and emit `memory:allocated`/`memory:freed`. `listProcesses` filters DONE rows and keeps PID order. The facade publishes `syscalls.mode()`/`activeSyscall()` instead of the constants and resets them. Tests cover dispatch mode/active sequencing, unknown PID (log only, no mode events), error logging, unknown names, process/memory/FS/resource/wait success and error paths, two-tick read/write blocking and wake, handle ownership, and INVALID_STATE for a READY caller. Full suite 484 tests; typecheck, lint, and build pass.
 
 ---
 

@@ -362,11 +362,23 @@
 - **Done:** Added `src/kernel/fs/path.ts` (`normalizePath`, `parentPath`, `baseName`), `src/kernel/fs/seed.ts` (the documented tree and demo file text), and `src/kernel/fs/file-system.ts` (the in-memory tree, per-process handle table, `fs:*` events, snapshot, reset, invariants). The facade now creates the file system, publishes `filesystem.snapshot()` in the kernel snapshot, closes handles from the process `onFree` hook, and resets the module on `reset()`. Added `tests/kernel/fs.test.ts` (13 tests).
 - **Decisions:** The file system never imports the process manager; a one-method `FileProcessPort.adjustOpenFileCount` mirrors handle counts into the PCB, exactly like the resource manager's port, which keeps the dependency graph acyclic. `normalizePath("")` returns `/` to match the mock, while relative paths and any `..` segment return `null` and become `INVALID_ARGUMENT`. `open` with mode `w` truncates like `fopen`; `rw` appends from the current body length because reads are handled by slicing and there is no seek in the contract. `mkdir` on an existing path and `unlink` on a non-empty directory return `IO_ERROR`; write beyond `MAX_FILE_SIZE_BYTES` also returns `IO_ERROR` and leaves the file untouched. Only mutations emit `fs:*` events (reads are silent), and file contents are deliberately excluded from the snapshot tree to keep it metadata-only. Read/write latency and the syscall layer stay in K-019.
 - **Tests:** `tests/kernel/fs.test.ts` (13 tests): path normalization and traversal rejection, `parentPath`/`baseName`, the exact seed tree and directory listings, create/read/write/close with events, truncate vs append, the 64 KB limit, invalid paths/directories/missing files, non-empty directory deletion, per-process handle ownership, death cleanup, reset restoring the seed and dropping handles, invariants, and the kernel's published/reset tree. Full suite 468 tests; typecheck, lint, and build pass.
-- **Commit/PR:** PR pending (stacked on #42).
+- **Commit/PR:** `179a5b3` / #43.
 - **Requests handled:** None.
 - **Requests opened:** None.
-- **Blockers:** #31–#42 and this stacked PR each need one UI review; merge in order.
+- **Blockers:** #31–#43 each need one UI review; merge in order.
 - **Next:** After K-018 merges, start **K-019 — Syscall layer and file-system syscalls** on `kernel/K-019-syscalls`.
+
+### 2026-12-14 — Session 20 — K-019 syscall layer
+
+- **Branch:** `kernel/K-019-syscalls`, stacked on `kernel/K-018-filesystem` (PR #43), which is stacked on #42 → #41 → #40 → #39 → #38 → #37 → #36 → #35 → #34 → #33 → #32 → #31.
+- **Done:** Added `src/kernel/syscall/errors.ts` (result constructors plus integer/number guards), `src/kernel/syscall/handlers.ts` (all 22 contract syscalls with argument, state, and permission checks), and `src/kernel/syscall/dispatch.ts` (caller validation, `syscall:entered`/`exited`, `kernel:mode-changed`, `activeSyscall`, `try/finally` USER restore). The facade now delegates `syscall()` to the layer, publishes its mode and active syscall in the snapshot, and resets them. Added `memory.grow`/`memory.shrink` with a shared frame-reservation helper, extended `wakeCompleted` to resolve child waits, and replaced the old `executeSyscall`/`notImplemented` with the layer. Added `tests/kernel/syscall.test.ts` (16 tests) and updated the process-manager sleep test.
+- **Decisions:** Dispatch rejects a missing or DONE caller with `NOT_FOUND` before any mode event, so the UI never sees a phantom kernel entry. `mode: KERNEL` and `activeSyscall` live for exactly the handler interval; a `finally` restores USER even if a handler throws, and `reset()` clears both. Blocking is allowed only from `RUNNING` because the state machine forbids `READY → WAITING`: `sleep`, `read`, `write`, `wait`, `yield`, and `requestResource` require RUNNING, while process-lifecycle, memory, and non-blocking FS calls accept any live caller. Read/write perform the data operation immediately and then park for `FILE_IO_LATENCY_TICKS` (2 ticks), matching the task spec and the mock; both verify the caller is RUNNING before touching the file system so a refused write leaves content and offset unchanged. `sleep` uses `tick + ticks`; `wait` parks on `kind: "child"` and wakes when the child is DONE or gone. `alloc`/`free` reserve or release whole frames with the same eviction and swap pre-checks as `allocate`, update `pcb.memoryRequestedMB`, and emit `memory:allocated`/`memory:freed`; a failed allocation leaves the request unchanged. Resource requests still notify the facade so deadlock detection runs at the request that closes a cycle.
+- **Tests:** `tests/kernel/syscall.test.ts` (16 tests): handler-interval mode/active sequencing with exact event order, unknown PID (warning only, no mode events), error logging on a state failure, unknown syscall name, `getpid`/`gettime`/`listProcesses` (DONE rows filtered), spawn parent/argument checks, invalid exit/kill, alloc/free including OUT_OF_MEMORY and frame accounting, child wait blocking and wake, full open/write/read/close with two-tick blocking, `readdir`/`stat`/`mkdir`/`unlink` and typed FS errors, INVALID_STATE for blocking I/O from a READY caller, READY-write leaving file content untouched, and resource grant/block/wake plus a READY-caller rejection. Full suite 484 tests; typecheck, lint, and build pass.
+- **Commit/PR:** `fb0d482` / #55 (stacked on #43).
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** #31–#43 and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-019 merges, continue with the next TODO kernel task in `docs/tasks/kernel.md`.
 
 ---
 
@@ -375,11 +387,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-018 — `REVIEW` (`kernel/K-018-filesystem`, stacked on #42) |
+| Kernel task in progress | K-019 — `REVIEW` (`kernel/K-019-syscalls`, stacked on #43) |
 | Last merged kernel PR | #27 — K-006 (`428fab6`) |
-| Next kernel task | K-019 — Syscall layer and file-system syscalls |
+| Next kernel task | next TODO in `docs/tasks/kernel.md` |
 | Open kernel requests | none |
-| Known blockers | #31–#42 and the stacked K-018 PR need one UI review each; merge in order |
+| Known blockers | #31–#43 and the stacked K-019 PR need one UI review each; merge in order |
 
 Update this table at the end of every session.
 
@@ -389,6 +401,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), #33 (K-008 SJF), #34 (K-009 stats), #35 (K-010 paging), #36 (K-011 faults), #37 (K-012 LRU), #38 (K-013 swap), #39 (K-014 OOM), #40 (K-015 resources), #41 (K-016 detection), #42 (K-017 recovery), then the K-018 file-system PR — and start K-019 syscall layer and file-system syscalls on `kernel/K-019-syscalls`. `main` is `62938d1` until #31 merges.
+> Next: land the stack in order — #31 (K-006 closeout), #32 (K-007 Priority), #33 (K-008 SJF), #34 (K-009 stats), #35 (K-010 paging), #36 (K-011 faults), #37 (K-012 LRU), #38 (K-013 swap), #39 (K-014 OOM), #40 (K-015 resources), #41 (K-016 detection), #42 (K-017 recovery), #43 (K-018 file system), then the K-019 syscall-layer PR. `main` is `62938d1` until #31 merges.
 
 If you are mid-task, say exactly where you stopped and what remains.
