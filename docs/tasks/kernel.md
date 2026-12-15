@@ -84,7 +84,7 @@
 | K-018 | In-memory file system and seed | P0 | K-004 | L | REVIEW | kernel/K-018-filesystem |
 | K-019 | Syscall layer and file-system syscalls | P0 | K-018 | L | REVIEW | kernel/K-019-syscalls |
 | K-020 | Chaos scenarios and scenario wiring | P0 | K-014, K-017, K-019 | M | REVIEW | kernel/K-020-chaos |
-| K-021 | Integration, invariants, contract tests | P0 | K-020 | L | TODO | — |
+| K-021 | Integration, invariants, contract tests | P0 | K-020 | L | REVIEW | kernel/K-021-integration |
 | K-022 | Performance, bounds, final kernel polish | P1 | K-021 | M | TODO | — |
 
 **Total:** 22 tasks. P0 count: 21. Do not start K-022 before the demo passes.
@@ -748,14 +748,18 @@
 
 **Acceptance criteria:**
 
-- [ ] All invariants hold in all scenarios.
-- [ ] Determinism test passes across 200 ticks.
-- [ ] Every event type is exercised.
-- [ ] Contract suite passes against the real kernel and the mock.
-- [ ] No test depends on wall-clock time.
-- [ ] CI runs the full suite.
+- [x] All invariants hold in all scenarios.
+- [x] Determinism test passes across 200 ticks.
+- [x] Every event type is exercised.
+- [x] Contract suite passes against the real kernel and the mock.
+- [x] No test depends on wall-clock time.
+- [x] CI runs the full suite.
 
 **Files:** `tests/integration/**`, `tests/contract/**`.
+
+**Implementation notes:** Extracted the observer contract suite into `tests/contract/observer-suite.ts` and the executable §16 checker into `tests/contract/invariants.ts`; `tests/contract/contract.test.ts` now runs the same suite against both `createKernel()` and the mock (with shared-shape tests for booted snapshot fields, defined payloads, chronological history, listener isolation, and reset equivalence), and `tests/contract/mock.test.ts` reuses the shared helpers. Added `tests/integration/invariants.test.ts` (six scenarios checking all §16 invariants plus tick/seq monotonicity after every tick and mutation), `tests/integration/scenarios.test.ts` (full boot → five apps → live scheduler switches → swap/fault/swap-in → forced deadlock detection/freeze/recovery → kill → reap → reset journey), `tests/integration/determinism.test.ts` (two 200-tick runs with identical config/script compared event-by-event and by checkpoints), and `tests/integration/event-coverage.test.ts` (all 31 `KernelEventType` values emitted by the real kernel, with an exhaustiveness type assertion).
+
+**Documented deviations:** (1) Real-kernel `pause()/resume()/step()/setSpeed()` are intentional no-ops because pause/step/speed are runtime/clock-driver overlay state (`src/runtime/runtime-controller.ts`); the mock implements them directly. The suite parameterizes `clockControls` and asserts no-op behavior plus an unchanged snapshot on the real kernel. (2) The real kernel has 31 event types (the contract map is authoritative), not the 30 listed in the early task notes. (3) Two canned UI-owned mock fixtures in `src/mocks/scenarios.ts` drift from strict page accounting (`memory-pressure` PID 6 reports 3 pages for 128 MB; `recovery` DONE PID 6 reports 1 resident page); the strict checker is unchanged for kernels and scenarios, and `assertKernelInvariants` accepts an explicit `allowMockFixturePageDrift` option used only when validating those canned fixtures. Tracked for UI as K2U-005 in `docs/requests/from-kernel.md`. (4) `process:preempted` with reason `"yield"` is never emitted because syscall `yield` only transitions the process to READY; the event type itself is covered via RR and PRIORITY preemption. Full suite 517 tests; typecheck, lint, and build pass.
 
 ---
 
