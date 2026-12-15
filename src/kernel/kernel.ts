@@ -10,7 +10,7 @@
  * tasks fill.
  */
 
-import { SPEED_DEFAULT } from "../shared/constants";
+import { CHAOS, SPEED_DEFAULT } from "../shared/constants";
 import {
   type ActionResult,
   type AppKind,
@@ -45,7 +45,6 @@ import { buildWaitForGraph } from "./resources/wait-for-graph";
 import { createScheduler, toSchedulable } from "./scheduler";
 import type { Scheduler } from "./scheduler";
 import { createStats } from "./stats/stats";
-import { notImplemented } from "./syscall/errors";
 import { createSyscallHandlers } from "./syscall/handlers";
 import { createSyscallLayer } from "./syscall/dispatch";
 
@@ -588,11 +587,101 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     return processManager.executeCurrent();
   }
 
-  /** Step 7 — faults, evictions, resource requests, and OOM handling. */
+  /** Step 7 — faults, evictions, resource requests, chaos, and OOM handling. */
   function runPostTick(): void {
+    // K-020: periodic memory-leak growth and fork-bomb spawning run before
+    // the K-017 scripted deadlock requests so every scenario stays visible in
+    // post-tick events.
+    advanceMemoryLeakScenario();
+    advanceForkBombScenario();
     // K-017: the scripted force-deadlock scenario issues one request per step
     // once its process is RUNNING.
     advanceDeadlockScenario();
+  }
+
+  /**
+   * K-020 — every active memory-leak process grows by CHAOS.memoryLeak.growthMB
+   * on each global tick divisible by its interval. A failed growth asks the
+   * same OOM orchestration as a page fault for one victim and retries once.
+   */
+  function advanceMemoryLeakScenario(): void {
+    if (clock.tick % CHAOS.memoryLeak.intervalTicks !== 0) {
+      return;
+    }
+
+    const growthMB = CHAOS.memoryLeak.growthMB;
+    const leaks = processManager
+      .snapshots()
+      .filter((row) => row.kind === "memory-leak" && row.state !== "DONE");
+
+    for (const leak of leaks) {
+      const pcb = processManager.get(leak.pid);
+
+      if (pcb === undefined || pcb.state === "DONE") {
+        continue;
+      }
+
+      let result = memory.grow(leak.pid, growthMB);
+
+      if (
+        !result.ok &&
+        result.error.code === "OUT_OF_MEMORY" &&
+        resolveOom(leak.pid, config.frameSizeMB)
+      ) {
+        result = memory.grow(leak.pid, growthMB);
+      }
+
+      if (result.ok) {
+        pcb.memoryRequestedMB += growthMB;
+        logger.warn(
+          "chaos",
+          `Memory Leak PID ${leak.pid} grew by ${growthMB} MB to ${pcb.memoryRequestedMB} MB.`,
+        );
+      } else {
+        logger.error(
+          "chaos",
+          `Memory Leak PID ${leak.pid} could not grow: ${result.error.message}`,
+        );
+      }
+    }
+  }
+
+  /**
+   * K-020 — each live fork-bomb parent tries to create
+   * CHAOS.forkBomb.childrenPerSpawn children on every tick divisible by its
+   * interval. A typed spawn failure stops that parent's round cleanly with a
+   * warning; the next interval tries again unless the parent has died.
+   */
+  function advanceForkBombScenario(): void {
+    if (clock.tick % CHAOS.forkBomb.intervalTicks !== 0) {
+      return;
+    }
+
+    const parents = processManager
+      .snapshots()
+      .filter((row) => row.kind === "fork-bomb" && row.state !== "DONE");
+
+    for (const parent of parents) {
+      for (let index = 0; index < CHAOS.forkBomb.childrenPerSpawn; index += 1) {
+        const pcb = processManager.get(parent.pid);
+
+        if (pcb === undefined || pcb.state === "DONE") {
+          break;
+        }
+
+        const child = processManager.spawn("fork-bomb-child", {
+          parentPid: parent.pid,
+        });
+
+        if (!child.ok) {
+          logger.warn(
+            "chaos",
+            `Fork Bomb PID ${parent.pid} stopped spawning: ${child.error.message}`,
+          );
+          break;
+        }
+      }
+    }
   }
 
   /**
@@ -913,11 +1002,78 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
   }
 
   function injectChaos(kind: ChaosKind): ActionResult {
-    if (kind !== "force-deadlock") {
-      return { ok: false, error: notImplemented(`injectChaos("${kind}")`) };
+    if (!clock.booted) {
+      return {
+        ok: false,
+        error: {
+          code: "INVALID_STATE",
+          message: "The kernel must be booted before injecting chaos.",
+        },
+      };
     }
 
     return applyMutation(() => {
+      if (kind === "memory-leak") {
+        const existing = processManager
+          .snapshots()
+          .some((row) => row.kind === "memory-leak" && row.state !== "DONE");
+
+        if (existing) {
+          return {
+            ok: false,
+            error: {
+              code: "INVALID_STATE",
+              message: "A Memory Leak scenario is already active.",
+            },
+          };
+        }
+
+        const spawned = processManager.spawn("memory-leak");
+
+        if (!spawned.ok) {
+          return { ok: false, error: spawned.error };
+        }
+
+        bus.emit(clock.tick, "chaos:injected", {
+          kind,
+          details: `Memory Leak PID ${spawned.pid} allocates ${CHAOS.memoryLeak.growthMB} MB every ${CHAOS.memoryLeak.intervalTicks} ticks.`,
+        });
+        logger.warn("chaos", `Memory Leak injected as PID ${spawned.pid}.`);
+
+        return { ok: true };
+      }
+
+      if (kind === "fork-bomb") {
+        const existing = processManager
+          .snapshots()
+          .some((row) => row.kind === "fork-bomb" && row.state !== "DONE");
+
+        if (existing) {
+          return {
+            ok: false,
+            error: {
+              code: "INVALID_STATE",
+              message: "A Fork Bomb scenario is already active.",
+            },
+          };
+        }
+
+        const spawned = processManager.spawn("fork-bomb");
+
+        if (!spawned.ok) {
+          return { ok: false, error: spawned.error };
+        }
+
+        bus.emit(clock.tick, "chaos:injected", {
+          kind,
+          details: `Fork Bomb PID ${spawned.pid} spawns ${CHAOS.forkBomb.childrenPerSpawn} children every ${CHAOS.forkBomb.intervalTicks} ticks.`,
+        });
+        logger.warn("chaos", `Fork Bomb injected as PID ${spawned.pid}.`);
+
+        return { ok: true };
+      }
+
+      // K-017 keeps ownership of the force-deadlock scenario and its guards.
       if (pendingDeadlock !== null || deadlockState.detected) {
         return {
           ok: false,
