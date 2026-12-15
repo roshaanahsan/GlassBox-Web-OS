@@ -71,6 +71,7 @@ export function XRayPanel({
       aria-label="X-Ray panel"
       role={modal ? "dialog" : undefined}
       aria-modal={modal ? "true" : undefined}
+      aria-busy={kernel.booted ? undefined : "true"}
       tabIndex={modal ? -1 : undefined}
     >
       <header className={styles.chrome}>
@@ -129,11 +130,11 @@ export function XRayPanel({
         <span className={styles.footerStatus}>
           <span
             className={styles.statusDot}
-            data-state={snapshot.paused ? "paused" : "running"}
+            data-state={kernel.booted ? (snapshot.paused ? "paused" : "running") : "booting"}
             aria-hidden="true"
           />
           <span role="status">
-            {snapshot.paused ? "Paused" : "Running"}
+            {kernel.booted ? (snapshot.paused ? "Paused" : "Running") : "Booting"}
           </span>
           <span aria-hidden="true">·</span> {formatSpeed(snapshot.speed)} · seq{" "}
           {kernel.lastEventSeq}

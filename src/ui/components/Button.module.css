@@ -33,6 +33,11 @@
   background: var(--color-surface-hover);
 }
 
+.button:not(:disabled):active {
+  background: var(--color-surface-active);
+  transform: translateY(1px);
+}
+
 .primary {
   border-color: var(--color-accent);
   background: var(--color-accent);
@@ -42,6 +47,11 @@
 .primary:not(:disabled):hover {
   border-color: var(--color-accent-strong);
   background: var(--color-accent-strong);
+}
+
+.primary:not(:disabled):active {
+  border-color: var(--color-accent);
+  background: var(--color-accent-pressed);
 }
 
 .secondary {
@@ -75,6 +85,10 @@
   border-color: var(--color-danger);
   background: var(--color-danger-soft);
   color: var(--color-danger);
+}
+
+.danger:not(:disabled):active {
+  background: var(--color-danger-active);
 }
 
 .sm {

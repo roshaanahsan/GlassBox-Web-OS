@@ -44,6 +44,7 @@
   --color-text-inverted: #07101f;
   --color-accent: #5b8cff;
   --color-accent-strong: #7da6ff;
+  --color-accent-pressed: #4c7ef2;
   --color-accent-soft: rgba(91, 140, 255, 0.16);
   --color-accent-glow: rgba(91, 140, 255, 0.2);
   --color-accent-contrast: #061022;
@@ -55,6 +56,7 @@
   --color-warning-soft: rgba(244, 184, 96, 0.14);
   --color-danger: #ff7585;
   --color-danger-soft: rgba(255, 117, 133, 0.14);
+  --color-danger-active: rgba(255, 117, 133, 0.24);
   --color-danger-border: rgba(255, 117, 133, 0.32);
   --color-focus: #a9c2ff;
   --color-selection: rgba(91, 140, 255, 0.35);

@@ -3,8 +3,9 @@ import { useId, useRef, useState } from "react";
 import type { AppKind } from "../../shared/contracts";
 import { Button } from "../components/Button";
 import { IconButton } from "../components/IconButton";
+import { Toast } from "../components/Toast";
 import { Tooltip } from "../components/Tooltip";
-import { CloseIcon, PanelRightIcon, ResetIcon } from "../components/icons";
+import { PanelRightIcon, ResetIcon } from "../components/icons";
 import { useDialogFocus } from "../components/use-dialog-focus";
 import { WindowTaskList } from "../windows/WindowTaskList";
 import { AppLauncher } from "./AppLauncher";
@@ -164,19 +165,13 @@ export function Taskbar({
       </div>
 
       {launchError ? (
-        <div className={styles.error} role="alert">
-          <span className={styles.errorText}>{launchError}</span>
-          {onDismissLaunchError ? (
-            <IconButton
-              label="Dismiss launch error"
-              variant="ghost"
-              size="sm"
-              className={styles.errorDismiss}
-              onClick={onDismissLaunchError}
-            >
-              <CloseIcon />
-            </IconButton>
-          ) : null}
+        <div className={styles.toastSlot}>
+          <Toast
+            message={launchError}
+            tone="error"
+            dismissLabel="Dismiss launch error"
+            onDismiss={onDismissLaunchError}
+          />
         </div>
       ) : null}
     </footer>

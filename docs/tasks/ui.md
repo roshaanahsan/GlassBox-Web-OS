@@ -84,7 +84,7 @@
 | U-018 | Time controls, policy selectors, chaos buttons | P0 | U-012, U-003 | L | DONE | ui/U-018-controls |
 | U-019 | App-to-process lifecycle and terminated overlay | P0 | U-005, U-007–U-011 | M | DONE | ui/U-019-app-lifecycle |
 | U-020 | Responsive layout and accessibility | P1 | U-006, U-012 | M | DONE | ui/U-020-responsive-a11y |
-| U-021 | UI tests and visual polish | P1 | U-019 | L | TODO | — |
+| U-021 | UI tests and visual polish | P1 | U-019 | L | REVIEW | ui/U-021-tests-polish |
 | U-022 | Real kernel integration | P0 | K-021, U-019 | L | TODO | — |
 | U-023 | Deployment, demo polish, release | P0 | U-022, K-021 | M | TODO | — |
 
@@ -728,13 +728,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Critical interactions have tests.
-- [ ] Tests do not depend on implementation details or timing.
-- [ ] No console errors in tests.
-- [ ] Empty/loading/error states exist for every panel.
-- [ ] The demo looks coherent at 100% and 125% zoom.
+- [x] Critical interactions have tests.
+- [x] Tests do not depend on implementation details or timing.
+- [x] No console errors in tests.
+- [x] Empty/loading/error states exist for every panel.
+- [x] The demo looks coherent at 100% and 125% zoom.
 
 **Files:** `tests/ui/**`, `src/ui/**`, `src/styles/**`.
+
+**Implementation notes:** `tests/ui/rtl-setup.ts` supplies the jsdom gaps: `matchMedia`, a 1200×800 workspace rect for every element, non-empty client rects, RTL cleanup, and a `console.error` guard that fails the test that logged. `tests/ui/rtl.tsx` renders the real `DesktopShell` against the mock runtime with clock timers that never fire, so every step is a user action. Five suites cover 28 interactions: window focus/minimise/maximise/close confirmation/failed close/one-window-per-app, launcher keyboard behaviour and reset confirmation, terminal `ps`/`kill`/history/clear, task-manager sort/filter/kill, and X-Ray pause/step/resume/speed/policies/chaos/log filters/process pinning/frame inspection. Tests assert roles, accessible names, and visible text rather than `data-*` hooks. The shared `Toast` component replaced the taskbar's one-off error block, `aria-busy` and a "Booting" footer status cover the pre-boot X-Ray state, and pressed states were added to buttons, launcher items, and window tasks. The shell was checked in headless Chrome at 1536×864 (100%) and 1366×768 at 125% zoom (1092×614 CSS pixels): the 23 rem panel, taskbar collapse, and window workspace stay coherent.
 
 ---
 
