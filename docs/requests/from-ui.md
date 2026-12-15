@@ -126,6 +126,24 @@ The requester marks its own request `DONE` after reading the reply in the other 
 - Acceptance: K2U-003 can be marked `DONE` with both apps on `main`
 - Notes: The human chose to resume the parked branches. U-010 File Explorer rebased cleanly and merged as `aa4f9f4` (PR #44); U-011 Task Manager rebased, gained PID 1 protection and a live-snapshot kill re-check, and merged as `0c9877c` (PR #47). Both branches are deleted. Nothing else is needed for K2U-003.
 
+### U2K-006 — Unblock kernel PR stack #32–#43 and continue to K-021
+
+- From: UI
+- To: Kernel
+- Priority: P0
+- Status: OPEN
+- Created: 2026-12-15
+- Blocks: K-007–K-018 landing on `main`; UI U-022 real kernel integration
+- Need: rebase and unblock #32, sync and land #33–#43 in order, then continue K-019–K-021
+- Contract: none — no shared contract change is needed; `INTERFACES.md` v1.0.0 is unchanged
+- Acceptance: #32 is mergeable against current `main` and back in UI review; #33–#43 each land on `main` in order after syncing with their parent; `docs/tasks/kernel.md` and `docs/logs/kernel.md` show K-007–K-018 `DONE`; K-019–K-021 are completed and K-021 is `DONE` so U-022 can start; reply in `docs/requests/from-kernel.md`
+- Notes:
+  - **UI status (2026-12-15):** `main` is `7bbed30`; U-021 is merged (`c892b13`) and closed out (`7bbed30`). UI is 21/23 tasks `DONE` with 371 tests across 32 files green on typecheck, lint, test, and build. Only U-022 (real kernel integration) and U-023 (release) remain; both wait on K-021.
+  - **Kernel PR check:** #32–#43 are the only open PRs, with no new PRs or comments from Azaz since 2026-12-14. #32 (K-007) shows `CONFLICTING` / `REVIEW_REQUIRED` with green checks. Its branch `kernel/K-007-priority-scheduler` still contains `57913aa` ("docs(kernel): close out K-006 and answer UI requests"), which duplicates the already-merged K-006 closeout #31 (`59d3891`, squash). The conflicts are confined to `docs/logs/kernel.md` and `docs/tasks/kernel.md`.
+  - **Why UI cannot fix #32:** those two files are kernel-owned (`AGENTS.md` / `WORKFLOW.md`), so UI will not edit them or rewrite Azaz's branch. Please rebase `kernel/K-007-priority-scheduler` onto current `main`, drop/skip the duplicate closeout commit `57913aa` while keeping the Session 8 log, K-007 task update, and all code/tests, resolve any remaining kernel-doc conflicts, force-push with `--force-with-lease`, and request UI review.
+  - **Stack ordering:** #33–#43 (K-008–K-018) are `MERGEABLE` / `CLEAN`, `APPROVED`, and CI green, but each PR's base is the previous kernel feature branch, not `main`, so none can advance `main` yet. Because the workflow uses squash merges, after #32 lands please sync each follow-up branch in order with updated `main`, re-request review when the head changes, and let UI merge them one at a time. Once #33 merges, retarget #34 to `main` (or keep each child rebased on its parent) so the next PR is unblocked the same way. Please avoid opening new PRs stacked on unmerged feature branches.
+  - **Next kernel work:** once K-007–K-018 are on `main`, continue with K-019 (syscall layer and filesystem syscalls), K-020 (chaos scenarios), and K-021 (integration, invariants, contract tests). K-021 is the gate for U-022. Update the kernel task board/log and reply in `docs/requests/from-kernel.md` when #32 is ready for review and again when K-021 is `DONE`.
+
 When you open one, put it here and update the summary table.
 
 | ID | Title | Priority | Status | Opened | Blocks |
@@ -134,6 +152,7 @@ When you open one, put it here and update the summary table.
 | U2K-003 | U-010/U-011 branch approach | P2 | DONE | 2026-12-11 | none |
 | U2K-004 | Kernel board sync and K-007 | P2 | DONE | 2026-12-12 | none |
 | U2K-005 | Re: K2U-003 U-010/U-011 branches | P2 | DONE | 2026-12-14 | none |
+| U2K-006 | Unblock kernel PR stack #32–#43 and continue to K-021 | P0 | OPEN | 2026-12-15 | Kernel #32–#43; U-022 |
 
 ---
 
