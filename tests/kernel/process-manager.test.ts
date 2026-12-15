@@ -504,17 +504,29 @@ describe("kernel facade process wiring", () => {
     }
   });
 
-  it("returns NOT_IMPLEMENTED for syscalls owned by later tasks", () => {
+  it("blocks a RUNNING process in sleep and wakes it after the requested ticks", () => {
     const kernel = createKernel();
     kernel.boot();
     const pid = spawnPid(kernel, "terminal");
+    kernel.tick();
 
-    const result = kernel.syscall(pid, "sleep", { ticks: 3 });
+    expect(kernel.getSnapshot().kernel.processes[0]?.state).toBe("RUNNING");
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe("NOT_IMPLEMENTED");
-    }
+    const result = kernel.syscall(pid, "sleep", { ticks: 2 });
+
+    expect(result).toEqual({ ok: true, data: null, outcome: "blocked" });
+    expect(kernel.getSnapshot().kernel.processes[0]?.state).toBe("WAITING");
+    expect(kernel.getSnapshot().kernel.processes[0]?.waitingFor).toMatchObject({
+      kind: "io",
+      operation: "sleep",
+      wakeAtTick: 3,
+    });
+
+    kernel.tick();
+    expect(kernel.getSnapshot().kernel.processes[0]?.state).toBe("WAITING");
+
+    kernel.tick();
+    expect(kernel.getSnapshot().kernel.processes[0]?.state).toBe("RUNNING");
   });
 
   it("reset clears processes and emits reset before booted", () => {

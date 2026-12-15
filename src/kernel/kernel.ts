@@ -26,7 +26,6 @@ import {
   type SpawnOptions,
   type SpawnResult,
   type SyscallArgs,
-  type SyscallError,
   type SyscallName,
   type SyscallResult,
   type Tick,
@@ -46,6 +45,9 @@ import { buildWaitForGraph } from "./resources/wait-for-graph";
 import { createScheduler, toSchedulable } from "./scheduler";
 import type { Scheduler } from "./scheduler";
 import { createStats } from "./stats/stats";
+import { notImplemented } from "./syscall/errors";
+import { createSyscallHandlers } from "./syscall/handlers";
+import { createSyscallLayer } from "./syscall/dispatch";
 
 export type ResetReason = "user" | "test";
 
@@ -265,6 +267,27 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     }
   });
 
+  // K-019: one validated entry point for every app operation. The layer owns
+  // mode and activeSyscall; handlers own semantics and block read/write for
+  // FILE_IO_LATENCY_TICKS. Resource requests notify the facade so the cycle is
+  // reported at the request that closes it.
+  const syscalls = createSyscallLayer({
+    bus,
+    now: () => clock.tick,
+    logger,
+    process: processManager,
+    handlers: createSyscallHandlers({
+      process: processManager,
+      memory,
+      resources,
+      filesystem,
+      now: () => clock.tick,
+      logger,
+      fileIoLatencyTicks: config.fileIoLatencyTicks,
+      afterResourceRequest: () => detectDeadlock(),
+    }),
+  });
+
   let deadlockState: DeadlockState = emptyDeadlockState();
   let pendingDeadlock: DeadlockScenario | null = null;
   let snapshot: RuntimeSnapshot = buildSnapshot();
@@ -278,8 +301,8 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
         contractVersion: config.contractVersion,
         booted: clock.booted,
         tick: clock.tick,
-        mode: "USER",
-        activeSyscall: null,
+        mode: syscalls.mode(),
+        activeSyscall: syscalls.activeSyscall(),
         processes: processManager.snapshots(),
         scheduler: {
           algorithm: scheduler.algorithm,
@@ -353,6 +376,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     memory.reset();
     resources.reset();
     filesystem.reset();
+    syscalls.reset();
     deadlockState = emptyDeadlockState();
     pendingDeadlock = null;
     processManager.reset();
@@ -953,115 +977,16 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     return applyMutation(() => processManager.kill(pid, "user"));
   }
 
+  /**
+   * K-004 exposed the process syscalls; K-019 delegates every call to the
+   * validated layer, which owns mode, events, state, and argument checks.
+   */
   function syscall<K extends SyscallName>(
     pid: Pid,
     name: K,
     args: SyscallArgs<K>,
   ): SyscallResult<K> {
-    return applyMutation(() => executeSyscall(pid, name, args)) as SyscallResult<K>;
-  }
-
-  /**
-   * K-004 wires the process syscalls so the desktop can spawn and close apps.
-   * K-019 replaces this incremental dispatcher with the validated syscall layer
-   * (mode events, activeSyscall, argument and permission checks).
-   */
-  function executeSyscall<K extends SyscallName>(
-    pid: Pid,
-    name: K,
-    args: SyscallArgs<K>,
-  ): SyscallResult<K> {
-    switch (name) {
-      case "spawn": {
-        const { kind, ...overrides } = args as SyscallArgs<"spawn">;
-        const result = processManager.spawn(kind, { ...overrides, parentPid: pid });
-
-        return (
-          result.ok
-            ? { ok: true, data: { pid: result.pid }, outcome: "completed" }
-            : { ok: false, error: result.error }
-        ) as SyscallResult<K>;
-      }
-
-      case "exit": {
-        const { code } = args as SyscallArgs<"exit">;
-
-        if (!processManager.get(pid)) {
-          return {
-            ok: false,
-            error: { code: "NOT_FOUND", message: `No process with PID ${pid}.` },
-          } as SyscallResult<K>;
-        }
-
-        processManager.exit(pid, "normal", code ?? 0);
-        return { ok: true, data: null, outcome: "completed" } as SyscallResult<K>;
-      }
-
-      case "kill": {
-        const { pid: targetPid } = args as SyscallArgs<"kill">;
-        void pid;
-        return processManager.kill(targetPid, "user") as SyscallResult<K>;
-      }
-
-      case "yield": {
-        const pcb = processManager.get(pid);
-
-        if (!pcb) {
-          return {
-            ok: false,
-            error: { code: "NOT_FOUND", message: `No process with PID ${pid}.` },
-          } as SyscallResult<K>;
-        }
-
-        if (pcb.state !== "RUNNING") {
-          return {
-            ok: false,
-            error: {
-              code: "INVALID_STATE",
-              message: `PID ${pid} is not RUNNING and cannot yield.`,
-            },
-          } as SyscallResult<K>;
-        }
-
-        processManager.transition(pid, "READY", "yield");
-        return { ok: true, data: null, outcome: "completed" } as SyscallResult<K>;
-      }
-
-      case "requestResource": {
-        // K-016 wires the request path ahead of K-019's validated syscall layer
-        // because cycle detection must run at the request that closes a cycle.
-        const { resourceId } = args as SyscallArgs<"requestResource">;
-        return requestResourceFor(pid, resourceId) as SyscallResult<K>;
-      }
-
-      case "releaseResource": {
-        const { resourceId } = args as SyscallArgs<"releaseResource">;
-        return resources.release(pid, resourceId) as SyscallResult<K>;
-      }
-
-      case "getpid":
-        return { ok: true, data: { pid }, outcome: "completed" } as SyscallResult<K>;
-
-      case "gettime":
-        return {
-          ok: true,
-          data: { tick: clock.tick },
-          outcome: "completed",
-        } as SyscallResult<K>;
-
-      case "listProcesses":
-        return {
-          ok: true,
-          data: { processes: processManager.summaries() },
-          outcome: "completed",
-        } as SyscallResult<K>;
-
-      default:
-        return {
-          ok: false,
-          error: notImplemented(`syscall "${name}"`),
-        } as SyscallResult<K>;
-    }
+    return applyMutation(() => syscalls.syscall(pid, name, args));
   }
 
   return {
@@ -1087,11 +1012,4 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
 
 function assertNever(value: never): never {
   throw new Error(`Unhandled tick phase: ${String(value)}`);
-}
-
-function notImplemented(feature: string): SyscallError {
-  return {
-    code: "NOT_IMPLEMENTED",
-    message: `${feature} is not implemented yet; it arrives in a later kernel task.`,
-  };
 }
