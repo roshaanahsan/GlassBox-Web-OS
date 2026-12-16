@@ -3,12 +3,12 @@
  * fragmentation — FEATURES.md F-040–F-046, INTERFACES.md §7,
  * ARCHITECTURE.md §6.6.
  *
- * K-010 owns the frame allocator and page tables; K-011 adds simulated page
- * access, page faults, and policy-driven eviction; K-013 adds the 32-slot swap
- * area. An evicted page now keeps its slot and reloads from swap on its next
- * access. When the swap area is full the manager refuses the eviction and
- * reports `OUT_OF_MEMORY`; killing an OOM victim is K-014's job, not the
- * memory manager's.
+ * Owns the frame allocator, per-process page tables, simulated page access,
+ * page faults, policy-driven eviction, and the 32-slot swap area. An evicted
+ * page keeps its slot and reloads from swap on its next access. When the swap
+ * area is full the manager refuses the eviction and reports `OUT_OF_MEMORY`;
+ * choosing and killing an OOM victim belongs to the kernel facade, not the
+ * memory manager.
  *
  * Frames and swap slots are the single source of truth: a page table entry
  * only points at one of them, and their owner back-references are what every
@@ -99,6 +99,8 @@ export interface MemoryManager {
   /** Shrink a process's memory request, freeing trailing pages. */
   shrink(pid: Pid, mb: number): FreeResult;
   pageStats(pid: Pid): PageStats;
+  /** Lightweight frame/swap availability counts for hot paths such as OOM. */
+  freeCounts(): { freeFrames: number; swapFreeSlots: number };
   snapshot(): MemorySnapshot;
   /** Human-readable violations; empty means the memory subsystem is coherent. */
   invariants(): string[];
@@ -627,8 +629,8 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
       };
     }
 
-    // Capture the slot before the page table entry is overwritten: K-013 pages
-    // always have one, but the guard keeps a legacy placeholder fault safe.
+    // Capture the slot before the page table entry is overwritten: swapped
+    // pages always have one, and the null check keeps resident faults safe.
     const previousSlot = page.swapSlot;
 
     page.state = "RESIDENT";
@@ -769,6 +771,13 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
     }
 
     return { residentPages, swappedPages };
+  }
+
+  function freeCounts(): { freeFrames: number; swapFreeSlots: number } {
+    return {
+      freeFrames: frameCount - usedFrames(),
+      swapFreeSlots: swapSlotCount - usedSwapSlots(),
+    };
   }
 
   function snapshot(): MemorySnapshot {
@@ -922,6 +931,7 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
     grow,
     shrink,
     pageStats,
+    freeCounts,
     snapshot,
     invariants,
     reset,

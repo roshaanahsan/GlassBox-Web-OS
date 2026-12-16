@@ -4,8 +4,8 @@
  *
  * A strategy only chooses a victim frame from the frames it is given; the
  * memory manager owns the mutation, the swap slot, and the events. Keeping the
- * choice pure makes FIFO/LRU independently testable and lets K-012 swap the
- * policy at runtime without touching the page tables.
+ * choice pure makes FIFO/LRU independently testable and lets the policy be
+ * swapped at runtime without touching the page tables.
  */
 
 import type {

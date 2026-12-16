@@ -3,8 +3,9 @@
  *
  * Owns the process table, monotonic PID allocation, the ready queue, the
  * current PID, and the five-state lifecycle. It emits the process events and
- * runs the free hooks; memory, resources, and open files attach real hooks in
- * later tasks (K-010/K-015/K-018) while this task installs the seam.
+ * runs the free hooks that release memory, resources, open files, and stats on
+ * termination. Processes are stored in ascending PID order because PIDs are
+ * never reused, so snapshots need no extra sort.
  */
 
 import {
@@ -45,11 +46,11 @@ export interface ProcessManagerDeps {
    * matching the mock kernel and the real allocator's commit-on-success rule.
    */
   allocateMemory?: (pid: Pid, memoryMB: number) => MemoryAdmission;
-  /** Resident/swapped counts projected into `ProcessSnapshot` (K-010). */
+  /** Resident/swapped counts projected into `ProcessSnapshot`. */
   pageStats?: (pid: Pid) => { residentPages: number; swappedPages: number };
   /**
-   * OOM hook (K-014). Admission failed with `OUT_OF_MEMORY`; the kernel may
-   * kill one victim and return true, in which case the spawn retries the same
+   * OOM hook. Admission failed with `OUT_OF_MEMORY`; the kernel may kill one
+   * victim and return true, in which case the spawn retries the same
    * allocation exactly once. The hook never creates the process itself.
    */
   resolveOom?: (requesterPid: Pid, neededMB: number) => boolean;
@@ -74,6 +75,10 @@ export interface ProcessManager {
   reapDone(): Pid[];
   reset(): void;
   get(pid: Pid): Pcb | undefined;
+  /** Live (non-DONE) PIDs of one kind, in ascending PID order. */
+  livePidsOfKind(kind: ProcessKind): Pid[];
+  /** True when at least one live process of `kind` exists. */
+  hasLiveKind(kind: ProcessKind): boolean;
   snapshots(): ProcessSnapshot[];
   summaries(): ProcessSummary[];
   readyQueue(): Pid[];
@@ -83,7 +88,7 @@ export interface ProcessManager {
   count(): number;
   /** Register a free hook; called once per terminated process. */
   onFree(hook: (pid: Pid) => void): void;
-  /** Register a simulated memory-access hook; K-011 attaches the page table. */
+  /** Register a simulated memory-access hook; the facade attaches the page table. */
   onMemoryAccess(hook: (pid: Pid, virtualPage: VirtualPage) => void): void;
 }
 
@@ -269,8 +274,8 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
         : `PID ${pcb.pid} ${pcb.name} exited with code ${code} at tick ${finishedAt}.`,
     );
 
-    // Free hooks are no-ops until K-010/K-015/K-018 attach memory, resource,
-    // and file cleanup. Clear the references this task owns regardless.
+    // Clear the references owned by the PCB, then let the free hooks release
+    // memory frames, swap slots, resources, file handles, and completion stats.
     pcb.heldResources = [];
     pcb.openFileCount = 0;
     pcb.waitingFor = null;
@@ -389,7 +394,7 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
 
   /**
    * Count one tick of waiting for READY and WAITING processes. This is the
-   * wait-time input for F-037/K-009 and matches the mock kernel's accounting.
+   * wait-time input for F-037 and matches the mock kernel's accounting.
    */
   function accrueWaitTicks(): void {
     for (const pcb of processes.values()) {
@@ -545,6 +550,54 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
     nextPid = 1;
   }
 
+  function livePidsOfKind(kind: ProcessKind): Pid[] {
+    const pids: Pid[] = [];
+
+    for (const pcb of processes.values()) {
+      if (pcb.kind === kind && pcb.state !== "DONE") {
+        pids.push(pcb.pid);
+      }
+    }
+
+    return pids;
+  }
+
+  function hasLiveKind(kind: ProcessKind): boolean {
+    for (const pcb of processes.values()) {
+      if (pcb.kind === kind && pcb.state !== "DONE") {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  /**
+   * Full snapshots in ascending PID order. PID allocation is monotonic and Map
+   * insertion order is preserved, so iterating values is already sorted and
+   * snapshot construction stays O(processes).
+   */
+  function snapshots(): ProcessSnapshot[] {
+    const rows: ProcessSnapshot[] = [];
+
+    for (const pcb of processes.values()) {
+      rows.push(snapshotOf(pcb));
+    }
+
+    return rows;
+  }
+
+  /** Lightweight summaries in ascending PID order, same ordering guarantee. */
+  function summaries(): ProcessSummary[] {
+    const rows: ProcessSummary[] = [];
+
+    for (const pcb of processes.values()) {
+      rows.push(toProcessSummary(pcb));
+    }
+
+    return rows;
+  }
+
   return {
     spawn,
     kill,
@@ -558,10 +611,10 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
     reapDone,
     reset,
     get: (pid) => processes.get(pid),
-    snapshots: () =>
-      [...processes.values()].sort((left, right) => left.pid - right.pid).map(snapshotOf),
-    summaries: () =>
-      [...processes.values()].sort((left, right) => left.pid - right.pid).map(toProcessSummary),
+    livePidsOfKind,
+    hasLiveKind,
+    snapshots,
+    summaries,
     readyQueue: () => [...readyQueue],
     schedulables,
     currentPid: () => currentPid,

@@ -50,7 +50,8 @@ export interface ResourceManager {
   /** Release every resource a terminating process holds; returns the released IDs. */
   releaseAll(pid: Pid): ResourceId[];
   snapshot(): ResourceSnapshot[];
-  /** Register of holders and waiters used by the deadlock graph (K-016). */
+  /** True when any process is queued for a resource; cheap pre-check for deadlock. */
+  hasWaiters(): boolean;
   waitersOf(resourceId: ResourceId): readonly Pid[];
   holderOf(resourceId: ResourceId): Pid | null;
   reset(): void;
@@ -249,6 +250,10 @@ export function createResourceManager(deps: ResourceManagerDeps): ResourceManage
     }));
   }
 
+  function hasWaiters(): boolean {
+    return resources.some((resource) => resource.waiters.length > 0);
+  }
+
   function waitersOf(resourceId: ResourceId): readonly Pid[] {
     return find(resourceId)?.waiters ?? [];
   }
@@ -296,6 +301,7 @@ export function createResourceManager(deps: ResourceManagerDeps): ResourceManage
     release,
     releaseAll,
     snapshot,
+    hasWaiters,
     waitersOf,
     holderOf,
     reset,

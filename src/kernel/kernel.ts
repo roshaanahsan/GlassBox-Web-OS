@@ -1,13 +1,11 @@
 /**
  * Kernel facade — ARCHITECTURE.md §6.1–§6.2 and INTERFACES.md §14–§15.
  *
- * K-002 provides the event bus, validated configuration, boot/reset, and a
- * cached snapshot skeleton. K-003 adds the simulated integer clock and the
- * exact per-tick phase order. K-004 adds the process manager, K-005 runs the
- * per-tick workload, K-006 dispatches and preempts on the Round Robin quantum,
- * and K-007 adds priority preemption and the live scheduler switch. The
- * remaining phase bodies are the seams that memory, SJF, deadlock, and I/O
- * tasks fill.
+ * Wires the event bus, simulated integer clock, process manager, scheduler,
+ * memory, resources, file system, stats, syscalls, and chaos scenarios into one
+ * observable facade. `tick()` executes `TICK_PHASES` in the exact order from
+ * ARCHITECTURE.md §6.2, and the snapshot is rebuilt only when state changes so
+ * React's `useSyncExternalStore` sees a stable reference between mutations.
  */
 
 import { CHAOS, SPEED_DEFAULT } from "../shared/constants";
@@ -78,8 +76,8 @@ export const TICK_PHASES = [
 export type TickPhase = (typeof TICK_PHASES)[number];
 
 /**
- * Detection bookkeeping for the snapshot and the freeze. K-016 fills detection;
- * K-017 owns `victimPid`, `recoveredAtTick`, and clearing the cycle.
+ * Detection and recovery bookkeeping published in the snapshot: the cycle, the
+ * freeze window, and the victim cleared at the recovery tick.
  */
 interface DeadlockState {
   detected: boolean;
@@ -130,8 +128,8 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
   const paused = false;
   const speed = SPEED_DEFAULT;
   const snapshotListeners = new Set<() => void>();
-  // K-010: memory is created first so spawn can reserve frames before the PCB
-  // becomes visible and snapshots can project resident page counts.
+  // Memory is created first so spawn can reserve frames before the PCB becomes
+  // visible and snapshots can project resident page counts.
   const memory = createMemoryManager({
     config: {
       memoryTotalMB: config.memoryTotalMB,
@@ -159,9 +157,9 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
   processManager.onFree((pid) => {
     memory.free(pid);
   });
-  // K-011: the process manager already schedules simulated accesses from each
-  // profile's interval; the memory manager owns the fault/eviction decision.
-  // K-014 adds one OOM retry when a fault cannot find a frame or swap slot.
+  // The process manager schedules simulated accesses from each profile's
+  // interval; the memory manager owns the fault/eviction decision. This hook
+  // adds one OOM retry when a fault cannot find a frame or swap slot.
   processManager.onMemoryAccess((pid, virtualPage) => {
     const first = memory.access(pid, virtualPage);
 
@@ -171,12 +169,12 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
 
     memory.access(pid, virtualPage);
   });
-  // K-006 constructs the configured strategy once; K-007 makes it swappable so
-  // `setScheduler` can replace the policy live and emit `scheduler:changed`.
+  // Construct the configured strategy once; `setScheduler` can replace the
+  // policy live and emit `scheduler:changed`.
   let scheduler = createScheduler(config.defaultScheduler);
 
-  // K-015: the resource manager owns holders and FIFO wait queues. This port is
-  // the only place it touches the PCB, which keeps resources independent of the
+  // The resource manager owns holders and FIFO wait queues. This port is the
+  // only place it touches the PCB, which keeps resources independent of the
   // process manager and deadlock detection acyclic (ARCHITECTURE.md §6.7).
   const resources = createResourceManager({
     bus,
@@ -234,9 +232,9 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     resources.releaseAll(pid);
   });
 
-  // K-018: the file system owns the seeded tree and per-process handles. The
-  // port mirrors handle counts into the PCB; the free hook closes every handle
-  // the terminating process still owns.
+  // The file system owns the seeded tree and per-process handles. The port
+  // mirrors handle counts into the PCB; the free hook closes every handle the
+  // terminating process still owns.
   const filesystem = createFileSystem({
     bus,
     now: () => clock.tick,
@@ -254,8 +252,8 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     filesystem.closeAll(pid);
   });
 
-  // K-009: counters come from events, while CPU slices and completion averages
-  // need values the events do not carry, so the facade records them directly.
+  // Counters come from events, while CPU slices and completion averages need
+  // values the events do not carry, so the facade records them directly.
   const stats = createStats({ bus, cpuTimelineLimit: config.cpuTimelineLimit });
 
   processManager.onFree((pid) => {
@@ -266,9 +264,9 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     }
   });
 
-  // K-019: one validated entry point for every app operation. The layer owns
-  // mode and activeSyscall; handlers own semantics and block read/write for
-  // FILE_IO_LATENCY_TICKS. Resource requests notify the facade so the cycle is
+  // One validated entry point for every app operation. The layer owns mode and
+  // activeSyscall; handlers own semantics and block read/write for
+  // FILE_IO_LATENCY_TICKS. Resource requests notify the facade so a cycle is
   // reported at the request that closes it.
   const syscalls = createSyscallLayer({
     bus,
@@ -424,8 +422,8 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
             deadlockState.freezeUntilTick !== null &&
             tickNow === deadlockState.freezeUntilTick
           ) {
-            // The recovery tick is the last frozen tick: K-017 kills the victim
-            // and clears the state here, and the CPU still reports idle.
+            // The recovery tick is the last frozen tick: the victim is killed
+            // and the state cleared here, and the CPU still reports idle.
             recoverFromDeadlock();
             frozen = true;
             stats.recordCpuSlice(tickNow, null);
@@ -440,10 +438,11 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
 
         case "execute":
           if (!frozen) {
-            // K-005 runs the current process. The process manager re-checks the
-            // RUNNING state so a process that became DONE/WAITING never runs in
-            // this tick; the returned PID keeps that CPU slice attributed even
-            // if a later phase kills the process (ARCHITECTURE §6.2).
+            // Run the current process for one tick. The process manager
+            // re-checks the RUNNING state so a process that became DONE/WAITING
+            // never runs in this tick; the returned PID keeps that CPU slice
+            // attributed even if a later phase kills the process
+            // (ARCHITECTURE §6.2).
             runningThisTick = executeTick();
           }
           break;
@@ -478,12 +477,13 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
 
   /** Step 3 — sleep, file-I/O, and resource waits whose wake tick has arrived. */
   function resolveCompletions(): void {
-    // K-005 counts wait time first, then wakes I/O sleeps whose deadline has
-    // arrived. K-018 extends this to resource waits.
+    // Count wait time first, then wake I/O sleeps and child waits whose
+    // deadline or condition has arrived. Resource grants wake through the
+    // resource manager instead.
     processManager.accrueWaitTicks();
     processManager.wakeCompleted();
 
-    // K-004 retires DONE processes once their retention window closes.
+    // Retire DONE processes once their retention window closes.
     const reaped = processManager.reapDone();
 
     if (reaped.length > 0) {
@@ -505,8 +505,8 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
 
       if (running !== undefined && running.state === "RUNNING") {
         // Only Round Robin slices by quantum. Priority is preemptive by rank
-        // and SJF (K-008) is explicitly non-preemptive, so their current
-        // process runs until it blocks, finishes, or is outranked.
+        // and SJF is explicitly non-preemptive, so their current process runs
+        // until it blocks, finishes, or is outranked.
         if (scheduler.algorithm === "ROUND_ROBIN" && running.quantumUsed >= quantumTicks) {
           preemptCurrent("quantum");
         } else if (
@@ -589,20 +589,19 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
 
   /** Step 7 — faults, evictions, resource requests, chaos, and OOM handling. */
   function runPostTick(): void {
-    // K-020: periodic memory-leak growth and fork-bomb spawning run before
-    // the K-017 scripted deadlock requests so every scenario stays visible in
-    // post-tick events.
+    // Periodic memory-leak growth and fork-bomb spawning run before the
+    // scripted deadlock requests so every scenario stays visible in post-tick
+    // events. The scripted force-deadlock scenario issues one request per step
+    // once its process is RUNNING.
     advanceMemoryLeakScenario();
     advanceForkBombScenario();
-    // K-017: the scripted force-deadlock scenario issues one request per step
-    // once its process is RUNNING.
     advanceDeadlockScenario();
   }
 
   /**
-   * K-020 — every active memory-leak process grows by CHAOS.memoryLeak.growthMB
-   * on each global tick divisible by its interval. A failed growth asks the
-   * same OOM orchestration as a page fault for one victim and retries once.
+   * Every live memory-leak process grows by CHAOS.memoryLeak.growthMB on each
+   * global tick divisible by its interval. A failed growth asks the same OOM
+   * orchestration as a page fault for one victim and retries once.
    */
   function advanceMemoryLeakScenario(): void {
     if (clock.tick % CHAOS.memoryLeak.intervalTicks !== 0) {
@@ -610,73 +609,63 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     }
 
     const growthMB = CHAOS.memoryLeak.growthMB;
-    const leaks = processManager
-      .snapshots()
-      .filter((row) => row.kind === "memory-leak" && row.state !== "DONE");
 
-    for (const leak of leaks) {
-      const pcb = processManager.get(leak.pid);
+    for (const pid of processManager.livePidsOfKind("memory-leak")) {
+      const pcb = processManager.get(pid);
 
       if (pcb === undefined || pcb.state === "DONE") {
         continue;
       }
 
-      let result = memory.grow(leak.pid, growthMB);
+      let result = memory.grow(pid, growthMB);
 
       if (
         !result.ok &&
         result.error.code === "OUT_OF_MEMORY" &&
-        resolveOom(leak.pid, config.frameSizeMB)
+        resolveOom(pid, config.frameSizeMB)
       ) {
-        result = memory.grow(leak.pid, growthMB);
+        result = memory.grow(pid, growthMB);
       }
 
       if (result.ok) {
         pcb.memoryRequestedMB += growthMB;
         logger.warn(
           "chaos",
-          `Memory Leak PID ${leak.pid} grew by ${growthMB} MB to ${pcb.memoryRequestedMB} MB.`,
+          `Memory Leak PID ${pid} grew by ${growthMB} MB to ${pcb.memoryRequestedMB} MB.`,
         );
       } else {
-        logger.error(
-          "chaos",
-          `Memory Leak PID ${leak.pid} could not grow: ${result.error.message}`,
-        );
+        logger.error("chaos", `Memory Leak PID ${pid} could not grow: ${result.error.message}`);
       }
     }
   }
 
   /**
-   * K-020 — each live fork-bomb parent tries to create
-   * CHAOS.forkBomb.childrenPerSpawn children on every tick divisible by its
-   * interval. A typed spawn failure stops that parent's round cleanly with a
-   * warning; the next interval tries again unless the parent has died.
+   * Each live fork-bomb parent tries to create CHAOS.forkBomb.childrenPerSpawn
+   * children on every tick divisible by its interval. A typed spawn failure
+   * stops that parent's round cleanly with a warning; the next interval tries
+   * again unless the parent has died.
    */
   function advanceForkBombScenario(): void {
     if (clock.tick % CHAOS.forkBomb.intervalTicks !== 0) {
       return;
     }
 
-    const parents = processManager
-      .snapshots()
-      .filter((row) => row.kind === "fork-bomb" && row.state !== "DONE");
-
-    for (const parent of parents) {
+    for (const parentPid of processManager.livePidsOfKind("fork-bomb")) {
       for (let index = 0; index < CHAOS.forkBomb.childrenPerSpawn; index += 1) {
-        const pcb = processManager.get(parent.pid);
+        const pcb = processManager.get(parentPid);
 
         if (pcb === undefined || pcb.state === "DONE") {
           break;
         }
 
         const child = processManager.spawn("fork-bomb-child", {
-          parentPid: parent.pid,
+          parentPid,
         });
 
         if (!child.ok) {
           logger.warn(
             "chaos",
-            `Fork Bomb PID ${parent.pid} stopped spawning: ${child.error.message}`,
+            `Fork Bomb PID ${parentPid} stopped spawning: ${child.error.message}`,
           );
           break;
         }
@@ -687,13 +676,13 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
   /**
    * Step 8 — build the wait-for graph and detect the first cycle.
    *
-   * Runs at tick end when any process waits on a held resource, and again after
-   * a resource request so a cycle is reported at the request that closes it.
+   * Runs at tick end when any process waits on a resource, and again after a
+   * resource request so a cycle is reported at the request that closes it.
    * Detection happens once per deadlock: while `detected` is set, the cycle is
-   * frozen and K-017 owns recovery.
+   * frozen until recovery.
    */
   function detectDeadlock(): void {
-    if (deadlockState.detected) {
+    if (deadlockState.detected || !resources.hasWaiters()) {
       return;
     }
 
@@ -883,10 +872,10 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
    *
    * Switching to Priority re-evaluates immediately: a ready process that
    * outranks the running one preempts it now with reason `scheduler-switch`.
-   * Switching to RR (or SJF later) takes effect at the next scheduling point;
-   * it never forces a preemption itself. A policy that is not implemented yet
-   * is logged and ignored instead of thrown into the caller, because the
-   * observer API returns `void` and a UI select must not crash the app.
+   * Switching to RR or SJF takes effect at the next scheduling point; it never
+   * forces a preemption itself. An unknown policy name from untyped callers is
+   * logged and ignored instead of thrown into the caller, because the observer
+   * API returns `void` and a UI select must not crash the app.
    */
   function setScheduler(algorithm: SchedulerAlgorithm): void {
     if (algorithm === scheduler.algorithm) {
@@ -967,9 +956,9 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
    * false means no victim exists, so the caller must report the failure as is.
    */
   function resolveOom(requesterPid: Pid, neededMB: number): boolean {
-    const before = memory.snapshot();
-    const freeMB = before.freeFrames * config.frameSizeMB;
-    const swapFreeMB = before.swapFreeSlots * config.frameSizeMB;
+    const counts = memory.freeCounts();
+    const freeMB = counts.freeFrames * config.frameSizeMB;
+    const swapFreeMB = counts.swapFreeSlots * config.frameSizeMB;
     const victim = selectOomVictim(processManager.snapshots(), {
       requesterPid,
       frameSizeMB: config.frameSizeMB,
@@ -1014,11 +1003,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
 
     return applyMutation(() => {
       if (kind === "memory-leak") {
-        const existing = processManager
-          .snapshots()
-          .some((row) => row.kind === "memory-leak" && row.state !== "DONE");
-
-        if (existing) {
+        if (processManager.hasLiveKind("memory-leak")) {
           return {
             ok: false,
             error: {
@@ -1044,11 +1029,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
       }
 
       if (kind === "fork-bomb") {
-        const existing = processManager
-          .snapshots()
-          .some((row) => row.kind === "fork-bomb" && row.state !== "DONE");
-
-        if (existing) {
+        if (processManager.hasLiveKind("fork-bomb")) {
           return {
             ok: false,
             error: {
@@ -1073,7 +1054,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
         return { ok: true };
       }
 
-      // K-017 keeps ownership of the force-deadlock scenario and its guards.
+      // Force-deadlock scenario guard: only one active scenario at a time.
       if (pendingDeadlock !== null || deadlockState.detected) {
         return {
           ok: false,
@@ -1134,8 +1115,8 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
   }
 
   /**
-   * K-004 exposed the process syscalls; K-019 delegates every call to the
-   * validated layer, which owns mode, events, state, and argument checks.
+   * Delegate every syscall to the validated layer, which owns mode, events,
+   * state, and argument checks.
    */
   function syscall<K extends SyscallName>(
     pid: Pid,
