@@ -411,8 +411,8 @@
 - **Decisions:** The benchmark is a performance guardrail only: it measures elapsed time with `performance.now()` inside the test, uses a deliberately generous 16 ms average/p95 budget for CI-class hardware, and does not introduce any wall-clock read into `src/kernel/**` (still verified by `tests/kernel/tick.test.ts`). Bounds are enforced by the existing constants (`EVENT_HISTORY_LIMIT=1000`, `CPU_TIMELINE_LIMIT=120`, `MAX_PROCESSES=64`, `DONE_RETENTION_TICKS=20`, 16 frames / 32 swap slots) rather than new config; the churn test overrides only `doneRetentionTicks` to observe reaping within 205 ticks. Hot-path helpers are additive internal APIs, not contract changes. Snapshot construction remains O(processes + frames + resources); no `any`, TODO/FIXME, or dead code remains in `src/kernel/**`. With 22/22 kernel tasks implemented, the board has no remaining TODO kernel task; work now is review/merge of the stack.
 - **Tests:** Full suite 519 tests across 43 files (2 new performance tests). `npm run typecheck`, `npm run lint`, `npm test -- --run`, and `npm run build` all pass. Prettier run on changed/new TS files only.
 - **Commit/PR:** `de744ba` / #59 (stacked on #58).
-- **Requests handled:** None.
-- **Requests opened:** K2U-006 (P1 — kernel stack review/merge order; informs Roshaan of progress and ordering for #31–#43, #55, #57, #58, #59).
+- **Requests handled:** U2K-006 (replied as K2U-007 — acknowledged #32 conflict, reported 22/22 kernel progress, and committed to rebase/sync the stack in the next kernel branch; kept K-021/K-022 review unblocked).
+- **Requests opened:** K2U-006 (P1 — kernel stack review/merge order) and K2U-007 (P0 — progress/unblock reply to U2K-006).
 - **Blockers:** #31–#43, #55, #57, #58, and this stacked PR each need one UI review from Roshaan plus a write-access approval; merge one at a time in order.
 - **Next:** No next kernel task (kernel board 22/22 implemented). Land the stack in order — #31 (K-006 closeout) through #43 (K-018 file system), #55 (K-019 syscall layer), #57 (K-020 chaos), #58 (K-021 integration), then #59 (K-022 polish).
 
@@ -426,7 +426,7 @@
 | Kernel task in progress | K-022 — `REVIEW` (`kernel/K-022-polish`, stacked on #58) |
 | Last merged kernel PR | #27 — K-006 (`428fab6`) |
 | Next kernel task | None — all 22 kernel tasks implemented; awaiting UI review/merge of #31–#43, #55, #57, #58, #59 |
-| Open kernel requests | K2U-003 (P2), K2U-005 (P2), K2U-006 (P1) |
+| Open kernel requests | K2U-003 (P2), K2U-005 (P2), K2U-006 (P1), K2U-007 (P0) |
 | Known blockers | #31–#43, #55, #57, #58, and #59 each need one UI review from Roshaan plus a write-access approval; merge one at a time in order |
 
 Update this table at the end of every session.
