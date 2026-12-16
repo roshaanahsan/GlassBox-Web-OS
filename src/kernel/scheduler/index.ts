@@ -1,10 +1,9 @@
 /**
  * Scheduler factory — INTERFACES.md §6.
  *
- * K-006 ships Round Robin, K-007 adds Priority, and K-008 completes the set
- * with SJF. `setScheduler` still guards the construction call, so if a future
- * algorithm string ever reaches this factory before its strategy exists the
- * kernel logs a warning instead of throwing into the UI; see `kernel.ts`.
+ * Returns a fresh Round Robin, Priority, or SJF strategy for the requested
+ * algorithm. `setScheduler` guards the construction call and logs an unknown
+ * policy name instead of throwing into the UI; see `kernel.ts`.
  */
 
 import { createPriorityScheduler } from "./priority";

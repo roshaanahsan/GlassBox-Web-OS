@@ -46,7 +46,7 @@ export interface SyscallHandlerDeps {
   fileIoLatencyTicks: number;
   /**
    * Runs after a resource request so the facade can rebuild the wait-for graph
-   * and report a cycle at the request that closes it (K-016).
+   * and reports a cycle at the request that closes it.
    */
   afterResourceRequest?: () => void;
 }

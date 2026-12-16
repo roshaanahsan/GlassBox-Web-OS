@@ -2,8 +2,8 @@
  * Process control block (PCB) — INTERFACES.md §5, ARCHITECTURE.md §6.4.
  *
  * A PCB carries every `ProcessSnapshot` field plus the workload `idleTicks`
- * value that K-005 uses for simulated I/O. The facade never exposes a PCB
- * directly: `toProcessSnapshot` clones it so the UI cannot mutate kernel state.
+ * used for simulated I/O. The facade never exposes a PCB directly:
+ * `toProcessSnapshot` clones it so the UI cannot mutate kernel state.
  */
 
 import {
@@ -42,9 +42,9 @@ export interface CreatePcbInput {
 }
 
 export interface Pcb extends ProcessSnapshot {
-  /** Simulated I/O wait length from the workload profile (K-005). */
+  /** Simulated I/O wait length from the workload profile. */
   readonly idleTicks: number;
-  /** Executed ticks between simulated memory accesses (K-005/F-049). */
+  /** Executed ticks between simulated memory accesses (F-049). */
   readonly memoryAccessEveryTicks: number;
   /** Running tick counter that drives the memory-access interval. */
   accessCounter: number;
