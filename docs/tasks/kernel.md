@@ -85,7 +85,7 @@
 | K-019 | Syscall layer and file-system syscalls | P0 | K-018 | L | REVIEW | kernel/K-019-syscalls |
 | K-020 | Chaos scenarios and scenario wiring | P0 | K-014, K-017, K-019 | M | REVIEW | kernel/K-020-chaos |
 | K-021 | Integration, invariants, contract tests | P0 | K-020 | L | REVIEW | kernel/K-021-integration |
-| K-022 | Performance, bounds, final kernel polish | P1 | K-021 | M | TODO | — |
+| K-022 | Performance, bounds, final kernel polish | P1 | K-021 | M | REVIEW | kernel/K-022-polish |
 
 **Total:** 22 tasks. P0 count: 21. Do not start K-022 before the demo passes.
 
@@ -783,13 +783,15 @@
 
 **Acceptance criteria:**
 
-- [ ] A tick stays under 16 ms in the benchmark on CI-class hardware (or the threshold is documented).
-- [ ] No unbounded array or map growth.
-- [ ] Every algorithm file has a short header comment explaining the concept.
-- [ ] No TODO left in P0 paths.
-- [ ] Kernel coverage of critical algorithms is documented.
+- [x] A tick stays under 16 ms in the benchmark on CI-class hardware (or the threshold is documented).
+- [x] No unbounded array or map growth.
+- [x] Every algorithm file has a short header comment explaining the concept.
+- [x] No TODO left in P0 paths.
+- [x] Kernel coverage of critical algorithms is documented.
 
 **Files:** `src/kernel/**`, `tests/integration/performance.test.ts`.
+
+**Implementation notes:** Added `tests/integration/performance.test.ts` (2 tests). The benchmark boots a 4096 MB / 0 swap kernel, injects a fork bomb, and runs 1000 ticks while the 64-process cap stays saturated; it asserts average and p95 tick time stay under the 16 ms PRD NFR-02 / F-094 budget (generous CI margin, measured with `performance.now()` only inside the test) and checkpoints process, CPU timeline (120), CPU timeline tick continuity, and event history (1000) caps with `lastEventSeq` continuity. The second test runs a 200-tick spawn/kill churn session with `doneRetentionTicks: 5` and proves DONE rows are reaped, memory returns to 16 free frames, and process/event/timeline structures stay bounded. Trimmed hot paths without contract changes: `processManager.livePidsOfKind()` / `hasLiveKind()` replace full `snapshots()` scans in chaos growth, spawn, and injection; `memory.freeCounts()` replaces the full memory snapshot in `resolveOom`; `resources.hasWaiters()` short-circuits per-tick deadlock detection when no process waits; `processManager.snapshots()` / `summaries()` rely on monotonic PID insertion order instead of re-sorting. Cleaned task-history comments from the façade and subsystem headers so every algorithm file opens with a concept-first header; no `any`, TODO/FIXME, or dead code remains in `src/kernel/**`. Added `src/kernel/README.md` mapping every critical algorithm (schedulers, FIFO/LRU, paging/swap/OOM, wait-for graph/deadlock/recovery, processes/workload, event ring, stats, FS, syscalls, chaos) to its source and test files, listing bounded structures, and documenting the benchmark threshold. Full suite 519 tests across 43 files; typecheck, lint, and build pass.
 
 ---
 

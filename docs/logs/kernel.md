@@ -404,6 +404,18 @@
 - **Blockers:** #31–#43, #55, #57, and this stacked PR each need one UI review; merge in order.
 - **Next:** After K-021 merges, start **K-022 — Performance, bounds, final kernel polish** on `kernel/K-022-polish`.
 
+### 2026-12-16 — Session 23 — K-022 performance, bounds, final polish
+
+- **Branch:** `kernel/K-022-polish`, stacked on `kernel/K-021-integration` (PR #58), which is stacked on #57 → #55 → #43 → #42 → #41 → #40 → #39 → #38 → #37 → #36 → #35 → #34 → #33 → #32 → #31.
+- **Done:** Added `tests/integration/performance.test.ts` (2 tests): a 1000-tick fork-bomb benchmark on a saturated 64-process kernel asserting average and p95 tick time stay under the 16 ms PRD NFR-02 / F-094 budget while checking process, CPU timeline (120), and event history (1000) caps plus `lastEventSeq` continuity; and a 200-tick spawn/kill churn session (`doneRetentionTicks: 5`) proving DONE rows are reaped, memory returns to 16 free frames, and process/event/timeline structures stay bounded. Trimmed hot paths: `processManager.livePidsOfKind()` / `hasLiveKind()` replace `snapshots()` scans in chaos growth/spawn/injection; `memory.freeCounts()` replaces the full memory snapshot in `resolveOom`; `resources.hasWaiters()` short-circuits deadlock detection on ticks with no resource waiters; `processManager.snapshots()`/`summaries()` no longer re-sort because PID allocation is monotonic and Map order is preserved. Cleaned task-history comments across the façade and subsystem headers so each algorithm file has a concept-first header. Added `src/kernel/README.md` mapping critical algorithms to source/tests, bounded structures, and the benchmark threshold. Opened K2U-006 to hand Roshaan the full review/merge order for the finished kernel stack.
+- **Decisions:** The benchmark is a performance guardrail only: it measures elapsed time with `performance.now()` inside the test, uses a deliberately generous 16 ms average/p95 budget for CI-class hardware, and does not introduce any wall-clock read into `src/kernel/**` (still verified by `tests/kernel/tick.test.ts`). Bounds are enforced by the existing constants (`EVENT_HISTORY_LIMIT=1000`, `CPU_TIMELINE_LIMIT=120`, `MAX_PROCESSES=64`, `DONE_RETENTION_TICKS=20`, 16 frames / 32 swap slots) rather than new config; the churn test overrides only `doneRetentionTicks` to observe reaping within 205 ticks. Hot-path helpers are additive internal APIs, not contract changes. Snapshot construction remains O(processes + frames + resources); no `any`, TODO/FIXME, or dead code remains in `src/kernel/**`. With 22/22 kernel tasks implemented, the board has no remaining TODO kernel task; work now is review/merge of the stack.
+- **Tests:** Full suite 519 tests across 43 files (2 new performance tests). `npm run typecheck`, `npm run lint`, `npm test -- --run`, and `npm run build` all pass. Prettier run on changed/new TS files only.
+- **Commit/PR:** `de744ba` / #59 (stacked on #58).
+- **Requests handled:** None.
+- **Requests opened:** K2U-006 (P1 — kernel stack review/merge order; informs Roshaan of progress and ordering for #31–#43, #55, #57, #58, #59).
+- **Blockers:** #31–#43, #55, #57, #58, and this stacked PR each need one UI review from Roshaan plus a write-access approval; merge one at a time in order.
+- **Next:** No next kernel task (kernel board 22/22 implemented). Land the stack in order — #31 (K-006 closeout) through #43 (K-018 file system), #55 (K-019 syscall layer), #57 (K-020 chaos), #58 (K-021 integration), then #59 (K-022 polish).
+
 ---
 
 ## 3. Current state
@@ -411,11 +423,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-021 — `REVIEW` (`kernel/K-021-integration`, stacked on #57) |
+| Kernel task in progress | K-022 — `REVIEW` (`kernel/K-022-polish`, stacked on #58) |
 | Last merged kernel PR | #27 — K-006 (`428fab6`) |
-| Next kernel task | K-022 — after K-021 merges |
-| Open kernel requests | K2U-003 (P2), K2U-005 (P2) |
-| Known blockers | #31–#43, #55, #57, and the stacked K-021 PR need one UI review each; merge in order |
+| Next kernel task | None — all 22 kernel tasks implemented; awaiting UI review/merge of #31–#43, #55, #57, #58, #59 |
+| Open kernel requests | K2U-003 (P2), K2U-005 (P2), K2U-006 (P1) |
+| Known blockers | #31–#43, #55, #57, #58, and #59 each need one UI review from Roshaan plus a write-access approval; merge one at a time in order |
 
 Update this table at the end of every session.
 
@@ -425,6 +437,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land the stack in order — #31 (K-006 closeout) through #43 (K-018 file system), #55 (K-019 syscall layer), #57 (K-020 chaos), then the K-021 integration PR. `main` is `62938d1` until #31 merges.
+> Next: land the stack in order — #31 (K-006 closeout) through #43 (K-018 file system), #55 (K-019 syscall layer), #57 (K-020 chaos), #58 (K-021 integration), then #59 (K-022 performance/polish). Kernel board is 22/22 implemented; `main` is `62938d1` until #31 merges.
 
 If you are mid-task, say exactly where you stopped and what remains.

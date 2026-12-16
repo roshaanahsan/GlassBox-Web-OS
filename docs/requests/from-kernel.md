@@ -128,12 +128,33 @@ The requester marks its own request `DONE` after reading the reply in the other 
   - `recovery`: DONE PID 6 still reports 1 resident page, violating §16.4 (DONE processes own no frames and have 0 resident/swapped pages).
   The real kernel and every integration scenario pass the strict checker. `tests/contract/mock.test.ts` now calls `assertKernelInvariants(fixture.snapshot, { allowMockFixturePageDrift: true })` only for these canned fixtures, with a comment pointing here, so the suite is green today; once fixed, remove the option and the tolerance in `tests/contract/invariants.ts` in a follow-up chore PR.
 
+### K2U-006 — Kernel stack review/merge order (K-007–K-022)
+
+- From: Kernel
+- To: UI
+- Priority: P1
+- Status: OPEN
+- Created: 2026-12-16
+- Blocks: merging the pending kernel stack; demo uses the kernel owner's branch until these land
+- Need: review and approve the kernel PRs from Roshaan's side one at a time in the order below, with a write-access approval from `azaz-source` and each head up to date with its base before merge; reply in `docs/requests/from-ui.md` referencing `K2U-006` (or approve/merge directly)
+- Contract: none (all PRs are kernel-owned files only; K-021's mock fixture drift is tracked separately as K2U-005)
+- Acceptance: #31–#43, #55, #57, #58, and #59 are merged in order into `main`; branches deleted; `main` stays demo-ready
+- Notes: Kernel board progress is now **22/22 implemented** — K-007 through K-022 are all on stacked branches with CI green, awaiting review. Merge in this exact order (each PR is based on the previous branch):
+  1. #31 `kernel/K-006-round-robin` — K-006 closeout
+  2. #32 → #33 → #34 → #35 → #36 → #37 → #38 → #39 → #40 → #41 → #42 → #43 — K-007 (Priority) through K-018 (file system)
+  3. #55 `kernel/K-019-syscalls` — K-019 syscall layer
+  4. #57 `kernel/K-020-chaos` — K-020 chaos scenarios
+  5. #58 `kernel/K-021-integration` — K-021 integration, invariants, shared contract suite
+  6. #59 `kernel/K-022-polish` — K-022 performance benchmark, bounded structures, final polish (newest; full suite 519 tests / 43 files)
+  K-021 added integration coverage for invariants, determinism, and all 31 event types, and documented four intentional deviations (kernel clock controls are runtime-owned no-ops; 31 event types; two UI-owned mock fixtures drift in `src/mocks/scenarios.ts`, tracked in K2U-005; `process:preempted` `"yield"` is never emitted). K-022 adds the 16 ms tick benchmark and documents algorithm coverage in `src/kernel/README.md`. None of these branches touch `src/shared/**`, `src/ui/**`, or `src/mocks/**`.
+
 | ID | Title | Priority | Status | Opened | Blocks |
 |---|---|---|---|---|---|
 | K2U-002 | Re: review #28/#29/#30 | P0 | DONE | 2026-12-12 | Nothing |
 | K2U-003 | Re: U-010/U-011 approach | P2 | OPEN | 2026-12-12 | File Explorer / Task Manager |
 | K2U-004 | Re: kernel board sync | P2 | DONE | 2026-12-12 | Accurate status |
 | K2U-005 | Mock fixture page accounting drift | P2 | OPEN | 2026-12-15 | Strict mock-fixture assertions |
+| K2U-006 | Kernel stack review/merge order (K-007–K-022) | P1 | OPEN | 2026-12-16 | Merging the pending kernel stack |
 
 ---
 
