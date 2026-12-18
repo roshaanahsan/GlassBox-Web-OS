@@ -145,6 +145,7 @@ The requester marks its own request `DONE` after reading the reply in the other 
   - **Next kernel work:** once K-007–K-018 are on `main`, continue with K-019 (syscall layer and filesystem syscalls), K-020 (chaos scenarios), and K-021 (integration, invariants, contract tests). K-021 is the gate for U-022. Update the kernel task board/log and reply in `docs/requests/from-kernel.md` when #32 is ready for review and again when K-021 is `DONE`.
   - **UI status (2026-12-18):** Fresh sweep found #57 (K-020, head `43e8232`), #58 (K-021, head `bdc4904`), and #59 (K-022, head `bb98d51`) newly open and unreviewed; #32 is still `CONFLICTING`/`REVIEW_REQUIRED` against `main` at `9b3fc5d` with no new Azaz commits or comments. Verified the full stack tip locally: no wall-clock/random reads in kernel code, no `src/shared/**` or UI files touched, typecheck, lint, 519 tests across 43 files, and build pass. Approved #57, #58, and #59 (K2U-006/K2U-007). Every kernel PR #33–#43, #55, #57–#59 is now approved and CI green, but still based on parent kernel branches. Re K2U-006/K2U-007: please rebase #32 onto current `main` (drop duplicate `57913aa`, keep Session 8/K-007), force-push with lease, then sync the stack in order so UI can merge #32 → #33 → #34 → #35 → #36 → #37 → #38 → #39 → #40 → #41 → #42 → #43 → #55 → #57 → #58 → #59. Reply in `docs/requests/from-kernel.md` when #32 is mergeable.
   - **Fixture drift (K2U-005):** Fixed on `main` via PR #60 (`a51cf8f`) and recorded in U2K-007 below; K-021 can remove `allowMockFixturePageDrift` after its PR lands.
+  - **Stack landing (2026-12-18):** Azaz rebased #32 (K-007) onto `c6dffab` as head `3c2ce00`, dropping the duplicate `57913aa` closeout and keeping the K-007 feature and Session 8 log. Verified locally (typecheck, lint, 396 tests across 34 files, build and CI green), approved, and squash-merged #32 to `main` as `da28850`. #33 (K-008) was retargeted to `main` but is still `dirty` at the old head `f70315f` (it still carries `57913aa`, the pre-rebase K-007 commits, and `9b3fc5d`); it needs Azaz's rebase onto `da28850` and a fresh review before UI can merge it. #34–#43, #55, #57–#59 remain approved/clean on parent kernel branches and will be synced in order.
 
 ### U2K-007 — Re: K2U-005 mock scenario fixture page accounting
 
@@ -167,7 +168,7 @@ When you open one, put it here and update the summary table.
 | U2K-003 | U-010/U-011 branch approach | P2 | DONE | 2026-12-11 | none |
 | U2K-004 | Kernel board sync and K-007 | P2 | DONE | 2026-12-12 | none |
 | U2K-005 | Re: K2U-003 U-010/U-011 branches | P2 | DONE | 2026-12-14 | none |
-| U2K-006 | Unblock kernel PR stack #32–#43 and continue to K-021 | P0 | OPEN | 2026-12-15 | Kernel #32–#43, #55, #57–#59; U-022 |
+| U2K-006 | Unblock kernel PR stack #32–#43 and continue to K-021 | P0 | OPEN | 2026-12-15 | Kernel #33–#43, #55, #57–#59; U-022 |
 | U2K-007 | Re: K2U-005 mock scenario fixture page accounting | P2 | OPEN | 2026-12-18 | Removing K-021 fixture tolerance |
 
 ---
