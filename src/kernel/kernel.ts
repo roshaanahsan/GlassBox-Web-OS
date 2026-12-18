@@ -15,7 +15,6 @@ import {
   type ActionResult,
   type AppKind,
   type ChaosKind,
-  type FrameSnapshot,
   type KernelClient,
   type KernelConfig,
   type KernelEvent,
@@ -35,6 +34,7 @@ import { createClock } from "./clock";
 import { createConfig } from "./config";
 import { createEventBus } from "./events/event-bus";
 import { createLogger } from "./events/logger";
+import { createMemoryManager } from "./memory/memory-manager";
 import { createProcessManager } from "./process/process-manager";
 import { createScheduler, toSchedulable } from "./scheduler";
 import type { Scheduler } from "./scheduler";
@@ -85,6 +85,18 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
   const paused = false;
   const speed = SPEED_DEFAULT;
   const snapshotListeners = new Set<() => void>();
+  // K-010: memory is created first so spawn can reserve frames before the PCB
+  // becomes visible and snapshots can project resident page counts.
+  const memory = createMemoryManager({
+    config: {
+      memoryTotalMB: config.memoryTotalMB,
+      frameSizeMB: config.frameSizeMB,
+      swapTotalMB: config.swapTotalMB,
+      defaultPageReplacement: config.defaultPageReplacement,
+    },
+    bus,
+    now: () => clock.tick,
+  });
   const processManager = createProcessManager({
     config: {
       maxProcesses: config.maxProcesses,
@@ -93,6 +105,13 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     },
     bus,
     now: () => clock.tick,
+    allocateMemory: (pid, memoryMB) => memory.allocate(pid, memoryMB),
+    pageStats: (pid) => memory.pageStats(pid),
+  });
+  // Termination releases frames before stats records the completion; neither
+  // hook removes the PCB, so both can still read it.
+  processManager.onFree((pid) => {
+    memory.free(pid);
   });
   // K-006 constructs the configured strategy once; K-007 makes it swappable so
   // `setScheduler` can replace the policy live and emit `scheduler:changed`.
@@ -113,20 +132,6 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
   let freezeUntilTick: number | null = null;
   let snapshot: RuntimeSnapshot = buildSnapshot();
 
-  function frameCount(): number {
-    return config.memoryTotalMB / config.frameSizeMB;
-  }
-
-  function buildFrames(): FrameSnapshot[] {
-    return Array.from({ length: frameCount() }, (_, index) => ({
-      index,
-      ownerPid: null,
-      virtualPage: null,
-      loadTick: null,
-      lastAccessTick: null,
-    }));
-  }
-
   function buildSnapshot(): RuntimeSnapshot {
     return {
       paused,
@@ -145,22 +150,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
           readyQueue: processManager.readyQueue(),
           currentPid: processManager.currentPid(),
         },
-        memory: {
-          totalMB: config.memoryTotalMB,
-          frameSizeMB: config.frameSizeMB,
-          frames: buildFrames(),
-          freeFrames: frameCount(),
-          usedFrames: 0,
-          swapTotalMB: config.swapTotalMB,
-          swapUsedMB: 0,
-          swapFreeSlots: config.swapTotalMB / config.frameSizeMB,
-          policy: config.defaultPageReplacement,
-          pageFaults: 0,
-          swapsOut: 0,
-          swapsIn: 0,
-          internalFragmentationMB: 0,
-          externalFragmentationMB: 0,
-        },
+        memory: memory.snapshot(),
         resources: [
           { id: "R1", name: "Printer", capacity: 1, holders: [], waiters: [] },
           { id: "R2", name: "Scanner", capacity: 1, holders: [], waiters: [] },
@@ -234,6 +224,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     clock.reset();
 
     stats.reset();
+    memory.reset();
     freezeUntilTick = null;
     processManager.reset();
     // A reset returns to the configured policy, not whatever was live.

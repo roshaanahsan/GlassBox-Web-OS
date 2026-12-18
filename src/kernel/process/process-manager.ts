@@ -18,6 +18,7 @@ import {
   type ProcessTransitionReason,
   type SpawnOptions,
   type SpawnResult,
+  type SyscallError,
   type SyscallResult,
   type Tick,
   type VirtualPage,
@@ -46,7 +47,17 @@ export interface ProcessManagerDeps {
   config: ProcessManagerConfig;
   bus: EventBus;
   now: () => Tick;
+  /**
+   * Reserve the spawn's memory before the PCB becomes visible. Returning a
+   * failure aborts the spawn without creating a process; the PID is consumed,
+   * matching the mock kernel and the real allocator's commit-on-success rule.
+   */
+  allocateMemory?: (pid: Pid, memoryMB: number) => MemoryAdmission;
+  /** Resident/swapped counts projected into `ProcessSnapshot` (K-010). */
+  pageStats?: (pid: Pid) => { residentPages: number; swappedPages: number };
 }
+
+export type MemoryAdmission = { ok: true } | { ok: false; error: SyscallError };
 
 export interface ProcessManager {
   spawn(kind: ProcessKind, options?: SpawnOptions): SpawnResult;
@@ -105,6 +116,19 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
   const processes = new Map<Pid, Pcb>();
   const freeHooks: Array<(pid: Pid) => void> = [];
   const memoryAccessHooks: Array<(pid: Pid, virtualPage: VirtualPage) => void> = [];
+
+  /** Project a PCB, overlaying page counts owned by the memory manager. */
+  function snapshotOf(pcb: Pcb): ProcessSnapshot {
+    const snapshot = toProcessSnapshot(pcb);
+    const pages = deps.pageStats?.(pcb.pid);
+
+    if (pages !== undefined) {
+      snapshot.residentPages = pages.residentPages;
+      snapshot.swappedPages = pages.swappedPages;
+    }
+
+    return snapshot;
+  }
 
   let readyQueue: Pid[] = [];
   let currentPid: Pid | null = null;
@@ -286,9 +310,17 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
     nextPid += 1;
 
     const pcb = createPcb({ pid, kind, tick: now(), ...options });
+    const admission = deps.allocateMemory?.(pid, pcb.memoryRequestedMB);
+
+    if (admission !== undefined && !admission.ok) {
+      // The allocator emits nothing on failure and never mutates frames, so
+      // there is no partial state to roll back. The PID stays consumed.
+      return { ok: false, error: admission.error };
+    }
+
     processes.set(pid, pcb);
 
-    bus.emit(now(), "process:created", { process: toProcessSnapshot(pcb) });
+    bus.emit(now(), "process:created", { process: snapshotOf(pcb) });
     transition(pid, "READY", "admitted");
     logger.info(
       "process",
@@ -528,7 +560,7 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
     snapshots: () =>
       [...processes.values()]
         .sort((left, right) => left.pid - right.pid)
-        .map(toProcessSnapshot),
+        .map(snapshotOf),
     summaries: () =>
       [...processes.values()]
         .sort((left, right) => left.pid - right.pid)
