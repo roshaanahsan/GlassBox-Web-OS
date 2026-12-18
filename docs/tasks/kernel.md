@@ -70,7 +70,7 @@
 | K-004 | PCB, process manager, spawn/kill/states | P0 | K-003 | L | DONE | kernel/K-004-process-manager |
 | K-005 | Workload profiles and per-tick execution | P0 | K-004 | M | DONE | kernel/K-005-workload |
 | K-006 | Round Robin scheduler and dispatch | P0 | K-005 | M | DONE | kernel/K-006-round-robin |
-| K-007 | Priority scheduler, preemption, live switch | P0 | K-006 | M | TODO | — |
+| K-007 | Priority scheduler, preemption, live switch | P0 | K-006 | M | REVIEW | kernel/K-007-priority-scheduler |
 | K-008 | SJF scheduler | P0 | K-006 | S | TODO | — |
 | K-009 | Stats, CPU timeline, narrative log | P0 | K-006 | M | TODO | — |
 | K-010 | Frame allocator, paging, page tables | P0 | K-004 | L | TODO | — |
@@ -306,13 +306,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Lower number = higher priority everywhere.
-- [ ] Newly ready higher-priority process preempts at the next scheduling point.
-- [ ] Switching to Priority immediately preempts if required, with reason `scheduler-switch`.
-- [ ] Switching away from Priority does not force a preemption.
-- [ ] Event and log explain the switch.
+- [x] Lower number = higher priority everywhere.
+- [x] Newly ready higher-priority process preempts at the next scheduling point.
+- [x] Switching to Priority immediately preempts if required, with reason `scheduler-switch`.
+- [x] Switching away from Priority does not force a preemption.
+- [x] Event and log explain the switch.
 
 **Files:** `src/kernel/scheduler/priority.ts`, `src/kernel/scheduler/index.ts`, `src/kernel/kernel.ts`, `tests/kernel/scheduler-priority.test.ts`.
+
+**Implementation notes:** `priority.ts` picks the lowest numeric priority and breaks ties by `arrivalTick` then `pid`, so selection never depends on queue order. `shouldPreempt` answers true only for a ready process that strictly outranks the running one, so an equal priority keeps the incumbent in place. The facade only applies the Round Robin quantum when the active algorithm is `ROUND_ROBIN`; Priority runs until the process blocks, finishes, or is outranked, and SJF will be non-preemptive for free in K-008. `setScheduler` swaps the strategy, emits `scheduler:changed`, logs the transition, and on a switch to Priority re-evaluates immediately and preempts with reason `scheduler-switch` (no dispatch until the next tick). Switching to RR does not preempt; the new policy applies at the next scheduling point. A switch to a policy that has not landed yet (SJF before K-008) is logged at `warn` and ignored rather than thrown into the caller, because `ObserverAPI.setScheduler` returns `void`. `reset()` restores `defaultScheduler`, not the live choice. Priority starvation is documented and tested: a stream of higher-priority work keeps a lower-priority process at `cpuTicks = 0` while it stays `READY`.
 
 ---
 

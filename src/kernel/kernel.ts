@@ -4,9 +4,10 @@
  * K-002 provides the event bus, validated configuration, boot/reset, and a
  * cached snapshot skeleton. K-003 adds the simulated integer clock and the
  * exact per-tick phase order. K-004 adds the process manager, K-005 runs the
- * per-tick workload, and K-006 dispatches and preempts on the Round Robin
- * quantum. The remaining phase bodies are the seams that memory, scheduling
- * policies, deadlock, and I/O tasks fill.
+ * per-tick workload, K-006 dispatches and preempts on the Round Robin quantum,
+ * and K-007 adds priority preemption and the live scheduler switch. The
+ * remaining phase bodies are the seams that memory, SJF, deadlock, and I/O
+ * tasks fill.
  */
 
 import { SPEED_DEFAULT } from "../shared/constants";
@@ -38,6 +39,7 @@ import { createEventBus } from "./events/event-bus";
 import { createLogger } from "./events/logger";
 import { createProcessManager } from "./process/process-manager";
 import { createScheduler, toSchedulable } from "./scheduler";
+import type { Scheduler } from "./scheduler";
 
 export type ResetReason = "user" | "test";
 
@@ -109,10 +111,9 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     bus,
     now: () => clock.tick,
   });
-  // K-006 constructs the configured strategy once; `setScheduler` and the
-  // `scheduler:changed` event are wired in K-007 so a switch cannot happen
-  // before Priority exists.
-  const scheduler = createScheduler(config.defaultScheduler);
+  // K-006 constructs the configured strategy once; K-007 makes it swappable so
+  // `setScheduler` can replace the policy live and emit `scheduler:changed`.
+  let scheduler = createScheduler(config.defaultScheduler);
 
   let stats: KernelStatsSnapshot = { ...ZERO_STATS };
   let cpuTimeline: CpuSlice[] = [];
@@ -243,7 +244,8 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     cpuTimeline = [];
     freezeUntilTick = null;
     processManager.reset();
-    scheduler.reset();
+    // A reset returns to the configured policy, not whatever was live.
+    scheduler = createScheduler(config.defaultScheduler);
 
     // INTERFACES.md §14.1: reset emits reset then booted, and leaves the
     // machine in the same state as a fresh boot (only `seq` continues).
@@ -360,17 +362,15 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
       const running = processManager.get(runningPid);
 
       if (running !== undefined && running.state === "RUNNING") {
-        if (running.quantumUsed >= quantumTicks) {
-          // Round Robin preempts purely on the kernel's quantum counter.
+        // Only Round Robin slices by quantum. Priority is preemptive by rank
+        // and SJF (K-008) is explicitly non-preemptive, so their current
+        // process runs until it blocks, finishes, or is outranked.
+        if (scheduler.algorithm === "ROUND_ROBIN" && running.quantumUsed >= quantumTicks) {
           preemptCurrent("quantum");
         } else if (
-          scheduler.shouldPreempt(
-            toSchedulable(running),
-            processManager.schedulables(),
-            context,
-          )
+          scheduler.shouldPreempt(toSchedulable(running), processManager.schedulables(), context)
         ) {
-          // Round Robin never answers true here; K-007's Priority does.
+          // Round Robin never answers true here; Priority does.
           preemptCurrent("higher-priority");
         }
       }
@@ -439,10 +439,7 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     }
 
     bus.emit(clock.tick, "process:preempted", { pid, reason });
-    logger.info(
-      "scheduler",
-      `Preempted PID ${pid} (${reason}) at tick ${clock.tick}.`,
-    );
+    logger.info("scheduler", `Preempted PID ${pid} (${reason}) at tick ${clock.tick}.`);
   }
 
   /** Step 6 — one tick of the current process's simulated workload. */
@@ -533,9 +530,71 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     void nextSpeed;
   }
 
+  /**
+   * Live scheduler switch — F-036, ARCHITECTURE.md §6.5/§8.2.
+   *
+   * Switching to Priority re-evaluates immediately: a ready process that
+   * outranks the running one preempts it now with reason `scheduler-switch`.
+   * Switching to RR (or SJF later) takes effect at the next scheduling point;
+   * it never forces a preemption itself. A policy that is not implemented yet
+   * is logged and ignored instead of thrown into the caller, because the
+   * observer API returns `void` and a UI select must not crash the app.
+   */
   function setScheduler(algorithm: SchedulerAlgorithm): void {
-    // Scheduler strategies land in K-006 and K-007.
-    void algorithm;
+    if (algorithm === scheduler.algorithm) {
+      return;
+    }
+
+    applyMutation(() => {
+      let next: Scheduler;
+
+      try {
+        next = createScheduler(algorithm);
+      } catch (error) {
+        logger.warn(
+          "scheduler",
+          `Kept ${scheduler.algorithm}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+        return;
+      }
+
+      const from = scheduler.algorithm;
+      scheduler = next;
+
+      bus.emit(clock.tick, "scheduler:changed", { from, to: algorithm });
+      logger.info(
+        "scheduler",
+        `Scheduler switched from ${from} to ${algorithm} at tick ${clock.tick}.`,
+      );
+
+      if (algorithm === "PRIORITY") {
+        preemptForSwitch();
+      }
+    });
+  }
+
+  /** Immediate re-evaluation after a switch to Priority (never dispatch here). */
+  function preemptForSwitch(): void {
+    const pid = processManager.currentPid();
+
+    if (pid === null) {
+      return;
+    }
+
+    const running = processManager.get(pid);
+
+    if (running === undefined || running.state !== "RUNNING") {
+      return;
+    }
+
+    const preempt = scheduler.shouldPreempt(toSchedulable(running), processManager.schedulables(), {
+      tick: clock.tick,
+      quantumTicks: config.defaultQuantumTicks,
+    });
+
+    if (preempt) {
+      preemptCurrent("scheduler-switch");
+    }
   }
 
   function setPageReplacement(policy: PageReplacementPolicy): void {

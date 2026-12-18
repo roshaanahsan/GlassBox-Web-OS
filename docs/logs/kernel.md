@@ -224,6 +224,32 @@
 - **Blockers:** This docs PR needs one UI review. No technical blocker for K-007.
 - **Next:** Start **K-007 — Priority scheduler, preemption, live switch** on `kernel/K-007-priority-scheduler`; restore the `PRIORITY` snapshot assertion and wire `setScheduler` + `scheduler:changed`.
 
+### 2026-12-12 — Session 8 — K-007 priority scheduler and live switch
+
+- **Branch:** `kernel/K-007-priority-scheduler`, stacked on `docs/kernel-K-006-closeout` (PR #31) because Roshaan was busy and the closeout still needs one review; retargets to `main` after #31 merges.
+- **Done:** Added `src/kernel/scheduler/priority.ts` (lowest numeric priority wins, ties by `arrivalTick` then `pid`; `shouldPreempt` true only for a strictly higher-priority ready process). The factory now builds `PRIORITY` instead of throwing; only `SJF` still throws until K-008. The facade keeps a swappable `scheduler`, applies the Round Robin quantum only while RR is active, and implements `setScheduler`: same-algorithm is a no-op, a real switch emits `scheduler:changed` + a `kernel:log` line, a switch to Priority re-evaluates immediately and preempts with reason `scheduler-switch`, and a switch to an unimplemented policy logs a warning and is ignored rather than throwing into the UI. `reset()` restores `defaultScheduler`. Restored the `PRIORITY` snapshot assertion in `tests/kernel/kernel.test.ts` and removed the K-006 throw expectation for `PRIORITY` in `tests/kernel/scheduler.test.ts`.
+- **Decisions:** Priority is not time-sliced: the quantum applies only to RR, so a priority process runs until it blocks, finishes, or is outranked. A new higher-priority arrival preempts at step 5 of the next tick, giving one whole tick of execution to the new process; the switch itself preempts but does not dispatch, matching ARCHITECTURE §8.2 ("possible preemption event → next tick dispatch changes") and the mock kernel. Switching away from Priority zeroes nothing and forces nothing; RR first applies at the next scheduling point. The `createScheduler` throw is caught only in `setScheduler` (user input, `void` return) — a misconfigured `defaultScheduler` still fails loudly at construction.
+- **Tests:** `tests/kernel/scheduler-priority.test.ts` (19 tests): strategy ordering and tie-breaks, non-READY filtering, strict-preemption rule, factory construction, most-important-first dispatch, preemption on arrival with claimed CPU slices, no preemption on a tie, no quantum slicing under Priority, documented starvation, `scheduler:changed` payload + log, immediate re-evaluation on switch, no preemption when Priority finds nothing more important, no forced preemption switching away, RR applying at the next point, SJF switch ignored with a warning, same-algorithm no-op, and reset restoring the configured policy. Full suite 335 tests; typecheck, lint, and build pass.
+- **Commit/PR:** PR pending (stacked on #31).
+- **Requests handled:** U2K-004 (board sync, in #31).
+- **Requests opened:** None.
+- **Blockers:** #31 and this stacked PR both need one UI review.
+- **Next:** After K-007 merges, start **K-008 — SJF scheduler** on `kernel/K-008-sjf`; then K-009 statistics.
+
+---
+
+### 2026-12-18 — K-006 closeout merged and K-007 rebased
+
+- **Branch:** `kernel/K-007-priority-scheduler` (rebased onto `main` at `c6dffab`).
+- **Done:** #31 (K-006 closeout) merged to `main` as `59d3891`; `main` also carries the UI closeout `#60`/`#61`. Rebased the K-007 branch onto current `main` with `git rebase --onto origin/main 57913aa`, dropping the duplicate closeout commit while keeping the K-007 feature and Session 8 docs commits. Resolved automatically with no manual conflicts, restored local dependencies with `npm ci`, and force-pushed with `--force-with-lease` (head `4d2f00a`). Requested UI review on #32.
+- **Decisions:** Rebased rather than merging `main` so the PR re-enters the strict up-to-date queue cleanly; #32 is now `MERGEABLE` with CI green and waiting only on UI review. The remaining stack #33–#43, #55, #57, #58, #59 keeps its approvals until each parent lands; sync each child onto the new `main` in order after its parent squash-merges.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test -- --run` (396 tests across 34 files on this branch's base `main`), and `npm run build` all pass on `4d2f00a`.
+- **Commit/PR:** `4d2f00a` / #32.
+- **Requests handled:** U2K-006 (rebase started; reply K2U-007 is on #59 and will reach `main` with the stack).
+- **Requests opened:** None.
+- **Blockers:** #32 needs UI review/merge; #33–#59 each need syncing in order after their parent merges.
+- **Next:** After #32 merges, rebase #33 (`kernel/K-008-sjf`) onto the new `main`, force-push, and request review; continue the stack in order through #43, #55, #57, #58, #59.
+
 ---
 
 ## 3. Current state
@@ -231,11 +257,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-007 — `TODO` (start next session) |
-| Last merged kernel PR | #27 — K-006 (`428fab6`) |
-| Next kernel task | K-007 — Priority scheduler, preemption, live switch |
-| Open kernel requests | none |
-| Known blockers | none |
+| Kernel task in progress | K-007 — `REVIEW` (`kernel/K-007-priority-scheduler`, rebased onto `main` `c6dffab`) |
+| Last merged kernel PR | #31 — K-006 closeout (`59d3891`) |
+| Next kernel task | K-008 — SJF scheduler (PR #33, pending stack sync) |
+| Open kernel requests | K2U-003 (P2); sync reply K2U-007 rides on #59 |
+| Known blockers | #32 needs one UI review; #33–#59 sync in order after each parent merge |
 
 Update this table at the end of every session.
 
@@ -245,6 +271,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: K-006 is merged (`428fab6`) and `main` is at `62938d1`; start K-007 priority scheduler, preemption, and live `setScheduler`/`scheduler:changed` on `kernel/K-007-priority-scheduler`.
+> Next: after #32 (K-007) merges, rebase #33 (`kernel/K-008-sjf`) onto the new `main`, force-push with `--force-with-lease`, request UI review, and repeat for #34–#43, #55, #57, #58, #59 in order. `main` is `c6dffab` until #32 merges.
 
 If you are mid-task, say exactly where you stopped and what remains.
