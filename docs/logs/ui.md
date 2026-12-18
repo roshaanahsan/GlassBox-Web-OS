@@ -410,21 +410,33 @@
 - **Blockers:** Kernel PR stack #32–#43 and #55 await Azaz's rebase/sync; K-019–K-021 still need to land.
 - **Next:** Start **U-022 — Real kernel integration** once K-021 is `DONE`; watch for Azaz's reply on U2K-006.
 
+### 2026-12-18 — Session 29 — Kernel PR reviews #57–#59 and K2U-005 fixture fix
+
+- **Branch:** `docs/ui-fixture-fix-closeout` (docs only), from `main` at `a51cf8f`.
+- **Done:** Fresh PR/comment sweep found no new Azaz activity since 2026-12-16, but three new stacked PRs needed review: #57 (K-020 chaos, head `43e8232`), #58 (K-021 integration/invariants, head `bdc4904`), and #59 (K-022 performance/polish, head `bb98d51`). Verified the stack tip locally (`src/kernel/**` has no wall-clock or random reads; no `src/shared/**` or UI files touched): typecheck, lint, 519 tests across 43 files, and build passed. Approved #57–#59 referencing K2U-006/K2U-007. Handled K2U-005 on `fix/ui-mock-fixture-pages`: `memory-pressure` PID 6 now requests 192 MB for its 3 pages with `internalFragmentationMB` 96; `recovery` DONE PID 6 reports 0 resident/swapped pages; added `tests/ui/mock-scenario-accounting.test.ts` covering all fixtures and updated the memory-bar expectation. PR #60 passed CI and local gates (376 tests across 33 files) and squash-merged as `a51cf8f`. Replied as U2K-007 and updated U2K-006 with review status.
+- **Decisions:** Kept #57–#59 approvals independent of merge readiness; all remain stacked on parent kernel branches and #32 is still `CONFLICTING`/`REVIEW_REQUIRED` against `main` at `9b3fc5d`, so no kernel PR can enter `main` until Azaz rebases #32 and syncs the stack. Did not touch kernel-owned files. The fixture regression test lives in `tests/ui/` to avoid conflicting with K-021's `tests/contract/mock.test.ts` rewrite. U-022/U-023 stay `TODO` because K-021 is not on `main`.
+- **Tests:** On #60 head `bbee6c9`: typecheck, lint, 376 tests across 33 files, build, and CI passed. On kernel stack tip `bb98d51`: typecheck, lint, 519 tests across 43 files, and build passed. This docs-only PR relies on CI.
+- **Commit/PR:** #60 → `a51cf8f`; this docs closeout opens as a separate PR.
+- **Requests handled:** K2U-005 (replied as U2K-007); K2U-006/K2U-007 (#57–#59 approved; U2K-006 notes updated).
+- **Requests opened:** U2K-007.
+- **Blockers:** #32–#43, #55, #57–#59 await Azaz rebasing #32 onto `main` and syncing the stack in order; K-021 is not yet on `main`, so U-022 stays blocked.
+- **Next:** Start **U-022 — Real kernel integration** once K-021 is `DONE`; wait for Azaz's rebase/sync of #32 and re-check the stack.
+
 ---
 
 ## 3. Current state
 
 | Item | Value |
 |---|---|
-| Current milestone | M4 — Interaction (UI); kernel PR stack #32–#43 and #55 open |
-| Overall completion | UI 21/23 tasks (91%); kernel 6/22 (27%) |
-| Last merged UI PR | #52 — U-021 (`c892b13`); closeout #53 (`7bbed30`) |
+| Current milestone | M4 — Interaction (UI); kernel PR stack #32–#43, #55, #57–#59 open |
+| Overall completion | UI 21/23 tasks (91%); kernel 6/22 merged (22/22 implemented on branches); 27/45 merged (60%) |
+| Last merged UI PR | #60 — K2U-005 fixture page accounting (`a51cf8f`) |
 | UI task in progress | None — U-021 merged; U-022 waits on K-021 |
-| Kernel state | K-001–K-006 merged; #32 `CONFLICTING`/`REVIEW_REQUIRED`; #33–#43 and #55 approved/clean on parent branches |
-| PR stack | #32 conflicts on `docs/logs/kernel.md` and `docs/tasks/kernel.md`; #33–#43 and #55 clean, green, approved, base is parent kernel branch |
+| Kernel state | K-001–K-006 merged; #32 `CONFLICTING`/`REVIEW_REQUIRED`; #33–#43, #55, #57–#59 approved/clean on parent branches |
+| PR stack | #32 conflicts on `docs/logs/kernel.md` and `docs/tasks/kernel.md`; #33–#43, #55, #57–#59 clean, green, approved, base is parent kernel branch |
 | Next UI task | U-022 — Real kernel integration, blocked by K-021 |
-| Open UI requests | U2K-006 — unblock kernel PR stack #32–#43 and continue to K-021 |
-| Known blockers | Kernel stack #32–#43 and #55 cannot land until Azaz rebases #32 and syncs the stack |
+| Open UI requests | U2K-006 — unblock kernel PR stack and continue to K-022; U2K-007 — K2U-005 fixture fix ready for tolerance removal |
+| Known blockers | Kernel stack #32–#43, #55, #57–#59 cannot land until Azaz rebases #32 and syncs the stack |
 
 Update this table at the end of every session.
 
@@ -434,6 +446,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: build U-022 (Real kernel integration) once K-021 is DONE; Azaz has U2K-006 to rebase #32, sync #33–#55 in order, and continue K-019–K-021.
+> Next: build U-022 (Real kernel integration) once K-021 is DONE; Azaz has U2K-006/U2K-007 to rebase #32, sync #33–#59 in order, and drop the K-021 fixture tolerance.
 
 If you are mid-task, say exactly where you stopped and what remains.
