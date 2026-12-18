@@ -238,16 +238,30 @@
 
 ---
 
+### 2026-12-18 — K-006 closeout merged and K-007 rebased
+
+- **Branch:** `kernel/K-007-priority-scheduler` (rebased onto `main` at `c6dffab`).
+- **Done:** #31 (K-006 closeout) merged to `main` as `59d3891`; `main` also carries the UI closeout `#60`/`#61`. Rebased the K-007 branch onto current `main` with `git rebase --onto origin/main 57913aa`, dropping the duplicate closeout commit while keeping the K-007 feature and Session 8 docs commits. Resolved automatically with no manual conflicts, restored local dependencies with `npm ci`, and force-pushed with `--force-with-lease` (head `4d2f00a`). Requested UI review on #32.
+- **Decisions:** Rebased rather than merging `main` so the PR re-enters the strict up-to-date queue cleanly; #32 is now `MERGEABLE` with CI green and waiting only on UI review. The remaining stack #33–#43, #55, #57, #58, #59 keeps its approvals until each parent lands; sync each child onto the new `main` in order after its parent squash-merges.
+- **Tests:** `npm run typecheck`, `npm run lint`, `npm test -- --run` (396 tests across 34 files on this branch's base `main`), and `npm run build` all pass on `4d2f00a`.
+- **Commit/PR:** `4d2f00a` / #32.
+- **Requests handled:** U2K-006 (rebase started; reply K2U-007 is on #59 and will reach `main` with the stack).
+- **Requests opened:** None.
+- **Blockers:** #32 needs UI review/merge; #33–#59 each need syncing in order after their parent merges.
+- **Next:** After #32 merges, rebase #33 (`kernel/K-008-sjf`) onto the new `main`, force-push, and request review; continue the stack in order through #43, #55, #57, #58, #59.
+
+---
+
 ## 3. Current state
 
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-007 — `REVIEW` (`kernel/K-007-priority-scheduler`, stacked on #31) |
-| Last merged kernel PR | #27 — K-006 (`428fab6`) |
-| Next kernel task | K-008 — SJF scheduler |
-| Open kernel requests | none |
-| Known blockers | #31 and the stacked K-007 PR need one UI review |
+| Kernel task in progress | K-007 — `REVIEW` (`kernel/K-007-priority-scheduler`, rebased onto `main` `c6dffab`) |
+| Last merged kernel PR | #31 — K-006 closeout (`59d3891`) |
+| Next kernel task | K-008 — SJF scheduler (PR #33, pending stack sync) |
+| Open kernel requests | K2U-003 (P2); sync reply K2U-007 rides on #59 |
+| Known blockers | #32 needs one UI review; #33–#59 sync in order after each parent merge |
 
 Update this table at the end of every session.
 
@@ -257,6 +271,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land K-006 closeout (#31) and K-007 priority scheduling (stacked PR), then start K-008 SJF on `kernel/K-008-sjf`. `main` is `62938d1` until #31 merges.
+> Next: after #32 (K-007) merges, rebase #33 (`kernel/K-008-sjf`) onto the new `main`, force-push with `--force-with-lease`, request UI review, and repeat for #34–#43, #55, #57, #58, #59 in order. `main` is `c6dffab` until #32 merges.
 
 If you are mid-task, say exactly where you stopped and what remains.
