@@ -13,11 +13,7 @@ import type {
   SpawnOptions,
 } from "../../src/shared/contracts";
 
-function okPid(
-  kernel: KernelFacade,
-  kind: AppKind,
-  options: SpawnOptions = {},
-): Pid {
+function okPid(kernel: KernelFacade, kind: AppKind, options: SpawnOptions = {}): Pid {
   const result = kernel.spawnApp(kind, options);
 
   if (!result.ok) {
@@ -27,13 +23,8 @@ function okPid(
   return result.pid;
 }
 
-function eventsOf<T extends KernelEventType>(
-  kernel: KernelFacade,
-  type: T,
-): KernelEventOf<T>[] {
-  return kernel
-    .getEvents()
-    .filter((event): event is KernelEventOf<T> => event.type === type);
+function eventsOf<T extends KernelEventType>(kernel: KernelFacade, type: T): KernelEventOf<T>[] {
+  return kernel.getEvents().filter((event): event is KernelEventOf<T> => event.type === type);
 }
 
 /** A process that will not finish its burst during the test. */
@@ -58,8 +49,8 @@ describe("scheduler factory", () => {
     expect(createScheduler("PRIORITY").algorithm).toBe("PRIORITY");
   });
 
-  it("fails loudly for strategies that arrive in later tasks", () => {
-    expect(() => createScheduler("SJF")).toThrow(/K-008/);
+  it("builds the SJF strategy", () => {
+    expect(createScheduler("SJF").algorithm).toBe("SJF");
   });
 });
 
@@ -68,9 +59,7 @@ describe("round robin strategy", () => {
     const scheduler = createRoundRobinScheduler();
     const ready = [schedulable(4, "READY"), schedulable(2, "READY")];
 
-    expect(
-      scheduler.pickNext(ready, { tick: 1, quantumTicks: 4 })?.pid,
-    ).toBe(4);
+    expect(scheduler.pickNext(ready, { tick: 1, quantumTicks: 4 })?.pid).toBe(4);
   });
 
   it("never claims preemption; the quantum belongs to the kernel", () => {
@@ -85,9 +74,7 @@ describe("round robin strategy", () => {
   });
 
   it("returns null when nothing is ready", () => {
-    expect(
-      createRoundRobinScheduler().pickNext([], { tick: 1, quantumTicks: 4 }),
-    ).toBeNull();
+    expect(createRoundRobinScheduler().pickNext([], { tick: 1, quantumTicks: 4 })).toBeNull();
   });
 });
 
@@ -121,19 +108,14 @@ describe("kernel dispatch", () => {
     }
 
     expect(
-      eventsOf(kernel, "process:dispatched").map((event) => [
-        event.tick,
-        event.payload.pid,
-      ]),
+      eventsOf(kernel, "process:dispatched").map((event) => [event.tick, event.payload.pid]),
     ).toEqual([
       [1, 1],
       [5, 2],
       [9, 3],
       [13, 1],
     ]);
-    expect(kernel.getSnapshot().kernel.scheduler.quantumTicks).toBe(
-      DEFAULT_QUANTUM_TICKS,
-    );
+    expect(kernel.getSnapshot().kernel.scheduler.quantumTicks).toBe(DEFAULT_QUANTUM_TICKS);
   });
 
   it("honours a configured quantum", () => {
@@ -147,10 +129,7 @@ describe("kernel dispatch", () => {
     }
 
     expect(
-      eventsOf(kernel, "process:dispatched").map((event) => [
-        event.tick,
-        event.payload.pid,
-      ]),
+      eventsOf(kernel, "process:dispatched").map((event) => [event.tick, event.payload.pid]),
     ).toEqual([
       [1, 1],
       [3, 2],
@@ -178,12 +157,14 @@ describe("kernel dispatch", () => {
       payload: { pid: 1, reason: "quantum" },
     });
     expect(
-      eventsOf(kernel, "process:state-changed").filter(
-        (event) =>
-          event.payload.pid === 1 &&
-          event.payload.from === "RUNNING" &&
-          event.payload.to === "READY",
-      ).map((event) => event.payload.reason),
+      eventsOf(kernel, "process:state-changed")
+        .filter(
+          (event) =>
+            event.payload.pid === 1 &&
+            event.payload.from === "RUNNING" &&
+            event.payload.to === "READY",
+        )
+        .map((event) => event.payload.reason),
     ).toEqual(["quantum-expired"]);
 
     const scheduler = kernel.getSnapshot().kernel.scheduler;
@@ -233,9 +214,12 @@ describe("kernel dispatch", () => {
       kernel.tick();
     }
 
-    expect(
-      kernel.getSnapshot().kernel.cpuTimeline.map((slice) => slice.pid),
-    ).toEqual([pid, null, null, pid]);
+    expect(kernel.getSnapshot().kernel.cpuTimeline.map((slice) => slice.pid)).toEqual([
+      pid,
+      null,
+      null,
+      pid,
+    ]);
   });
 
   it("counts one context switch per dispatch", () => {

@@ -280,27 +280,6 @@ describe("live scheduler switch", () => {
     expect(kernel.getSnapshot().kernel.scheduler.currentPid).toBe(high);
   });
 
-  it("ignores a switch to an algorithm that has not landed yet", () => {
-    const kernel = createKernel();
-    kernel.boot();
-
-    expect(() => {
-      kernel.setScheduler("SJF");
-    }).not.toThrow();
-
-    expect(kernel.getSnapshot().kernel.scheduler.algorithm).toBe("ROUND_ROBIN");
-    expect(
-      kernel
-        .getEvents()
-        .filter(
-          (event) =>
-            event.type === "kernel:log" &&
-            event.payload.level === "warn" &&
-            event.payload.message.includes("K-008"),
-        ),
-    ).toHaveLength(1);
-  });
-
   it("does nothing when the algorithm is already active", () => {
     const kernel = createKernel();
     kernel.boot();
