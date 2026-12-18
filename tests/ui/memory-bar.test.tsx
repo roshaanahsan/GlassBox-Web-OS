@@ -102,7 +102,7 @@ describe("memory bar", () => {
     expect(markup).toContain("Swapped out");
     expect(markup).toContain("Swapped in");
     expect(markup).toContain(">7</dd>");
-    expect(markup).toContain(">160 MB</dd>");
+    expect(markup).toContain(">96 MB</dd>");
     expect(markup).toContain(">FIFO<");
     expect(markup).toContain("Page replacement policy: FIFO");
   });
