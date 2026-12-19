@@ -74,8 +74,8 @@
 | K-008 | SJF scheduler | P0 | K-006 | S | DONE | kernel/K-008-sjf |
 | K-009 | Stats, CPU timeline, narrative log | P0 | K-006 | M | DONE | kernel/K-009-stats |
 | K-010 | Frame allocator, paging, page tables | P0 | K-004 | L | DONE | kernel/K-010-paging |
-| K-011 | Memory access, page faults, FIFO | P0 | K-010 | L | REVIEW | kernel/K-011-page-faults |
-| K-012 | LRU and page-policy switching | P0 | K-011 | S | TODO | — |
+| K-011 | Memory access, page faults, FIFO | P0 | K-010 | L | DONE | kernel/K-011-page-faults |
+| K-012 | LRU and page-policy switching | P0 | K-011 | S | REVIEW | kernel/K-012-lru |
 | K-013 | Swapping and swap slots | P0 | K-011 | M | TODO | — |
 | K-014 | OOM killer | P0 | K-013 | M | TODO | — |
 | K-015 | Resource manager and wait queues | P0 | K-004 | M | TODO | — |
@@ -462,13 +462,15 @@
 
 **Acceptance criteria:**
 
-- [ ] LRU uses last access, not load time.
-- [ ] Switching policy does not evict anything immediately.
-- [ ] Snapshot `memory.policy` reflects the current value.
-- [ ] Event and log explain the change.
-- [ ] FIFO behaviour unchanged after the refactor.
+- [x] LRU uses last access, not load time.
+- [x] Switching policy does not evict anything immediately.
+- [x] Snapshot `memory.policy` reflects the current value.
+- [x] Event and log explain the change.
+- [x] FIFO behaviour unchanged after the refactor.
 
-**Files:** `src/kernel/memory/lru.ts`, `src/kernel/memory/memory-manager.ts`, `tests/kernel/lru.test.ts`.
+**Files:** `src/kernel/memory/lru.ts`, `src/kernel/memory/page-replacement.ts`, `src/kernel/memory/memory-manager.ts`, `src/kernel/kernel.ts`, `tests/kernel/lru.test.ts`.
+
+**Implementation notes:** `lru.ts` mirrors FIFO but scores by `lastAccessTick`, which both resident hits and fault loads refresh; scanning in index order with a strict `<` comparison makes equal ticks fall back to the lower frame index. `createPageReplacement(policy)` in `page-replacement.ts` is the exhaustive map from contract policy to strategy, and the memory manager now calls it on every victim selection, so a switch applies to the very next eviction with no cached strategy to invalidate. `memory.setPolicy` rejects anything other than `FIFO`/`LRU` with a warning and leaves state untouched, is a no-op for the current policy, and otherwise updates `policy`, emits `memory:policy-changed`, and logs the switch; the snapshot reads the same variable, so it always reports the live policy. The facade delegates through `applyMutation`, so the snapshot refreshes exactly when the event fires. Switching never scans for victims or evicts: the first decision under the new policy is the next allocation/fault. `reset()` restores the configured default. FIFO is untouched apart from the shared factory, and its existing tests still pass.
 
 ---
 
