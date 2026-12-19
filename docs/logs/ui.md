@@ -434,21 +434,39 @@
 - **Blockers:** #33–#43, #55, #57–#59 await Azaz syncing each branch onto updated `main` in order; K-021 not yet on `main`.
 - **Next:** Review and merge #33 as soon as Azaz rebases it onto `da28850`, then continue down the stack; start U-022 once K-021 lands.
 
+### 2026-12-19 — Session 31 — Kernel stack landing: K-008 to K-011
+
+- **Branch:** `docs/ui-k008-k011-merge` (docs only), from `main` at `fb72716`. This PR is intentionally held open until the kernel stack lands so `main` stays stable for Azaz's rebases.
+- **Done:** Azaz rebased and synced each kernel PR in order; UI reviewed each kernel-only diff, ran local gates, approved, and squash-merged:
+  - #33 (K-008 SJF) head `6e50e8e` -> `8c91a61`; typecheck, lint, 408 tests across 35 files, build, CI.
+  - #34 (K-009 stats/CPU timeline) head `396e8c9` -> `d5124ce`; 420 tests across 36 files.
+  - #35 (K-010 frame allocator/paging) head `eb3dade` -> `20e4e3f`; 435 tests across 37 files.
+  - #36 (K-011 page faults/FIFO) head `d9e15d4` -> `fb72716`; 447 tests across 38 files.
+  - Every diff was kernel-only (no `src/shared/**`, no UI files) with no wall-clock/random reads in `src/kernel/**`; branch protection was restored after each merge.
+- **Decisions:** Held this docs PR open instead of merging between kernel PRs, avoiding extra rebases for Azaz. #37 (K-012) was retargeted to `main` but remains `dirty` at `4b6be2a`; left a PR comment asking for a rebase onto `fb72716`. U-022/U-023 stay `TODO` because K-021 is not on `main`.
+- **Tests:** Each merged head passed local typecheck, lint, full test suite (counts above), build, and CI before merge. This docs-only PR relies on CI.
+- **Commit/PR:** #33–#36 merged; this docs PR opens separately and will merge after the stack lands.
+- **Requests handled:** U2K-006 (progress: K-007–K-011 now on `main`).
+- **Requests opened:** None.
+- **Blockers:** #37–#43, #55, #57–#59 await Azaz rebasing each branch onto updated `main` in order; K-021 not yet on `main`.
+- **Next:** Review and merge #37 once Azaz rebases it onto `fb72716`, then continue down the stack; merge this docs PR after the stack lands and start U-022 once K-021 is `DONE`.
+- **Update (2026-12-19):** #37 (K-012) was rebased to `b9c9b61`, verified locally (typecheck, lint, 457 tests across 39 files, build), CI green, approved, and squash-merged as `d84ea52`. #38 (K-013) is retargeted to `main` but still `dirty` at `9376c9d`; UI left a comment asking Azaz to rebase onto `d84ea52`. U2K-006 now lists the exact remaining 10-PR order (#38–#43, #55, #57–#59) and the K-021 fixture-tolerance cleanup.
+
 ---
 
 ## 3. Current state
 
 | Item | Value |
 |---|---|
-| Current milestone | M4 — Interaction (UI); kernel PR stack #33–#43, #55, #57–#59 open |
-| Overall completion | UI 21/23 tasks (91%); kernel 7/22 merged (22/22 implemented on branches); 28/45 merged (62%) |
-| Last merged UI PR | #61 — docs closeout (`c6dffab`); fixture fix #60 (`a51cf8f`) |
+| Current milestone | M4 — Interaction (UI); kernel PR stack #38–#43, #55, #57–#59 open |
+| Overall completion | UI 21/23 tasks (91%); kernel 12/22 merged (22/22 implemented on branches); 33/45 merged (73%) |
+| Last merged UI PR | #62 — docs closeout (`fcebe8b`); fixture fix #60 (`a51cf8f`) |
 | UI task in progress | None — U-021 merged; U-022 waits on K-021 |
-| Kernel state | K-001–K-007 merged (`da28850`); #33 `dirty`/waiting rebase; #34–#43, #55, #57–#59 approved/clean on parent branches |
-| PR stack | #32 merged; #33 retargeted to `main` but dirty; #34–#43, #55, #57–#59 clean, green, approved, base is parent kernel branch |
+| Kernel state | K-001–K-012 merged (`d84ea52`); #38 `dirty`/waiting rebase; #39–#43, #55, #57–#59 approved/clean on parent branches |
+| PR stack | #32–#37 merged; #38 retargeted to `main` but dirty; #39–#43, #55, #57–#59 clean, green, approved, base is parent kernel branch |
 | Next UI task | U-022 — Real kernel integration, blocked by K-021 |
 | Open UI requests | U2K-006 — unblock kernel PR stack and continue to K-022; U2K-007 — K2U-005 fixture fix ready for tolerance removal |
-| Known blockers | #33–#43, #55, #57–#59 cannot land until Azaz rebases each branch onto updated `main` in order |
+| Known blockers | #38–#43, #55, #57–#59 cannot land until Azaz rebases each branch onto updated `main` in order |
 
 Update this table at the end of every session.
 
@@ -458,6 +476,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: build U-022 (Real kernel integration) once K-021 is DONE; review/merge #33 when Azaz rebases it onto `da28850`, then sync #34–#59 in order.
+> Next: build U-022 (Real kernel integration) once K-021 is DONE; review/merge #38 when Azaz rebases it onto `d84ea52`, then sync #39–#59 in order and merge the held UI docs PR.
 
 If you are mid-task, say exactly where you stopped and what remains.
