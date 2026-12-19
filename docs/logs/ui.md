@@ -450,6 +450,7 @@
 - **Requests opened:** None.
 - **Blockers:** #37–#43, #55, #57–#59 await Azaz rebasing each branch onto updated `main` in order; K-021 not yet on `main`.
 - **Next:** Review and merge #37 once Azaz rebases it onto `fb72716`, then continue down the stack; merge this docs PR after the stack lands and start U-022 once K-021 is `DONE`.
+- **Update (2026-12-19):** #37 (K-012) was rebased to `b9c9b61`, verified locally (typecheck, lint, 457 tests across 39 files, build), CI green, approved, and squash-merged as `d84ea52`. #38 (K-013) is retargeted to `main` but still `dirty` at `9376c9d`; UI left a comment asking Azaz to rebase onto `d84ea52`. U2K-006 now lists the exact remaining 10-PR order (#38–#43, #55, #57–#59) and the K-021 fixture-tolerance cleanup.
 
 ---
 
@@ -457,15 +458,15 @@
 
 | Item | Value |
 |---|---|
-| Current milestone | M4 — Interaction (UI); kernel PR stack #37–#43, #55, #57–#59 open |
-| Overall completion | UI 21/23 tasks (91%); kernel 11/22 merged (22/22 implemented on branches); 32/45 merged (71%) |
+| Current milestone | M4 — Interaction (UI); kernel PR stack #38–#43, #55, #57–#59 open |
+| Overall completion | UI 21/23 tasks (91%); kernel 12/22 merged (22/22 implemented on branches); 33/45 merged (73%) |
 | Last merged UI PR | #62 — docs closeout (`fcebe8b`); fixture fix #60 (`a51cf8f`) |
 | UI task in progress | None — U-021 merged; U-022 waits on K-021 |
-| Kernel state | K-001–K-011 merged (`fb72716`); #37 `dirty`/waiting rebase; #38–#43, #55, #57–#59 approved/clean on parent branches |
-| PR stack | #32–#36 merged; #37 retargeted to `main` but dirty; #38–#43, #55, #57–#59 clean, green, approved, base is parent kernel branch |
+| Kernel state | K-001–K-012 merged (`d84ea52`); #38 `dirty`/waiting rebase; #39–#43, #55, #57–#59 approved/clean on parent branches |
+| PR stack | #32–#37 merged; #38 retargeted to `main` but dirty; #39–#43, #55, #57–#59 clean, green, approved, base is parent kernel branch |
 | Next UI task | U-022 — Real kernel integration, blocked by K-021 |
 | Open UI requests | U2K-006 — unblock kernel PR stack and continue to K-022; U2K-007 — K2U-005 fixture fix ready for tolerance removal |
-| Known blockers | #37–#43, #55, #57–#59 cannot land until Azaz rebases each branch onto updated `main` in order |
+| Known blockers | #38–#43, #55, #57–#59 cannot land until Azaz rebases each branch onto updated `main` in order |
 
 Update this table at the end of every session.
 
@@ -475,6 +476,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: build U-022 (Real kernel integration) once K-021 is DONE; review/merge #37 when Azaz rebases it onto `fb72716`, then sync #38–#59 in order and merge the held UI docs PR.
+> Next: build U-022 (Real kernel integration) once K-021 is DONE; review/merge #38 when Azaz rebases it onto `d84ea52`, then sync #39–#59 in order and merge the held UI docs PR.
 
 If you are mid-task, say exactly where you stopped and what remains.
