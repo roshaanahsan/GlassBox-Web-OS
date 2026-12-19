@@ -1,17 +1,20 @@
 /**
- * Physical frames, per-process page tables, allocation, faults, and
- * fragmentation — FEATURES.md F-040–F-043/F-046, INTERFACES.md §7,
+ * Physical frames, per-process page tables, allocation, faults, swapping, and
+ * fragmentation — FEATURES.md F-040–F-046, INTERFACES.md §7,
  * ARCHITECTURE.md §6.6.
  *
  * K-010 owns the frame allocator and page tables; K-011 adds simulated page
- * access, page faults, and policy-driven eviction. Swap slots arrive in K-013,
- * so an evicted page becomes a non-resident placeholder (`SWAPPED` with no
- * slot) that reloads on demand without carrying its old contents. The page
- * table therefore never lies about residency, and K-013 only has to fill in
- * the slot accounting.
+ * access, page faults, and policy-driven eviction; K-013 adds the 32-slot swap
+ * area. An evicted page now keeps its slot and reloads from swap on its next
+ * access. When the swap area is full the manager refuses the eviction and
+ * reports `OUT_OF_MEMORY`; killing an OOM victim is K-014's job, not the
+ * memory manager's.
  *
- * Frames are the single source of truth: a page table entry only points at a
- * frame, and the frame's owner back-reference is what every invariant checks.
+ * Frames and swap slots are the single source of truth: a page table entry
+ * only points at one of them, and their owner back-references are what every
+ * invariant checks. Allocation pre-checks both capacities before mutating
+ * anything, so a failure can never leave a partial page table, leaked frame,
+ * or orphaned slot behind.
  */
 
 import type {
@@ -21,6 +24,7 @@ import type {
   PageReplacementPolicy,
   PageSnapshot,
   Pid,
+  SwapSlot,
   SyscallError,
   Tick,
   VirtualPage,
@@ -102,6 +106,16 @@ interface ProcessMemory {
   pages: PageSnapshot[];
 }
 
+interface SwapSlotOwner {
+  pid: Pid;
+  virtualPage: VirtualPage;
+}
+
+/** Fault-event shape plus the slot the victim was moved to. */
+interface Eviction extends EvictedPage {
+  swapSlot: SwapSlot;
+}
+
 function runId(pid: Pid, virtualPage: VirtualPage): string {
   return `PID ${pid} vpage ${virtualPage}`;
 }
@@ -116,6 +130,7 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
   const counters = { pageFaults: 0, swapsOut: 0, swapsIn: 0 };
   let policy = config.defaultPageReplacement;
   let frames: FrameSnapshot[] = createFrames();
+  let swapSlots: Array<SwapSlotOwner | null> = createSwapSlots();
 
   function createFrames(): FrameSnapshot[] {
     return Array.from({ length: frameCount }, (_, index) => ({
@@ -125,6 +140,10 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
       loadTick: null,
       lastAccessTick: null,
     }));
+  }
+
+  function createSwapSlots(): Array<SwapSlotOwner | null> {
+    return Array.from<SwapSlotOwner | null>({ length: swapSlotCount }).fill(null);
   }
 
   function internalFragmentationMB(): number {
@@ -146,27 +165,27 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
   }
 
   function usedSwapSlots(): number {
-    let used = 0;
+    return swapSlots.filter((slot) => slot !== null).length;
+  }
 
-    for (const table of tables.values()) {
-      for (const page of table.pages) {
-        if (page.swapSlot !== null) {
-          used += 1;
-        }
-      }
-    }
+  function freeSwapSlots(): number {
+    return swapSlotCount - usedSwapSlots();
+  }
 
-    return used;
+  function firstFreeSwapSlot(): SwapSlot | null {
+    const index = swapSlots.findIndex((slot) => slot === null);
+
+    return index < 0 ? null : index;
   }
 
   /**
    * Evict one page owned by a process other than `excludePid`, using the active
-   * replacement strategy. The victim loses its frame and becomes a non-resident
-   * placeholder until K-013 attaches a swap slot. The caller owns the freed
-   * frame and any events; this helper only keeps the page table and frames
-   * consistent.
+   * replacement strategy, into a free swap slot. If the swap area is full the
+   * eviction is refused before any state changes, so callers can report
+   * `OUT_OF_MEMORY` without rolling back. The caller owns the freed frame; this
+   * helper keeps the page table, frame, and slot back-references consistent.
    */
-  function evictPage(excludePid: Pid): EvictedPage | null {
+  function evictPage(excludePid: Pid): Eviction | null {
     const candidates = frames.filter((frame) => frame.ownerPid !== excludePid);
     const victimIndex = createPageReplacement(policy).selectVictim(candidates, { tick: now() });
 
@@ -180,30 +199,54 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
       return null;
     }
 
-    const victim: EvictedPage = {
+    const slot = firstFreeSwapSlot();
+
+    if (slot === null) {
+      logger.warn(
+        "memory",
+        `Cannot evict PID ${frame.ownerPid} page ${frame.virtualPage}: the swap area is full.`,
+      );
+      return null;
+    }
+
+    const table = tables.get(frame.ownerPid);
+    const page = table?.pages.find((entry) => entry.virtualPage === frame.virtualPage);
+
+    if (page === undefined) {
+      // A frame without a page-table entry is an invariant violation; refuse to
+      // touch it rather than create an orphaned swap slot.
+      return null;
+    }
+
+    const victim: Eviction = {
       pid: frame.ownerPid,
       virtualPage: frame.virtualPage,
       frame: frame.index,
+      swapSlot: slot,
     };
-    const table = tables.get(victim.pid);
-    const page = table?.pages.find((entry) => entry.virtualPage === victim.virtualPage);
 
-    if (page !== undefined) {
-      page.state = "SWAPPED";
-      page.frame = null;
-      page.loadTick = null;
-      // No swap slot until K-013 wires the swap area.
-      page.swapSlot = null;
-    }
+    page.state = "SWAPPED";
+    page.frame = null;
+    page.loadTick = null;
+    page.swapSlot = slot;
+    swapSlots[slot] = { pid: victim.pid, virtualPage: victim.virtualPage };
 
     frame.ownerPid = null;
     frame.virtualPage = null;
     frame.loadTick = null;
     frame.lastAccessTick = null;
 
+    counters.swapsOut += 1;
+    bus.emit(now(), "memory:page-swapped-out", {
+      pid: victim.pid,
+      virtualPage: victim.virtualPage,
+      frame: victim.frame,
+      swapSlot: slot,
+      policy,
+    });
     logger.warn(
       "memory",
-      `Evicted PID ${victim.pid} page ${victim.virtualPage} from frame ${victim.frame}.`,
+      `${policy} evicted PID ${victim.pid} page ${victim.virtualPage} from frame ${victim.frame} to swap slot ${slot}.`,
     );
 
     return victim;
@@ -252,8 +295,27 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
       .slice(0, pagesNeeded)
       .map((frame) => frame.index);
 
-    // ARCHITECTURE.md §6.6: when no frame is free, evict via the policy. K-011
-    // has no swap yet, so the victim becomes a reloadable placeholder.
+    // Check swap capacity before evicting anything: each victim consumes one
+    // slot, and refusing up front keeps a failed allocation from leaving half
+    // the victims swapped out.
+    const victimsNeeded = pagesNeeded - chosen.length;
+
+    if (victimsNeeded > freeSwapSlots()) {
+      logger.warn(
+        "memory",
+        `PID ${pid} needs ${victimsNeeded} eviction(s) but only ${freeSwapSlots()} swap slot(s) are free.`,
+      );
+
+      return {
+        ok: false,
+        error: {
+          code: "OUT_OF_MEMORY",
+          message: `PID ${pid} needs ${pagesNeeded} frame(s); only ${chosen.length} are free and swap cannot hold ${victimsNeeded} victim(s).`,
+        },
+      };
+    }
+
+    // ARCHITECTURE.md §6.6: when no frame is free, evict via the policy.
     while (chosen.length < pagesNeeded) {
       const victim = evictPage(pid);
 
@@ -369,7 +431,7 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
     }
 
     let frameIndex = frames.find((frame) => frame.ownerPid === null)?.index ?? null;
-    let evicted: EvictedPage | null = null;
+    let evicted: Eviction | null = null;
 
     if (frameIndex === null) {
       evicted = evictPage(pid);
@@ -403,6 +465,10 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
       };
     }
 
+    // Capture the slot before the page table entry is overwritten: K-013 pages
+    // always have one, but the guard keeps a legacy placeholder fault safe.
+    const previousSlot = page.swapSlot;
+
     page.state = "RESIDENT";
     page.frame = frameIndex;
     page.swapSlot = null;
@@ -416,7 +482,15 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
 
     counters.pageFaults += 1;
 
-    const eviction = evicted === null ? null : { ...evicted };
+    if (previousSlot !== null) {
+      swapSlots[previousSlot] = null;
+      counters.swapsIn += 1;
+    }
+
+    const eviction =
+      evicted === null
+        ? null
+        : { pid: evicted.pid, virtualPage: evicted.virtualPage, frame: evicted.frame };
 
     bus.emit(tick, "memory:page-fault", {
       pid,
@@ -432,6 +506,19 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
           : ` after evicting PID ${eviction.pid} page ${eviction.virtualPage} from frame ${eviction.frame}`
       }.`,
     );
+
+    if (previousSlot !== null) {
+      bus.emit(tick, "memory:page-swapped-in", {
+        pid,
+        virtualPage,
+        frame: frameIndex,
+        swapSlot: previousSlot,
+      });
+      logger.info(
+        "memory",
+        `Page swapped in: PID ${pid} page ${virtualPage} from slot ${previousSlot} into frame ${frameIndex}.`,
+      );
+    }
 
     return { ok: true, fault: true, frame: frameIndex, evicted: eviction };
   }
@@ -483,6 +570,7 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
       }
 
       if (page.swapSlot !== null) {
+        swapSlots[page.swapSlot] = null;
         freedMB += config.frameSizeMB;
       }
     }
@@ -564,6 +652,10 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
             continue;
           }
 
+          if (page.swapSlot !== null) {
+            violations.push(`${runId(pid, page.virtualPage)} is resident but still holds a slot.`);
+          }
+
           const frame = frames[page.frame];
 
           if (frame === undefined) {
@@ -579,7 +671,31 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
           if (page.frame !== null) {
             violations.push(`${runId(pid, page.virtualPage)} is swapped but still holds a frame.`);
           }
-          // K-011 evicts without a swap slot; K-013 makes a slot mandatory.
+
+          if (page.swapSlot === null) {
+            violations.push(`${runId(pid, page.virtualPage)} is swapped without a slot.`);
+            continue;
+          }
+
+          if (page.swapSlot < 0 || page.swapSlot >= swapSlotCount) {
+            violations.push(
+              `${runId(pid, page.virtualPage)} points at invalid slot ${page.swapSlot}.`,
+            );
+            continue;
+          }
+
+          const owner = swapSlots[page.swapSlot];
+
+          if (
+            owner === undefined ||
+            owner === null ||
+            owner.pid !== pid ||
+            owner.virtualPage !== page.virtualPage
+          ) {
+            violations.push(
+              `${runId(pid, page.virtualPage)} does not match slot ${page.swapSlot}.`,
+            );
+          }
         }
       }
     }
@@ -601,12 +717,26 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
       }
     }
 
-    if (internalFragmentationMB() < 0) {
-      violations.push("internal fragmentation is negative.");
+    if (swapSlots.length !== swapSlotCount) {
+      violations.push(`swapSlots.length is ${swapSlots.length}, expected ${swapSlotCount}.`);
     }
 
-    if (usedSwapSlots() > swapSlotCount) {
-      violations.push("swap usage exceeds the slot count.");
+    for (const [slot, owner] of swapSlots.entries()) {
+      if (owner === null) {
+        continue;
+      }
+
+      const page = tables.get(owner.pid)?.pages[owner.virtualPage];
+
+      if (page === undefined) {
+        violations.push(`swap slot ${slot} points at a missing page.`);
+      } else if (page.state !== "SWAPPED" || page.swapSlot !== slot) {
+        violations.push(`swap slot ${slot} does not point back to its page-table entry.`);
+      }
+    }
+
+    if (internalFragmentationMB() < 0) {
+      violations.push("internal fragmentation is negative.");
     }
 
     return violations;
@@ -615,6 +745,7 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
   function reset(): void {
     tables.clear();
     frames = createFrames();
+    swapSlots = createSwapSlots();
     counters.pageFaults = 0;
     counters.swapsOut = 0;
     counters.swapsIn = 0;

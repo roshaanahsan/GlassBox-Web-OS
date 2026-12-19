@@ -296,6 +296,18 @@
 - **Blockers:** #31–#36 and this stacked PR each need one UI review; merge in order.
 - **Next:** After K-012 merges, start **K-013 — Swapping and swap slots** on `kernel/K-013-swap`.
 
+### 2026-12-13 — Session 14 — K-013 swapping and swap slots
+
+- **Branch:** `kernel/K-013-swap`, stacked on `kernel/K-012-lru` (PR #37), which is stacked on #36 → #35 → #34 → #33 → #32 → #31.
+- **Done:** Added the 32-slot swap area to `memory-manager.ts`. Eviction now takes the lowest free slot, marks the page `SWAPPED` with the slot and no frame, stores the slot back-reference, emits `memory:page-swapped-out` with frame/slot/policy, and increments `swapsOut`. Faults on swapped pages capture the slot, load the page, free the slot, increment `swapsIn`, and emit `memory:page-swapped-in` after the fault event. Allocation pre-checks swap capacity before evicting so a failure leaves no half-swapped state. `free(pid)` releases the process's slots; `reset()` clears them. The snapshot derives swap totals from the slot array, and `invariants()` now enforces swapped-with-slot/no-frame, resident-with-frame/no-slot, and slot↔page back-references.
+- **Decisions:** Slots are a flat array scanned lowest-first, so allocation is deterministic and reuse is immediate. Eviction refuses before mutating when swap is full, which makes the exhaustion path a clean `OUT_OF_MEMORY` for K-014 to act on. Allocation checks `victimsNeeded <= freeSwapSlots` up front because a partial eviction would be expensive to roll back and would violate the no-partial-state rule. Swap-out events are emitted for allocation-time evictions too, so the X-Ray sees every page move; a fault emits swapped-out (victim) → page-fault → swapped-in (requester), matching the mock kernel. Slot metadata stores only owner PID/page; load timing is not part of the swap contract.
+- **Tests:** `tests/kernel/swap.test.ts` (10 tests): swap-out event/slot, full round trip with event order and payloads, slot reuse, allocation exhaustion at 32 slots, fault exhaustion with no mutation, freeing slots with the process, policy field on the event, counter/snapshot agreement, and kernel wiring for eviction on spawn and slot release on close. Kernel suite 191 tests; full suite 406 tests; typecheck, lint, and build pass.
+- **Commit/PR:** PR pending (stacked on #37).
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** #31–#37 and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-013 merges, start **K-014 — OOM killer** on `kernel/K-014-oom`.
+
 ---
 
 ### 2026-12-18 — K-006 closeout merged and K-007 rebased
@@ -317,11 +329,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-012 — `REVIEW` (`kernel/K-012-lru`, rebased onto `main` `fb72716`) |
-| Last merged kernel PR | #36 — K-011 page faults (`fb72716`) |
-| Next kernel task | K-013 — Swapping and swap slots |
+| Kernel task in progress | K-013 — `REVIEW` (`kernel/K-013-swap`, rebased onto `main` `d84ea52`) |
+| Last merged kernel PR | #37 — K-012 LRU (`d84ea52`) |
+| Next kernel task | K-014 — OOM killer |
 | Open kernel requests | K2U-003 (P2) |
-| Known blockers | #37 awaits UI review; #38–#59 sync in order after each parent merge |
+| Known blockers | #38 awaits UI review; #39–#59 sync in order after each parent merge |
 
 Update this table at the end of every session.
 
@@ -331,6 +343,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land #37 (K-012 LRU) after UI review, then rebase #38 (`kernel/K-013-swap`) onto the new `main`, force-push with `--force-with-lease`, and continue the stack in order through #43, #55, #57, #58, #59. `main` is `fb72716` until #37 merges.
+> Next: land #38 (K-013 swap) after UI review, then rebase #39 (`kernel/K-014-oom`) onto the new `main`, force-push with `--force-with-lease`, and continue the stack in order through #43, #55, #57, #58, #59. `main` is `d84ea52` until #38 merges.
 
 If you are mid-task, say exactly where you stopped and what remains.
