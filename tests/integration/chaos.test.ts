@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createKernel } from "../../src/kernel/kernel";
+import { assertKernelInvariants } from "../contract/invariants";
 import { CHAOS } from "../../src/shared/constants";
 import type {
   ChaosKind,
@@ -114,6 +115,29 @@ describe("chaos scenarios", () => {
     expect(growthLogs).toHaveLength(6);
     expect(growthLogs.at(-1)?.payload.message).toContain("to 256 MB");
     expect(eventsOfType(kernel, "memory:allocated")).toHaveLength(4);
+  });
+
+  it("fills memory, spills to swap, and is finally killed when it leaks alone", () => {
+    const kernel = createKernel();
+    kernel.boot();
+    kernel.injectChaos("memory-leak");
+
+    for (let index = 0; index < 800; index += 1) {
+      kernel.tick();
+      const { stats, processes } = kernel.getSnapshot().kernel;
+      assertKernelInvariants(kernel.getSnapshot().kernel);
+
+      if (stats.oomKills > 0) {
+        expect(stats.swapsOut).toBeGreaterThan(0);
+        expect(processes.find((process) => process.kind === "memory-leak")).toMatchObject({
+          state: "DONE",
+          exitReason: "oom",
+        });
+        return;
+      }
+    }
+
+    throw new Error("Expected the leak to exhaust memory.");
   });
 
   it("fills swap and invokes OOM when memory leak growth exhausts memory", () => {

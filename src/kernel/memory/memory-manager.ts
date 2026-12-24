@@ -185,14 +185,19 @@ export function createMemoryManager(deps: MemoryManagerDeps): MemoryManager {
   }
 
   /**
-   * Evict one page owned by a process other than `excludePid`, using the active
-   * replacement strategy, into a free swap slot. If the swap area is full the
+   * Evict one page for `requesterPid`, using the active replacement strategy,
+   * into a free swap slot. Other processes' pages go first; when the requester
+   * owns every resident page it replaces one of its own, so a lone process can
+   * still outgrow physical memory. If the swap area is full the
    * eviction is refused before any state changes, so callers can report
    * `OUT_OF_MEMORY` without rolling back. The caller owns the freed frame; this
    * helper keeps the page table, frame, and slot back-references consistent.
    */
-  function evictPage(excludePid: Pid): Eviction | null {
-    const candidates = frames.filter((frame) => frame.ownerPid !== excludePid);
+  function evictPage(requesterPid: Pid): Eviction | null {
+    const others = frames.filter(
+      (frame) => frame.ownerPid !== null && frame.ownerPid !== requesterPid,
+    );
+    const candidates = others.length > 0 ? others : frames;
     const victimIndex = createPageReplacement(policy).selectVictim(candidates, { tick: now() });
 
     if (victimIndex === null) {

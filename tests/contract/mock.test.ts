@@ -22,7 +22,7 @@ describe("mock scenarios", () => {
     it(`provides panel-ready data for "${name}"`, () => {
       const fixture = scenarios[name];
 
-      assertKernelInvariants(fixture.snapshot, { allowMockFixturePageDrift: true });
+      assertKernelInvariants(fixture.snapshot);
       expect(fixture.snapshot.cpuTimeline.length).toBeGreaterThan(0);
       expect(fixture.snapshot.filesystem.type).toBe("directory");
       expect(fixture.snapshot.filesystem.children?.length).toBeGreaterThan(0);

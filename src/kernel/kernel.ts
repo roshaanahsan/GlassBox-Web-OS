@@ -630,7 +630,8 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
   /**
    * Every live memory-leak process grows by CHAOS.memoryLeak.growthMB on each
    * global tick divisible by its interval. A failed growth asks the same OOM
-   * orchestration as a page fault for one victim and retries once.
+   * orchestration as a page fault for one victim and retries once. With no
+   * other process left to kill, the leak itself is the victim.
    */
   function advanceMemoryLeakScenario(): void {
     if (clock.tick % CHAOS.memoryLeak.intervalTicks !== 0) {
@@ -651,8 +652,13 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
       if (
         !result.ok &&
         result.error.code === "OUT_OF_MEMORY" &&
-        resolveOom(pid, config.frameSizeMB)
+        resolveOom(pid, config.frameSizeMB, true)
       ) {
+        if (processManager.get(pid)?.state === "DONE") {
+          // Nothing else was left to sacrifice, so the leak itself was killed.
+          continue;
+        }
+
         result = memory.grow(pid, growthMB);
       }
 
@@ -984,14 +990,16 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
    * handles before the caller retries the request exactly once. Returning
    * false means no victim exists, so the caller must report the failure as is.
    */
-  function resolveOom(requesterPid: Pid, neededMB: number): boolean {
+  function resolveOom(requesterPid: Pid, neededMB: number, mayKillRequester = false): boolean {
     const counts = memory.freeCounts();
     const freeMB = counts.freeFrames * config.frameSizeMB;
     const swapFreeMB = counts.swapFreeSlots * config.frameSizeMB;
-    const victim = selectOomVictim(processManager.snapshots(), {
-      requesterPid,
-      frameSizeMB: config.frameSizeMB,
-    });
+    const processes = processManager.snapshots();
+    const victim =
+      selectOomVictim(processes, { requesterPid, frameSizeMB: config.frameSizeMB }) ??
+      (mayKillRequester
+        ? (processes.find((process) => process.pid === requesterPid) ?? null)
+        : null);
 
     bus.emit(clock.tick, "memory:oom", {
       requesterPid,

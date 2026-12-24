@@ -141,6 +141,23 @@ describe("FIFO page replacement", () => {
   });
 });
 
+describe("a process that owns every frame", () => {
+  it("replaces its own oldest page when it keeps growing", () => {
+    const { memory, advance } = createManager();
+    memory.allocate(1, 16 * FRAME_MB);
+    advance();
+
+    expect(memory.grow(1, FRAME_MB).ok).toBe(true);
+    expect(memory.pageStats(1)).toEqual({ residentPages: 16, swappedPages: 1 });
+    expect(memory.invariants()).toEqual([]);
+
+    const fault = memory.access(1, 0);
+
+    expect(fault).toMatchObject({ ok: true, fault: true, evicted: { pid: 1, virtualPage: 1 } });
+    expect(memory.invariants()).toEqual([]);
+  });
+});
+
 describe("page faults", () => {
   it("loads a non-resident page into a free frame and emits one fault", () => {
     const { bus, memory, advance } = createManager();

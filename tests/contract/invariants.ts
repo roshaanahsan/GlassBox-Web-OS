@@ -18,17 +18,6 @@ import type { KernelClient, KernelSnapshot } from "../../src/shared/contracts";
 
 const RESOURCE_IDS = ["R1", "R2", "R3"] as const;
 
-export interface KernelInvariantOptions {
-  /**
-   * Transitional tolerance for the canned mock scenario fixtures only. Two
-   * fixture rows in `src/mocks/scenarios.ts` (UI-owned) drift from the strict
-   * page accounting: memory-pressure PID 6 reports 3 pages for 128 MB, and
-   * recovery's DONE PID 6 still reports 1 resident page. Tracked as K2U-005.
-   * Live kernels and every kernel scenario always use the strict default.
-   */
-  allowMockFixturePageDrift?: boolean;
-}
-
 class Violations {
   readonly messages: string[] = [];
 
@@ -45,11 +34,7 @@ class Violations {
   }
 }
 
-export function assertKernelInvariants(
-  snapshot: KernelSnapshot,
-  options: KernelInvariantOptions = {},
-): void {
-  const allowMockFixturePageDrift = options.allowMockFixturePageDrift ?? false;
+export function assertKernelInvariants(snapshot: KernelSnapshot): void {
   const violations = new Violations();
   const { processes, scheduler, memory, resources, deadlock } = snapshot;
   const byPid = new Map(processes.map((process) => [process.pid, process]));
@@ -208,10 +193,8 @@ export function assertKernelInvariants(
       violations.check(process.openFileCount === 0, `DONE PID ${pid} must have no open files`);
       violations.check(process.waitingFor === null, `DONE PID ${pid} must not be waiting`);
 
-      if (!allowMockFixturePageDrift) {
-        violations.check(process.residentPages === 0, `DONE PID ${pid} must have 0 resident pages`);
-        violations.check(process.swappedPages === 0, `DONE PID ${pid} must have 0 swapped pages`);
-      }
+      violations.check(process.residentPages === 0, `DONE PID ${pid} must have 0 resident pages`);
+      violations.check(process.swappedPages === 0, `DONE PID ${pid} must have 0 swapped pages`);
 
       violations.check((framesPerPid.get(pid) ?? 0) === 0, `DONE PID ${pid} must own no frames`);
       continue;
@@ -227,12 +210,10 @@ export function assertKernelInvariants(
       `PID ${pid} residentPages ${process.residentPages} must equal owned frames ${framesPerPid.get(pid) ?? 0}`,
     );
 
-    if (!allowMockFixturePageDrift) {
-      violations.check(
-        pages === requestedPages,
-        `PID ${pid} resident+swapped pages ${pages} must equal requested pages ${requestedPages}`,
-      );
-    }
+    violations.check(
+      pages === requestedPages,
+      `PID ${pid} resident+swapped pages ${pages} must equal requested pages ${requestedPages}`,
+    );
 
     violations.check(
       process.memoryRequestedMB <= pages * memory.frameSizeMB,
