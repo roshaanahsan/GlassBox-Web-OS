@@ -2,6 +2,7 @@ import { useReducer, type KeyboardEvent } from "react";
 
 import type { Pid, ProcessState } from "../../shared/contracts";
 import { useProcess } from "../../runtime/use-kernel";
+import { ProcessStatusBar } from "../../ui/components/ProcessStatusBar";
 import { cx } from "../../ui/components/cx";
 import {
   INITIAL_CALCULATOR_STATE,
@@ -102,13 +103,7 @@ export function CalculatorView({
       onKeyDown={handleKeyDown}
     >
       <header className={styles.displayPanel}>
-        <span className={styles.badge} aria-hidden="true">
-          CALC
-        </span>
-        <p
-          className={styles.expression}
-          aria-hidden={state.expression === "" ? true : undefined}
-        >
+        <p className={styles.expression} aria-hidden={state.expression === "" ? true : undefined}>
           {state.expression === "" ? "\u00a0" : state.expression}
         </p>
         <output
@@ -260,25 +255,13 @@ export function CalculatorView({
         />
       </div>
 
-      <p className={styles.hint}>
-        Keys: 0–9 · . + − × ÷ · Enter = · Backspace · Esc clear
-      </p>
+      <p className={styles.hint}>Keys: 0–9, + − × ÷, Enter for equals, Esc to clear</p>
 
-      <footer className={styles.footer}>
-        <span
-          className={styles.processState}
-          data-state={processState}
-          aria-label={`Process state ${processState}`}
-        >
-          {processState}
-        </span>
-        <span className={styles.processMeta}>
-          {ended
-            ? "Process ended"
-            : `${memoryMB} MB · ${cpuTicks} CPU ticks`}
-        </span>
-        <span className={styles.pid}>PID {pid}</span>
-      </footer>
+      <ProcessStatusBar
+        state={processState}
+        status={ended ? "Process ended" : `${memoryMB} MB, ${cpuTicks} CPU ticks`}
+        detail={<>PID {pid}</>}
+      />
     </section>
   );
 }
@@ -295,10 +278,7 @@ export interface CalculatorProps {
  * kernel internals.
  */
 export function Calculator({ pid }: CalculatorProps) {
-  const [state, dispatch] = useReducer(
-    calculatorReducer,
-    INITIAL_CALCULATOR_STATE,
-  );
+  const [state, dispatch] = useReducer(calculatorReducer, INITIAL_CALCULATOR_STATE);
   const process = useProcess(pid);
   const processState = process?.state ?? "DONE";
 

@@ -84,7 +84,7 @@ describe("deadlock graph", () => {
     const markup = renderGraph(scenarios.deadlock.snapshot);
 
     expect(markup).toContain(">DEADLOCK<");
-    expect(markup).toContain("Freeze ends at t=42 - 2 ticks left");
+    expect(markup).toContain("Recovers in 2 ticks");
     expect((markup.match(/data-node="process"/g) ?? []).length).toBe(2);
     expect((markup.match(/data-node="resource"/g) ?? []).length).toBe(3);
     expect((markup.match(/data-edge="assignment"/g) ?? []).length).toBe(2);
@@ -114,12 +114,8 @@ describe("deadlock graph", () => {
   });
 
   it("counts the freeze down and switches to recovery wording at the deadline", () => {
-    expect(renderGraph(scenarios.deadlock.snapshot, 39)).toContain(
-      "Freeze ends at t=42 - 3 ticks left",
-    );
-    expect(renderGraph(scenarios.deadlock.snapshot, 41)).toContain(
-      "Freeze ends at t=42 - 1 tick left",
-    );
+    expect(renderGraph(scenarios.deadlock.snapshot, 39)).toContain("Recovers in 3 ticks");
+    expect(renderGraph(scenarios.deadlock.snapshot, 41)).toContain("Recovers in 1 tick");
     expect(renderGraph(scenarios.deadlock.snapshot, 42)).toContain("Recovery due at t=42");
   });
 

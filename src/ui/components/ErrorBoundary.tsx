@@ -32,7 +32,6 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       return (
         <main className={styles.fallback} role="alert">
           <div className={styles.card}>
-            <p className={styles.eyebrow}>GlassBox Web OS</p>
             <h1 className={styles.title}>The shell hit an unexpected error.</h1>
             <p className={styles.message}>
               The simulation stopped before it could damage its state. Reload to start a clean

@@ -4,18 +4,15 @@ import "./rtl-setup";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { Taskbar } from "../../src/ui/desktop/Taskbar";
+import { Dock } from "../../src/ui/desktop/Dock";
 import { WindowManagerProvider } from "../../src/ui/windows/WindowManagerProvider";
 import { createUser, launchApp, renderDesktop, windowOf } from "./rtl";
 
-function renderTaskbar(props: { launchError?: string; onDismissLaunchError?: () => void }) {
+function renderDock(props: { launchError?: string; onDismissLaunchError?: () => void }) {
   return render(
     <WindowManagerProvider>
-      <Taskbar
-        xrayOpen={false}
-        onToggleXRay={() => {}}
-        onReset={() => {}}
-        tick={12}
+      <Dock
+        onLaunch={() => {}}
         launchError={props.launchError}
         onDismissLaunchError={props.onDismissLaunchError}
       />
@@ -124,7 +121,7 @@ describe("taskbar interactions", () => {
     const user = createUser();
     const onDismiss = vi.fn();
 
-    renderTaskbar({
+    renderDock({
       launchError: "The process limit of 64 has been reached.",
       onDismissLaunchError: onDismiss,
     });
@@ -139,7 +136,7 @@ describe("taskbar interactions", () => {
   });
 
   it("renders an empty taskbar state without windows", () => {
-    renderTaskbar({});
+    renderDock({});
     expect(screen.getByText("No windows open")).not.toBeNull();
   });
 });

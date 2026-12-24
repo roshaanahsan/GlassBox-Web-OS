@@ -1,12 +1,7 @@
 import { memo, useMemo } from "react";
 
 import { CPU_TIMELINE_LIMIT } from "../../shared/constants";
-import type {
-  CpuSlice,
-  Pid,
-  ProcessSnapshot,
-  Tick,
-} from "../../shared/contracts";
+import type { CpuSlice, Pid, ProcessSnapshot, Tick } from "../../shared/contracts";
 import { pidColor } from "../pid-color";
 import styles from "./CpuTimeline.module.css";
 
@@ -21,23 +16,18 @@ interface ProcessInfo {
   state: ProcessSnapshot["state"];
 }
 
-function describeSlice(
-  slice: CpuSlice,
-  processes: ReadonlyMap<Pid, ProcessInfo>,
-): string {
+function describeSlice(slice: CpuSlice, processes: ReadonlyMap<Pid, ProcessInfo>): string {
   if (slice.pid === null) {
     return "Idle";
   }
 
   const process = processes.get(slice.pid);
 
-  return process
-    ? `${process.name}, PID ${slice.pid}, ${process.state}`
-    : `PID ${slice.pid}`;
+  return process ? `${process.name}, PID ${slice.pid}, ${process.state}` : `PID ${slice.pid}`;
 }
 
 /**
- * The last 120 slices form a 30-column grid so each tick stays visible at
+ * The last 120 slices form a 40-column grid so each tick stays visible at
  * panel width. The last slice matching the snapshot tick carries the current
  * marker; idle slices use a hatch pattern as well as the idle colour.
  */
@@ -46,17 +36,11 @@ export const CpuTimeline = memo(function CpuTimeline({
   processes,
   tick,
 }: CpuTimelineProps) {
-  const visibleSlices = useMemo(
-    () => slices.slice(-CPU_TIMELINE_LIMIT),
-    [slices],
-  );
+  const visibleSlices = useMemo(() => slices.slice(-CPU_TIMELINE_LIMIT), [slices]);
   const processInfo = useMemo(
     () =>
       new Map<Pid, ProcessInfo>(
-        processes.map((process) => [
-          process.pid,
-          { name: process.name, state: process.state },
-        ]),
+        processes.map((process) => [process.pid, { name: process.name, state: process.state }]),
       ),
     [processes],
   );
@@ -74,9 +58,7 @@ export const CpuTimeline = memo(function CpuTimeline({
 
   if (visibleSlices.length === 0) {
     return (
-      <p className={styles.empty}>
-        No CPU slices yet. The timeline fills as the kernel ticks.
-      </p>
+      <p className={styles.empty}>No CPU slices yet. The timeline fills as the kernel ticks.</p>
     );
   }
 
@@ -89,10 +71,7 @@ export const CpuTimeline = memo(function CpuTimeline({
         <span>Now t={tick}</span>
       </div>
 
-      <ol
-        className={styles.blocks}
-        aria-label={`CPU timeline, last ${visibleSlices.length} ticks`}
-      >
+      <ol className={styles.blocks} aria-label={`CPU timeline, last ${visibleSlices.length} ticks`}>
         {visibleSlices.map((slice) => {
           const current = slice.tick === tick;
           const description = describeSlice(slice, processInfo);
@@ -104,15 +83,11 @@ export const CpuTimeline = memo(function CpuTimeline({
                 data-idle={slice.pid === null ? "true" : undefined}
                 data-current={current ? "true" : undefined}
                 data-pid={slice.pid ?? "idle"}
-                title={`t=${slice.tick} · ${description}`}
+                title={`Tick ${slice.tick}: ${description}`}
                 role="img"
                 aria-label={`Tick ${slice.tick}: ${description}`}
                 aria-current={current ? "true" : undefined}
-                style={
-                  slice.pid === null
-                    ? undefined
-                    : { backgroundColor: pidColor(slice.pid) }
-                }
+                style={slice.pid === null ? undefined : { backgroundColor: pidColor(slice.pid) }}
               />
             </li>
           );
@@ -135,7 +110,7 @@ export const CpuTimeline = memo(function CpuTimeline({
                 aria-hidden="true"
               />
               {name ? <span>{name}</span> : null}
-              <span className={styles.legendPid}>PID {pid}</span>
+              <span className={styles.legendPid}>{name ? pid : `PID ${pid}`}</span>
             </li>
           );
         })}

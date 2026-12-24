@@ -1,3 +1,7 @@
+@import "@fontsource-variable/hanken-grotesk/wght.css";
+@import "@fontsource/commit-mono/latin-400.css";
+@import "@fontsource/commit-mono/latin-700.css";
+
 *,
 *::before,
 *::after {
@@ -12,7 +16,6 @@ body,
 
 html {
   background: var(--color-bg);
-  color-scheme: dark;
 }
 
 body {
@@ -40,14 +43,8 @@ button {
   color: inherit;
 }
 
-a {
-  color: var(--color-accent-strong);
-  text-underline-offset: var(--space-1);
-}
-
 ::selection {
   background: var(--color-selection);
-  color: var(--color-text);
 }
 
 * {
@@ -69,6 +66,7 @@ a {
   *::before,
   *::after {
     animation-duration: var(--motion-reduced) !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: var(--motion-reduced) !important;

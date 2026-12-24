@@ -1,10 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import {
-  NotepadView,
-  type NotepadViewProps,
-} from "../../src/apps/notepad/Notepad";
+import { NotepadView, type NotepadViewProps } from "../../src/apps/notepad/Notepad";
 import {
   DEFAULT_NOTEPAD_PATH,
   formatBytes,
@@ -88,9 +85,7 @@ const BASE_VIEW_PROPS: NotepadViewProps = {
 };
 
 function renderView(overrides: Partial<NotepadViewProps> = {}): string {
-  return renderToStaticMarkup(
-    <NotepadView {...BASE_VIEW_PROPS} {...overrides} />,
-  );
+  return renderToStaticMarkup(<NotepadView {...BASE_VIEW_PROPS} {...overrides} />);
 }
 
 describe("notepad file access", () => {
@@ -218,11 +213,7 @@ describe("notepad file access", () => {
       throw new Error(original.error);
     }
 
-    const oversized = writeFile(
-      fixture,
-      DEFAULT_NOTEPAD_PATH,
-      "x".repeat(MAX_FILE_SIZE_BYTES + 1),
-    );
+    const oversized = writeFile(fixture, DEFAULT_NOTEPAD_PATH, "x".repeat(MAX_FILE_SIZE_BYTES + 1));
 
     expect(oversized.ok).toBe(false);
     if (!oversized.ok) {
@@ -284,11 +275,7 @@ describe("notepad helpers", () => {
       { ...FILE_ENTRY, name: "alpha.txt", path: "/home/alpha.txt" },
     ]);
 
-    expect(sorted.map((entry) => entry.name)).toEqual([
-      "notes",
-      "alpha.txt",
-      "readme.txt",
-    ]);
+    expect(sorted.map((entry) => entry.name)).toEqual(["notes", "alpha.txt", "readme.txt"]);
   });
 });
 
@@ -301,8 +288,8 @@ describe("notepad view", () => {
     expect(markup).toContain('aria-label="Process state RUNNING"');
     expect(markup).toContain("/home/readme.txt");
     expect(markup).toContain("Welcome to GlassBox Web OS.");
-    expect(markup).toContain("data-dirty=\"false\"");
-    expect(markup).toContain("Ready");
+    expect(markup).toContain('data-dirty="false"');
+    expect(markup).toContain("Ctrl+S saves");
     expect(markup).toMatch(/aria-label="Open file"(?![^>]*disabled)/);
     expect(markup).toMatch(/aria-label="Save file"[^>]*disabled/);
   });
@@ -341,7 +328,7 @@ describe("notepad view", () => {
     expect(markup).toContain('aria-label="Open file"');
     expect(markup).toContain('data-kind="directory"');
     expect(markup).toContain('data-kind="file"');
-    expect(markup).toContain("notes/");
+    expect(markup).toContain("notes");
     expect(markup).toContain("readme.txt");
     expect(markup).toContain("Folder");
     expect(markup).toContain("512 B");

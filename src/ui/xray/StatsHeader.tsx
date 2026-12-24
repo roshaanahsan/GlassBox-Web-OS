@@ -1,5 +1,6 @@
 import type { KernelSnapshot } from "../../shared/contracts";
 import { cx } from "../components/cx";
+import { cpuOccupant } from "../cpu-occupant";
 import { cpuUtilisationPercent, formatPercent } from "./stats";
 import styles from "./StatsHeader.module.css";
 
@@ -9,7 +10,7 @@ export interface StatsHeaderProps {
 
 export function StatsHeader({ kernel }: StatsHeaderProps) {
   const utilisation = cpuUtilisationPercent(kernel.stats);
-  const runningPid = kernel.scheduler.currentPid;
+  const runningPid = cpuOccupant(kernel);
   const deadlockDetected = kernel.deadlock.detected;
 
   return (
@@ -24,9 +25,7 @@ export function StatsHeader({ kernel }: StatsHeaderProps) {
       </div>
       <div className={styles.stat}>
         <dt className={styles.label}>Running</dt>
-        <dd className={styles.value}>
-          {runningPid === null ? "Idle" : `PID ${runningPid}`}
-        </dd>
+        <dd className={styles.value}>{runningPid === null ? "Idle" : `PID ${runningPid}`}</dd>
       </div>
       <div className={styles.stat}>
         <dt className={styles.label}>Faults</dt>

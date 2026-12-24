@@ -7,7 +7,11 @@ import type {
   ResourceId,
   WaitReason,
 } from "../../shared/contracts";
+import { pidColor } from "../pid-color";
 import styles from "./ProcessStates.module.css";
+
+/** Above this count, tokens shrink to numbered beads so every lane still fits. */
+const DENSE_FROM = 12;
 
 export interface ProcessStatesProps {
   processes: readonly ProcessSnapshot[];
@@ -49,20 +53,14 @@ function describeWait(reason: WaitReason): string {
     }
 
     case "resource": {
-      const holder =
-        reason.holderPid === null
-          ? "unheld"
-          : `held by PID ${reason.holderPid}`;
+      const holder = reason.holderPid === null ? "unheld" : `held by PID ${reason.holderPid}`;
       const queue = `queue position ${reason.queuePosition + 1}`;
 
       return `needs ${RESOURCE_NAMES[reason.resourceId]} (${reason.resourceId}), ${holder}, ${queue}`;
     }
 
     case "child": {
-      const wake =
-        reason.wakeAtTick === undefined
-          ? ""
-          : `, wakes at tick ${reason.wakeAtTick}`;
+      const wake = reason.wakeAtTick === undefined ? "" : `, wakes at tick ${reason.wakeAtTick}`;
 
       return `waiting for child PID ${reason.childPid}${wake}`;
     }
@@ -117,22 +115,18 @@ function describeProcess(process: ProcessSnapshot): string {
             process.exitCode === null ? "" : `, code ${process.exitCode}`
           }`;
     const finished =
-      process.finishedAtTick === null
-        ? ""
-        : `, finished at tick ${process.finishedAtTick}`;
+      process.finishedAtTick === null ? "" : `, finished at tick ${process.finishedAtTick}`;
 
     parts.push(`${exit}${finished}`);
   }
 
-  return parts.join(" · ");
+  return parts.join(", ");
 }
 
 function groupProcesses(
   processes: readonly ProcessSnapshot[],
 ): ReadonlyMap<ProcessState, ProcessSnapshot[]> {
-  const groups = new Map<ProcessState, ProcessSnapshot[]>(
-    COLUMNS.map(({ state }) => [state, []]),
-  );
+  const groups = new Map<ProcessState, ProcessSnapshot[]>(COLUMNS.map(({ state }) => [state, []]));
 
   for (const process of processes) {
     groups.get(process.state)?.push(process);
@@ -146,7 +140,7 @@ function groupProcesses(
 }
 
 /**
- * The five lifecycle states as parallel lanes. Every process is placed by its
+ * The five lifecycle states as stacked trays. Every process is placed by its
  * `state`, so the counts always sum to the snapshot length. Each lane scrolls
  * independently, keeping all five states visible when many processes exist.
  */
@@ -162,31 +156,30 @@ export const ProcessStates = memo(function ProcessStates({
     [processes],
   );
   const detailPid = activePid ?? pinnedPid;
-  const detailProcess =
-    detailPid === null ? null : (byPid.get(detailPid) ?? null);
+  const detailProcess = detailPid === null ? null : (byPid.get(detailPid) ?? null);
   const runningCount = groups.get("RUNNING")?.length ?? 0;
   const waitingCount = groups.get("WAITING")?.length ?? 0;
 
   return (
     <div className={styles.board}>
       <p className={styles.summary}>
-        {processes.length} {processes.length === 1 ? "process" : "processes"} ·{" "}
-        {runningCount} running · {waitingCount} waiting
+        {processes.length} {processes.length === 1 ? "process" : "processes"}, {runningCount}{" "}
+        running, {waitingCount} waiting
       </p>
 
-      <div className={styles.columns}>
+      <div className={styles.lanes} data-dense={processes.length > DENSE_FROM ? "true" : undefined}>
         {COLUMNS.map((column) => {
           const items = groups.get(column.state) ?? [];
 
           return (
             <section
-              className={styles.column}
+              className={styles.lane}
               data-state={column.state}
               aria-label={`${column.label} processes: ${items.length}`}
               key={column.state}
             >
-              <header className={styles.columnHeader}>
-                <h3 className={styles.columnTitle}>{column.label}</h3>
+              <header className={styles.laneHeader}>
+                <h3 className={styles.laneTitle}>{column.label}</h3>
                 <span className={styles.count}>{items.length}</span>
               </header>
 
@@ -222,57 +215,29 @@ export const ProcessStates = memo(function ProcessStates({
                             setActivePid(process.pid);
                           }}
                           onBlur={() => {
-                            setActivePid((current) =>
-                              current === process.pid ? null : current,
-                            );
+                            setActivePid((current) => (current === process.pid ? null : current));
                           }}
                           onMouseEnter={() => {
                             setActivePid(process.pid);
                           }}
                           onMouseLeave={(event) => {
-                            if (
-                              document.activeElement !== event.currentTarget
-                            ) {
-                              setActivePid((current) =>
-                                current === process.pid ? null : current,
-                              );
+                            if (document.activeElement !== event.currentTarget) {
+                              setActivePid((current) => (current === process.pid ? null : current));
                             }
                           }}
                         >
-                          <span className={styles.chipTop}>
-                            <span className={styles.pid}>
-                              <span aria-hidden="true">#</span>
-                              {process.pid}
-                            </span>
-                            <span
-                              className={styles.priority}
-                              title="Priority (0 highest, 9 lowest)"
-                            >
-                              p{process.priority}
-                            </span>
+                          <span
+                            className={styles.bead}
+                            style={{ backgroundColor: pidColor(process.pid) }}
+                          >
+                            {process.pid}
                           </span>
-                          <span className={styles.name}>
-                            {running ? (
-                              <span
-                                className={styles.runningGlyph}
-                                aria-hidden="true"
-                              >
-                                ▶{" "}
-                              </span>
-                            ) : null}
-                            {process.name}
-                          </span>
-                          {process.state === "WAITING" &&
-                          process.waitingFor !== null ? (
-                            <span className={styles.reason}>
-                              {shortWait(process.waitingFor)}
-                            </span>
+                          <span className={styles.name}>{process.name}</span>
+                          {process.state === "WAITING" && process.waitingFor !== null ? (
+                            <span className={styles.reason}>{shortWait(process.waitingFor)}</span>
                           ) : null}
                           {process.state === "DONE" ? (
-                            <span
-                              className={styles.reason}
-                              data-done="true"
-                            >
+                            <span className={styles.reason} data-done="true">
                               {process.exitReason === null
                                 ? "finished"
                                 : `exit ${process.exitReason}`}
@@ -289,12 +254,9 @@ export const ProcessStates = memo(function ProcessStates({
         })}
       </div>
 
-      <p
-        className={styles.detail}
-        data-active={detailProcess !== null ? "true" : undefined}
-      >
+      <p className={styles.detail} data-active={detailProcess !== null ? "true" : undefined}>
         {detailProcess === null
-          ? "Hover or focus a process for details; click to pin."
+          ? "Hover or focus a process for details. Click to pin it."
           : describeProcess(detailProcess)}
       </p>
     </div>

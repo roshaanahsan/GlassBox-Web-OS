@@ -5,10 +5,11 @@ import { DesktopShell } from "../../src/App";
 import { createMockKernel } from "../../src/mocks/mock-kernel";
 import { createAppRuntime } from "../../src/runtime/runtime-controller";
 import { AppLauncherMenu } from "../../src/ui/desktop/AppLauncher";
-import { ResetDialog, Taskbar } from "../../src/ui/desktop/Taskbar";
+import { Dock } from "../../src/ui/desktop/Dock";
+import { MenuBar } from "../../src/ui/desktop/MenuBar";
+import { ResetDialog } from "../../src/ui/desktop/ResetDialog";
 import { planLaunch } from "../../src/ui/desktop/launch-app";
 import { WindowManagerProvider } from "../../src/ui/windows/WindowManagerProvider";
-import { WindowTaskList } from "../../src/ui/windows/WindowTaskList";
 import {
   APP_LAUNCH_ORDER,
   createWindowManagerState,
@@ -42,13 +43,19 @@ describe("taskbar", () => {
   it("shows the launcher, tick, X-Ray toggle, and reset controls", () => {
     const markup = renderToStaticMarkup(
       <WindowManagerProvider>
-        <Taskbar
-          xrayOpen
-          onToggleXRay={() => {}}
-          onReset={() => {}}
+        <MenuBar
+          activeTitle={null}
           tick={42}
-          onLaunch={() => {}}
+          runningName={null}
+          paused={false}
+          theme="day"
+          xrayOpen
+          onToggleTheme={() => {}}
+          onToggleXRay={() => {}}
+          onOpenGuide={() => {}}
+          onReset={() => {}}
         />
+        <Dock onLaunch={() => {}} />
       </WindowManagerProvider>,
     );
 
@@ -66,11 +73,17 @@ describe("taskbar", () => {
     const render = (tick: number) =>
       renderToStaticMarkup(
         <WindowManagerProvider>
-          <Taskbar
-            xrayOpen={false}
-            onToggleXRay={() => {}}
-            onReset={() => {}}
+          <MenuBar
+            activeTitle={null}
             tick={tick}
+            runningName={null}
+            paused={false}
+            theme="day"
+            xrayOpen={false}
+            onToggleTheme={() => {}}
+            onToggleXRay={() => {}}
+            onOpenGuide={() => {}}
+            onReset={() => {}}
           />
         </WindowManagerProvider>,
       );
@@ -82,11 +95,8 @@ describe("taskbar", () => {
   it("shows a launch error as an alert that can be dismissed", () => {
     const markup = renderToStaticMarkup(
       <WindowManagerProvider>
-        <Taskbar
-          xrayOpen
-          onToggleXRay={() => {}}
-          onReset={() => {}}
-          tick={3}
+        <Dock
+          onLaunch={() => {}}
           launchError="Process limit reached."
           onDismissLaunchError={() => {}}
         />
@@ -117,9 +127,7 @@ describe("app launcher", () => {
 
 describe("reset confirmation", () => {
   it("explains what reset clears and offers both actions", () => {
-    const markup = renderToStaticMarkup(
-      <ResetDialog onCancel={() => {}} onConfirm={() => {}} />,
-    );
+    const markup = renderToStaticMarkup(<ResetDialog onCancel={() => {}} onConfirm={() => {}} />);
 
     expect(markup).toContain('role="alertdialog"');
     expect(markup).toContain("Reset simulation?");
@@ -131,11 +139,7 @@ describe("reset confirmation", () => {
 
 describe("taskbar window buttons", () => {
   it("labels running, minimised, and terminated windows", () => {
-    const running = openApp(
-      createWindowManagerState(),
-      "terminal",
-      7,
-    );
+    const running = openApp(createWindowManagerState(), "terminal", 7);
     const terminal = onlyWindow(running);
 
     expect(taskButtonLabel(terminal)).toBe("Focus Terminal");
@@ -151,12 +155,10 @@ describe("taskbar window buttons", () => {
       id: terminal.id,
       reason: "killed",
     });
-    expect(taskButtonLabel(onlyWindow(terminated))).toBe(
-      "Show terminated Terminal",
-    );
+    expect(taskButtonLabel(onlyWindow(terminated))).toBe("Show terminated Terminal");
   });
 
-  it("keeps one button per open window with state attributes", () => {
+  it("keeps every app in the dock and marks the open ones", () => {
     const markup = renderToStaticMarkup(
       <WindowManagerProvider
         initialWindows={[
@@ -164,11 +166,13 @@ describe("taskbar window buttons", () => {
           { appKind: "notepad", pid: 9, title: "Notes" },
         ]}
       >
-        <WindowTaskList />
+        <Dock onLaunch={() => {}} />
       </WindowManagerProvider>,
     );
 
-    expect(markup.match(/<button/g)).toHaveLength(2);
+    expect(markup).toContain('aria-label="Open Calculator"');
+    expect(markup).toContain('aria-label="Open File Explorer"');
+    expect(markup).not.toContain('aria-label="Open Terminal"');
     expect(markup).toContain('aria-label="Focus Terminal"');
     expect(markup).toContain('aria-label="Focus Notes"');
     expect(markup).toContain('data-status="running"');

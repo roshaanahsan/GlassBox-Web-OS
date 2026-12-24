@@ -7,7 +7,6 @@ import {
 } from "../../src/apps/task-manager/TaskManager";
 import {
   DEFAULT_SORT_STATE,
-  SYSTEM_PID,
   canKillProcess,
   filterProcesses,
   formatWaitReason,
@@ -27,10 +26,7 @@ import {
 } from "../../src/ui/windows/window-state";
 import { createMockRuntimeFactory } from "./mock-runtime";
 
-function makeProcess(
-  pid: Pid,
-  overrides: Partial<ProcessSnapshot> = {},
-): ProcessSnapshot {
+function makeProcess(pid: Pid, overrides: Partial<ProcessSnapshot> = {}): ProcessSnapshot {
   return {
     pid,
     parentPid: null,
@@ -67,7 +63,7 @@ const RUNNING_PROC = makeProcess(7, {
   heldResources: ["R1"],
 });
 
-const SYSTEM_PROC = makeProcess(SYSTEM_PID, {
+const FIRST_PROC = makeProcess(1, {
   name: "System",
   kind: "terminal",
   state: "READY",
@@ -105,7 +101,7 @@ const DONE_PROC = makeProcess(3, {
 const BASE_VIEW_PROPS: TaskManagerViewProps = {
   selfPid: 7,
   processState: "RUNNING",
-  processes: [SYSTEM_PROC, RUNNING_PROC, WAITING_PROC],
+  processes: [FIRST_PROC, RUNNING_PROC, WAITING_PROC],
   totalCount: 4,
   activeCount: 3,
   currentPid: 7,
@@ -124,9 +120,7 @@ const BASE_VIEW_PROPS: TaskManagerViewProps = {
 };
 
 function renderView(overrides: Partial<TaskManagerViewProps> = {}): string {
-  return renderToStaticMarkup(
-    <TaskManagerView {...BASE_VIEW_PROPS} {...overrides} />,
-  );
+  return renderToStaticMarkup(<TaskManagerView {...BASE_VIEW_PROPS} {...overrides} />);
 }
 
 describe("task manager model", () => {
@@ -143,15 +137,11 @@ describe("task manager model", () => {
 
     const toggled = nextSortState(DEFAULT_SORT_STATE, "pid");
     expect(toggled).toEqual({ key: "pid", direction: "desc" });
-    expect(sortProcesses([b, c, a], toggled).map((p) => p.pid)).toEqual([
-      10, 7, 4,
-    ]);
+    expect(sortProcesses([b, c, a], toggled).map((p) => p.pid)).toEqual([10, 7, 4]);
 
     const switched = nextSortState(toggled, "cpuTicks");
     expect(switched).toEqual({ key: "cpuTicks", direction: "asc" });
-    expect(sortProcesses([a, b, c], switched).map((p) => p.pid)).toEqual([
-      4, 10, 7,
-    ]);
+    expect(sortProcesses([a, b, c], switched).map((p) => p.pid)).toEqual([4, 10, 7]);
   });
 
   it("formats all wait reason variants clearly", () => {
@@ -208,15 +198,6 @@ describe("task manager model", () => {
     expect(canKillProcess(DONE_PROC, tm.pid).allowed).toBe(false);
     expect(canKillProcess(target, tm.pid).allowed).toBe(true);
 
-    const systemGuard = canKillProcess(SYSTEM_PROC, tm.pid);
-    expect(systemGuard.allowed).toBe(false);
-    if (!systemGuard.allowed) {
-      expect(systemGuard.reason).toContain("protected");
-    }
-    expect(killTargetProcess(kernel.syscall, tm.pid, SYSTEM_PROC).ok).toBe(
-      false,
-    );
-
     const selfKill = killTargetProcess(kernel.syscall, tm.pid, self);
     expect(selfKill.ok).toBe(false);
 
@@ -265,7 +246,7 @@ describe("task manager view markup and window wiring", () => {
     expect(markup).toContain("Task Manager");
     expect(markup).toContain("Notepad");
     expect(markup).toContain("RUNNING");
-    expect(markup).toContain("[CPU]");
+    expect(markup).toContain("on CPU");
     expect(markup).toContain("WAITING");
     expect(markup).toContain("Waiting for R1 (held by PID 1)");
     expect(markup).toContain("R1");
@@ -273,10 +254,8 @@ describe("task manager view markup and window wiring", () => {
     expect(markup).toContain("2R / 0S");
     expect(markup).toContain('aria-sort="ascending"');
 
-    const systemKillButton = markup.match(
-      /<button[^>]*aria-label="Kill PID 1 \(System\)"[^>]*>/,
-    );
-    expect(systemKillButton?.[0]).toContain("disabled");
+    const firstKillButton = markup.match(/<button[^>]*aria-label="Kill PID 1 \(System\)"[^>]*>/);
+    expect(firstKillButton?.[0]).not.toContain("disabled");
   });
 
   it("renders empty state, kill confirmation, error banner, and DONE state", () => {

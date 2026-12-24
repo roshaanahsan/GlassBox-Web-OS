@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef } from "react";
 
 import { CONTRACT_VERSION, KERNEL_VERSION } from "../../shared/constants";
+import { Logo } from "../artwork/Logo";
+import { Wallpaper } from "../artwork/Wallpaper";
 import { Button } from "../components/Button";
 import styles from "./BootScreen.module.css";
 import { getBootDurationMs } from "./boot-timing";
@@ -15,11 +17,10 @@ export interface BootScreenProps {
 }
 
 const BOOT_LINES = [
-  { label: "Firmware", detail: `GlassBox ${KERNEL_VERSION}` },
-  { label: "Contracts", detail: `v${CONTRACT_VERSION}` },
-  { label: "Display", detail: "Desktop surface ready" },
-  { label: "Observer", detail: "X-Ray panel mounted" },
-  { label: "Session", detail: "Starting desktop" },
+  `GlassBox ${KERNEL_VERSION} kernel`,
+  `Observer contract v${CONTRACT_VERSION}`,
+  "Memory, swap, and devices ready",
+  "Starting desktop",
 ] as const;
 
 /**
@@ -79,20 +80,11 @@ export function BootScreen({
       data-reduced-motion={reducedMotion ? "true" : "false"}
       onClick={finish}
     >
+      <Wallpaper />
       <div className={styles.panel}>
-        <header className={styles.header}>
-          <span className={styles.mark} aria-hidden="true">
-            GB
-          </span>
-          <div>
-            <p className={styles.eyebrow}>GlassBox Web OS</p>
-            <h1 className={styles.title}>Booting desktop</h1>
-          </div>
-        </header>
-
-        <p className={styles.subtitle}>
-          Initializing the observable operating-system shell.
-        </p>
+        <Logo size={112} className={styles.mark} />
+        <h1 className={styles.title}>GlassBox Web OS</h1>
+        <p className={styles.subtitle}>Booting desktop</p>
 
         <div
           className={styles.progress}
@@ -112,22 +104,20 @@ export function BootScreen({
           {BOOT_LINES.map((line, index) => (
             <li
               className={styles.line}
-              key={line.label}
-              style={{ animationDelay: `${index * 120}ms` }}
+              key={line}
+              style={{
+                animationDuration: `${bootDuration / BOOT_LINES.length}ms`,
+                animationDelay: `${(index * bootDuration) / BOOT_LINES.length}ms`,
+              }}
             >
-              <span className={styles.lineLabel}>{line.label}</span>
-              <span className={styles.lineDetail}>{line.detail}</span>
+              {line}
             </li>
           ))}
         </ul>
-
-        <footer className={styles.footer}>
-          <p className={styles.hint}>Press Enter, Space, or Escape to skip.</p>
-          <Button variant="ghost" size="sm" autoFocus onClick={finish}>
-            Skip boot sequence
-          </Button>
-        </footer>
       </div>
+      <Button className={styles.skip} variant="ghost" size="sm" autoFocus onClick={finish}>
+        Skip boot sequence
+      </Button>
     </section>
   );
 }

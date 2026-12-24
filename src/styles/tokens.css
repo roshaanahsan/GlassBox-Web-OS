@@ -1,83 +1,100 @@
+/**
+ * Design tokens. Light comes from the top in every rule below: surfaces carry a
+ * pale upper edge, wells carry a dark one, and depth is only gradient + shadow.
+ */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
   /* Typography */
-  --font-sans: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "Cascadia Code", "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+  --font-sans: "Hanken Grotesk Variable", "Segoe UI Variable Text", "Helvetica Neue", sans-serif;
+  --font-mono: "Commit Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
-  --text-base: 0.9375rem;
-  --text-md: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 1.75rem;
-  --text-3xl: 2.25rem;
-  --text-4xl: 3rem;
+  --text-base: 0.875rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.3125rem;
+  --text-2xl: 1.625rem;
+  --text-3xl: 2.125rem;
+  --text-4xl: 2.75rem;
   --leading-none: 1;
   --leading-tight: 1.2;
-  --leading-snug: 1.35;
+  --leading-snug: 1.38;
   --leading-normal: 1.55;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
   --weight-bold: 700;
-  --tracking-tight: -0.02em;
+  --tracking-tight: -0.018em;
   --tracking-normal: 0;
-  --tracking-wide: 0.04em;
-  --tracking-wider: 0.12em;
 
-  /* Colours */
-  --color-bg: #070a12;
-  --color-bg-elevated: #0a101c;
-  --color-surface: #0d1524;
-  --color-surface-raised: #121d30;
-  --color-surface-hover: #18253b;
-  --color-surface-active: #1d2d47;
-  --color-surface-glass: rgba(10, 16, 28, 0.84);
-  --color-border: #1f3049;
-  --color-border-strong: #314b70;
-  --color-border-subtle: #162338;
-  --color-text: #eaf1ff;
-  --color-text-muted: #9fb1ce;
-  --color-text-subtle: #7588a7;
-  --color-text-inverted: #07101f;
-  --color-accent: #5b8cff;
-  --color-accent-strong: #7da6ff;
-  --color-accent-pressed: #4c7ef2;
-  --color-accent-soft: rgba(91, 140, 255, 0.16);
-  --color-accent-glow: rgba(91, 140, 255, 0.2);
-  --color-accent-contrast: #061022;
-  --color-info: #5cc8f5;
-  --color-info-soft: rgba(92, 200, 245, 0.14);
-  --color-success: #46d6a0;
-  --color-success-soft: rgba(70, 214, 160, 0.14);
-  --color-warning: #f4b860;
-  --color-warning-soft: rgba(244, 184, 96, 0.14);
-  --color-danger: #ff7585;
-  --color-danger-soft: rgba(255, 117, 133, 0.14);
-  --color-danger-active: rgba(255, 117, 133, 0.24);
-  --color-danger-border: rgba(255, 117, 133, 0.32);
-  --color-focus: #a9c2ff;
-  --color-selection: rgba(91, 140, 255, 0.35);
-  --color-scrim: rgba(3, 6, 12, 0.72);
-  --color-grid: rgba(112, 148, 210, 0.08);
+  /* Neutrals: cool greys with a trace of the wallpaper's petrol */
+  --color-bg: #cfe0e0;
+  --color-bg-elevated: #ffffff;
+  --color-surface: #fcfdfd;
+  --color-surface-raised: #ffffff;
+  --color-surface-sunken: #eef3f3;
+  --color-surface-sidebar: #f0f4f4;
+  --color-deck: #f0f4f4;
+  --color-surface-hover: #e9f0f0;
+  --color-surface-active: #dde7e7;
+  --color-surface-glass: rgba(246, 250, 250, 0.74);
+  --color-surface-panel: rgba(243, 247, 247, 0.9);
+  --color-border: rgba(18, 52, 60, 0.13);
+  --color-border-strong: rgba(18, 52, 60, 0.24);
+  --color-border-subtle: rgba(18, 52, 60, 0.08);
+  --color-text: #13282d;
+  --color-text-muted: #41575d;
+  --color-text-subtle: #586d73;
+  --color-accent: #0b7480;
+  --color-accent-strong: #08626d;
+  --color-accent-pressed: #07545d;
+  --color-accent-soft: rgba(11, 116, 128, 0.12);
+  --color-accent-contrast: #ffffff;
+  --color-info: #1a6a9c;
+  --color-info-soft: rgba(26, 106, 156, 0.12);
+  --color-success: #1c7449;
+  --color-success-soft: rgba(33, 138, 88, 0.14);
+  --color-warning: #8f5606;
+  --color-warning-soft: rgba(216, 140, 28, 0.17);
+  --color-danger: #b5382b;
+  --color-danger-soft: rgba(204, 68, 52, 0.12);
+  --color-danger-active: rgba(204, 68, 52, 0.22);
+  --color-danger-border: rgba(181, 56, 43, 0.34);
+  --color-focus: #0b7480;
+  --color-selection: rgba(11, 116, 128, 0.24);
+  --color-scrim: rgba(12, 38, 44, 0.34);
   --color-transparent: transparent;
+  --color-tile-ink: #10262b;
+
+  /* Lamps */
+  --lamp-on: #35b36f;
+  --lamp-wait: #e6a02c;
+  --lamp-alert: #e0523f;
+  --lamp-off: #a9b8bb;
+
+  /* Window controls */
+  --light-close: #f2645a;
+  --light-min: #f4b740;
+  --light-max: #45bf62;
+  --light-idle: #c9d3d5;
+  --light-ink: rgba(40, 20, 0, 0.62);
 
   /* PID palette hooks — map pid % 12 to --pid-color-0 … --pid-color-11. */
-  --pid-color-0: #5b8cff;
-  --pid-color-1: #46d6a0;
-  --pid-color-2: #f4b860;
-  --pid-color-3: #ff7585;
-  --pid-color-4: #b58cff;
-  --pid-color-5: #5cc8f5;
-  --pid-color-6: #e58cff;
-  --pid-color-7: #7ee787;
-  --pid-color-8: #ffa94d;
-  --pid-color-9: #73d2de;
-  --pid-color-10: #ff9ecd;
-  --pid-color-11: #d0d7e5;
-  --pid-color-idle: #33425a;
+  --pid-color-0: #5b9be0;
+  --pid-color-1: #3fae86;
+  --pid-color-2: #efb044;
+  --pid-color-3: #ea7560;
+  --pid-color-4: #9a82da;
+  --pid-color-5: #41b2cc;
+  --pid-color-6: #dd7fb4;
+  --pid-color-7: #92bd4e;
+  --pid-color-8: #e08c4a;
+  --pid-color-9: #62aca6;
+  --pid-color-10: #c96f8d;
+  --pid-color-11: #8b9aa9;
+  --pid-color-idle: #cdd8da;
 
   /* Spacing — 4px base */
   --space-1: 0.25rem;
@@ -92,15 +109,15 @@
   --space-10: 2.5rem;
   --space-12: 3rem;
   --space-16: 4rem;
-  --space-20: 5rem;
-  --space-24: 6rem;
 
-  /* Radii */
-  --radius-xs: 0.25rem;
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
+  /* Radii: larger objects are rounder */
+  --radius-xs: 0.3125rem;
+  --radius-sm: 0.4375rem;
+  --radius-md: 0.5625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.25rem;
+  --radius-window: 0.875rem;
+  --radius-dock: 1.625rem;
   --radius-full: 999px;
 
   /* Borders and focus */
@@ -111,37 +128,234 @@
   /* Control and layout sizes */
   --icon-size-sm: 1rem;
   --icon-size-md: 1.125rem;
-  --control-height-sm: 2rem;
-  --control-height-md: 2.5rem;
-  --topbar-height: 4rem;
-  --taskbar-height: 3.25rem;
-  --xray-width: 23rem;
-  --content-max: 42rem;
-  --grid-size: 3rem;
+  --control-height-sm: 1.75rem;
+  --control-height-md: 2.125rem;
+  --control-height-touch: 2.5rem;
+  --menubar-height: 1.875rem;
+  --dock-size: 3.25rem;
+  --xray-width: 25.5rem;
+  --content-max: 26rem;
   --tooltip-max-width: 18rem;
   --viewport-min-width: 320px;
 
-  /* Shadows */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.32);
-  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.4);
-  --shadow-panel: -12px 0 32px rgba(0, 0, 0, 0.24);
+  /* Depth */
+  --shadow-sm: 0 1px 2px rgba(10, 38, 44, 0.16);
+  --shadow-md: 0 1px 1px rgba(10, 38, 44, 0.1), 0 8px 22px rgba(10, 38, 44, 0.18);
+  --shadow-lg: 0 2px 4px rgba(10, 38, 44, 0.12), 0 22px 54px rgba(10, 38, 44, 0.32);
+  --shadow-window: 0 0 0 0.5px rgba(8, 32, 38, 0.28), 0 10px 26px rgba(8, 32, 38, 0.2);
+  --shadow-window-focused:
+    0 0 0 0.5px rgba(8, 32, 38, 0.36), 0 3px 8px rgba(8, 32, 38, 0.16),
+    0 30px 64px rgba(8, 32, 38, 0.38);
+  --edge-light: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --titlebar-face: linear-gradient(180deg, #fbfdfd, #e9efef);
+  --titlebar-face-idle: linear-gradient(180deg, #f6f9f9, #f0f4f4);
+  --control-face: linear-gradient(180deg, #ffffff, #eff4f4);
+  --control-face-hover: linear-gradient(180deg, #ffffff, #e4ecec);
+  --control-face-pressed: linear-gradient(180deg, #d9e3e3, #e8efef);
+  --control-edge:
+    0 0 0 0.5px rgba(12, 44, 52, 0.26), 0 1px 1.5px rgba(12, 44, 52, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --accent-face: linear-gradient(180deg, #1c8b97, #08636e);
+  --accent-face-hover: linear-gradient(180deg, #2398a4, #0a6d78);
+  --accent-edge:
+    0 0 0 0.5px #064e57, 0 1px 2px rgba(6, 60, 68, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  --danger-face: linear-gradient(180deg, #d9584a, #b2372a);
+  --danger-edge:
+    0 0 0 0.5px #8c271c, 0 1px 2px rgba(120, 30, 20, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  --well-face: linear-gradient(180deg, #dfe8e8, #ebf1f1);
+  --well-edge:
+    inset 0 1px 2.5px rgba(10, 44, 52, 0.22), inset 0 0 0 0.5px rgba(10, 44, 52, 0.12),
+    0 1px 0 rgba(255, 255, 255, 0.85);
+  --card-face: linear-gradient(180deg, #ffffff, #f8fbfb);
+  --card-edge:
+    0 0 0 0.5px rgba(12, 44, 52, 0.13), 0 1px 2px rgba(12, 44, 52, 0.08),
+    0 6px 16px rgba(12, 44, 52, 0.06), inset 0 1px 0 #ffffff;
+  --tile-gloss: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.48),
+    rgba(255, 255, 255, 0.1) 46%,
+    rgba(0, 0, 0, 0.13)
+  );
+  --tile-edge:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -1px 0 rgba(0, 0, 0, 0.16),
+    0 1px 1.5px rgba(10, 38, 44, 0.32);
+  --glass-edge:
+    0 0 0 0.5px rgba(8, 40, 48, 0.24), 0 14px 40px rgba(8, 40, 48, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 0.5px rgba(255, 255, 255, 0.5);
+
+  /* Dials */
+  --dial-bezel-a: #ffffff;
+  --dial-bezel-b: #b4c3c5;
+  --dial-face-a: #ffffff;
+  --dial-face-b: #e3ebeb;
+  --dial-track: #ccd8d9;
+  --dial-ink: #41575d;
+
+  /* Terminal glass: dark in both appearances, like a real console */
+  --term-bg: linear-gradient(180deg, #14282c, #0c1b1e);
+  --term-text: #e4efec;
+  --term-muted: #a5bab8;
+  --term-subtle: #82999a;
+  --term-prompt: #7fd8a8;
+  --term-info: #8accde;
+  --term-error: #ff9c8a;
+  --term-line: rgba(200, 235, 230, 0.13);
+
+  /* Wallpaper: sky, sun, city and gardens in cut paper, far to near */
+  --sky-a: #8fc7d0;
+  --sky-b: #cfe5dc;
+  --sky-c: #fbe8c4;
+  --sun-a: #fffef4;
+  --sun-b: #ffd98c;
+  --sun-halo: rgba(255, 236, 178, 0.75);
+  --hill-1a: #b4d6d0;
+  --hill-1b: #98c3c1;
+  --hill-2a: #f3bd87;
+  --hill-2b: #e08f63;
+  --hill-3a: #7ab2b1;
+  --hill-3b: #559398;
+  --hill-4a: #4b9095;
+  --hill-4b: #2f757d;
+  --hill-6a: #1a5861;
+  --hill-6b: #0e3f48;
+  --hill-7a: #11444d;
+  --hill-7b: #08282f;
+  --brick-a: #d98a5c;
+  --brick-b: #a85238;
+  --tile-blue: #2f93a8;
+  --dome-a: #fffdf4;
+  --dome-b: #d9cdb2;
+  --hill-shade: rgba(6, 40, 48, 0.34);
 
   /* Motion */
-  --motion-fast: 140ms;
-  --motion-base: 220ms;
+  --motion-fast: 130ms;
+  --motion-base: 240ms;
   --motion-reduced: 0.01ms;
-  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-standard: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --ease-spring: cubic-bezier(0.2, 1.25, 0.36, 1);
 
   /* Opacity */
-  --opacity-hidden: 0;
-  --opacity-visible: 1;
-  --opacity-disabled: 0.48;
+  --opacity-disabled: 0.46;
   --opacity-muted: 0.72;
 
   /* Stacking */
   --z-base: 0;
-  --z-topbar: 10;
+  --z-dock: 10;
+  --z-menubar: 30;
   --z-drawer: 40;
   --z-tooltip: 60;
+  --z-guide: 80;
+}
+
+:root[data-theme="night"] {
+  color-scheme: dark;
+
+  --color-bg: #14262b;
+  --color-bg-elevated: #232a2c;
+  --color-surface: #262d2f;
+  --color-surface-raised: #30383a;
+  --color-surface-sunken: #1d2325;
+  --color-surface-sidebar: #20272a;
+  --color-deck: #2c3436;
+  --color-surface-hover: #353e41;
+  --color-surface-active: #3f4a4d;
+  --color-surface-glass: rgba(32, 41, 44, 0.72);
+  --color-surface-panel: rgba(30, 37, 39, 0.92);
+  --color-border: rgba(220, 240, 240, 0.13);
+  --color-border-strong: rgba(220, 240, 240, 0.25);
+  --color-border-subtle: rgba(220, 240, 240, 0.08);
+  --color-text: #eef4f3;
+  --color-text-muted: #bccac9;
+  --color-text-subtle: #9caeae;
+  --color-accent: #4fb9c0;
+  --color-accent-strong: #7bcfd4;
+  --color-accent-pressed: #38a0a8;
+  --color-accent-soft: rgba(79, 185, 192, 0.2);
+  --color-accent-contrast: #ffffff;
+  --color-info: #86c5ea;
+  --color-info-soft: rgba(110, 180, 224, 0.18);
+  --color-success: #7fd6a3;
+  --color-success-soft: rgba(80, 190, 130, 0.18);
+  --color-warning: #f2bf6d;
+  --color-warning-soft: rgba(236, 170, 70, 0.18);
+  --color-danger: #ff9a8b;
+  --color-danger-soft: rgba(236, 100, 82, 0.2);
+  --color-danger-active: rgba(236, 100, 82, 0.32);
+  --color-danger-border: rgba(255, 140, 122, 0.36);
+  --color-focus: #7bcfd4;
+  --color-selection: rgba(79, 185, 192, 0.36);
+  --color-scrim: rgba(4, 12, 14, 0.56);
+
+  --lamp-off: #566366;
+  --light-idle: #4c5759;
+  --pid-color-idle: #465154;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 1px 1px rgba(0, 0, 0, 0.3), 0 8px 22px rgba(0, 0, 0, 0.38);
+  --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.3), 0 22px 54px rgba(0, 0, 0, 0.55);
+  --shadow-window: 0 0 0 0.5px rgba(0, 0, 0, 0.7), 0 10px 26px rgba(0, 0, 0, 0.4);
+  --shadow-window-focused: 0 0 0 0.5px rgba(0, 0, 0, 0.85), 0 30px 64px rgba(0, 0, 0, 0.6);
+  --edge-light: inset 0 1px 0 rgba(255, 255, 255, 0.13);
+  --titlebar-face: linear-gradient(180deg, #414b4e, #343d40);
+  --titlebar-face-idle: linear-gradient(180deg, #30383a, #2c3436);
+  --control-face: linear-gradient(180deg, #505c5f, #414b4e);
+  --control-face-hover: linear-gradient(180deg, #5a676a, #4a5659);
+  --control-face-pressed: linear-gradient(180deg, #353e41, #414b4e);
+  --control-edge:
+    0 0 0 0.5px rgba(0, 0, 0, 0.6), 0 1px 1.5px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --accent-face: linear-gradient(180deg, #23909b, #0c6872);
+  --accent-face-hover: linear-gradient(180deg, #2b9da8, #10737e);
+  --well-face: linear-gradient(180deg, #171c1e, #1e2527);
+  --well-edge:
+    inset 0 1px 3px rgba(0, 0, 0, 0.6), inset 0 0 0 0.5px rgba(0, 0, 0, 0.5),
+    0 1px 0 rgba(255, 255, 255, 0.07);
+  --card-face: linear-gradient(180deg, #2f373a, #2a3234);
+  --card-edge:
+    0 0 0 0.5px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --tile-gloss: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.34),
+    rgba(255, 255, 255, 0.04) 46%,
+    rgba(0, 0, 0, 0.2)
+  );
+  --tile-edge:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36), inset 0 -1px 0 rgba(0, 0, 0, 0.28),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+  --glass-edge:
+    0 0 0 0.5px rgba(0, 0, 0, 0.7), 0 14px 40px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+
+  --dial-bezel-a: #69777a;
+  --dial-bezel-b: #1c2224;
+  --dial-face-a: #394346;
+  --dial-face-b: #22292b;
+  --dial-track: #171c1e;
+  --dial-ink: #bccac9;
+
+  --sky-a: #0d2430;
+  --sky-b: #1d4452;
+  --sky-c: #4c6a70;
+  --sun-a: #fbfaf0;
+  --sun-b: #d9ddcf;
+  --sun-halo: rgba(206, 226, 220, 0.3);
+  --hill-1a: #41636b;
+  --hill-1b: #33525b;
+  --hill-2a: #94664f;
+  --hill-2b: #6c4438;
+  --hill-3a: #2d515a;
+  --hill-3b: #213f48;
+  --hill-4a: #1f414a;
+  --hill-4b: #17333c;
+  --hill-6a: #102b34;
+  --hill-6b: #0a1f27;
+  --hill-7a: #0b2129;
+  --hill-7b: #05141a;
+  --brick-a: #7d4e3f;
+  --brick-b: #4b2f2b;
+  --tile-blue: #2f7787;
+  --dome-a: #d9e2dc;
+  --dome-b: #83979a;
+  --hill-shade: rgba(0, 8, 12, 0.5);
 }

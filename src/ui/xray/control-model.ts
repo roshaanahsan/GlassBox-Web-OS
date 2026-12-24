@@ -42,14 +42,14 @@ export interface ChaosFeedback {
 export const SPEED_STEP = 0.25;
 
 export const SCHEDULER_OPTIONS: readonly SelectOption[] = [
-  { value: "ROUND_ROBIN", label: "Round Robin (RR)" },
+  { value: "ROUND_ROBIN", label: "Round Robin" },
   { value: "PRIORITY", label: "Priority" },
-  { value: "SJF", label: "Shortest Job First (SJF)" },
+  { value: "SJF", label: "Shortest Job First" },
 ];
 
 export const PAGE_REPLACEMENT_OPTIONS: readonly SelectOption[] = [
-  { value: "FIFO", label: "FIFO - first in, first out" },
-  { value: "LRU", label: "LRU - least recently used" },
+  { value: "FIFO", label: "FIFO, first in first out" },
+  { value: "LRU", label: "LRU, least recently used" },
 ];
 
 export const CHAOS_LABELS: Record<ChaosKind, string> = {
@@ -70,9 +70,9 @@ function formatDelay(delay: number): string {
   return `~${Math.round(delay)}`;
 }
 
-/** `1x - 500 ms/tick`, using the same delay function as the clock driver. */
+/** `1x, 500 ms per tick`, using the same delay function as the clock driver. */
 export function formatSpeedLabel(speed: number): string {
-  return `${speed}\u00d7 \u00b7 ${formatDelay(delayForSpeed(speed))} ms/tick`;
+  return `${speed}\u00d7, ${formatDelay(delayForSpeed(speed))} ms per tick`;
 }
 
 function hasActiveKind(kernel: KernelSnapshot, kind: ChaosKind): boolean {
@@ -136,7 +136,7 @@ export function feedbackForChaos(
   if (result.ok) {
     return {
       tone: "success",
-      message: `${label} injected. Watch the kernel log for the scenario.`,
+      message: `${label} injected. The kernel log explains each step.`,
     };
   }
 

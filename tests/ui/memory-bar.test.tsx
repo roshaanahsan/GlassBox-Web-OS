@@ -2,11 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { createMockScenarios } from "../../src/mocks/scenarios";
-import type {
-  FrameSnapshot,
-  MemorySnapshot,
-  ProcessSnapshot,
-} from "../../src/shared/contracts";
+import type { FrameSnapshot, MemorySnapshot, ProcessSnapshot } from "../../src/shared/contracts";
 import { pidColor } from "../../src/ui/pid-color";
 import { MemoryBar } from "../../src/ui/xray/MemoryBar";
 
@@ -17,15 +13,10 @@ function render(
   memory: MemorySnapshot = pressure.memory,
   processes: readonly ProcessSnapshot[] = pressure.processes,
 ): string {
-  return renderToStaticMarkup(
-    <MemoryBar memory={memory} processes={processes} />,
-  );
+  return renderToStaticMarkup(<MemoryBar memory={memory} processes={processes} />);
 }
 
-function frame(
-  index: number,
-  overrides: Partial<FrameSnapshot> = {},
-): FrameSnapshot {
+function frame(index: number, overrides: Partial<FrameSnapshot> = {}): FrameSnapshot {
   return {
     index,
     ownerPid: null,
@@ -76,9 +67,7 @@ describe("memory bar", () => {
     const markup = render();
 
     expect((markup.match(/tabindex="0"/g) ?? []).length).toBe(16);
-    expect(markup).toMatch(
-      /aria-label="Frame 5: [^"]+PID 4 · page 0 · loaded t=4 · accessed t=24"/,
-    );
+    expect(markup).toMatch(/aria-label="Frame 5: [^"]+PID 4, page 0, loaded t=4, accessed t=24"/);
     expect(markup).toContain("Hover or focus a frame to inspect its page.");
   });
 
@@ -121,9 +110,7 @@ describe("memory bar", () => {
     const markup = render(freeMemory, pressure.processes);
 
     expect(markup).toContain("0 / 16 frames used");
-    expect((markup.match(/aria-label="Frame \d+: free"/g) ?? []).length).toBe(
-      16,
-    );
+    expect((markup.match(/aria-label="Frame \d+: free"/g) ?? []).length).toBe(16);
     expect(markup).toContain("0 / 2048 MB");
     expect(markup).toContain('style="width:0%"');
     expect(markup).toContain("0 / 32 slots used");
@@ -148,10 +135,7 @@ describe("memory bar", () => {
   });
 
   it("re-renders owners in stable frame slots after allocation and release", () => {
-    const allocated: FrameSnapshot[] = Array.from(
-      { length: 16 },
-      (_, index) => frame(index),
-    );
+    const allocated: FrameSnapshot[] = Array.from({ length: 16 }, (_, index) => frame(index));
     allocated[0] = frame(0, {
       ownerPid: 3,
       virtualPage: 7,
@@ -159,10 +143,7 @@ describe("memory bar", () => {
       lastAccessTick: 12,
     });
 
-    const allocatedMarkup = render(
-      { ...pressure.memory, frames: allocated },
-      pressure.processes,
-    );
+    const allocatedMarkup = render({ ...pressure.memory, frames: allocated }, pressure.processes);
     const releasedMarkup = render(
       { ...pressure.memory, frames: allocated.map((entry) => frame(entry.index)) },
       pressure.processes,
@@ -172,7 +153,7 @@ describe("memory bar", () => {
     expect(allocatedMarkup).toContain("1 / 16 frames used");
     expect(allocatedMarkup).toContain(`background-color:${pidColor(3)}`);
     expect(allocatedMarkup).toContain(
-      'aria-label="Frame 0: Terminal · PID 3 · page 7 · loaded t=10 · accessed t=12"',
+      'aria-label="Frame 0: Terminal, PID 3, page 7, loaded t=10, accessed t=12"',
     );
     expect((releasedMarkup.match(/data-frame="/g) ?? []).length).toBe(16);
     expect(releasedMarkup).toContain("0 / 16 frames used");

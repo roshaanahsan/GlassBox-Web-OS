@@ -7,23 +7,14 @@
 
 .syscall {
   display: inline-flex;
-  min-width: 0;
-  align-items: baseline;
   gap: var(--space-1);
+  overflow: hidden;
   color: var(--color-text-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  line-height: var(--leading-tight);
+  font-size: var(--text-xs);
   white-space: nowrap;
 }
 
-.pid {
-  color: var(--color-text-subtle);
-}
-
 .name {
-  overflow: hidden;
   color: var(--color-text);
   font-weight: var(--weight-semibold);
-  text-overflow: ellipsis;
 }

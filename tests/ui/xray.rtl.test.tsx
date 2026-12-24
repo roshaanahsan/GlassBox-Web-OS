@@ -57,12 +57,12 @@ describe("X-Ray controls", () => {
     await user.click(within(view).getByRole("button", { name: "Pause" }));
 
     expect(panelStatus(view)).toContain("Paused");
-    expect(within(view).getByText("Paused: Step advances exactly one tick.")).not.toBeNull();
-    expect(within(view).getByLabelText("Kernel tick 0")).not.toBeNull();
+    expect(within(view).getByText("Paused. Step advances exactly one tick.")).not.toBeNull();
+    expect(screen.getByLabelText("Kernel tick 0")).not.toBeNull();
 
     await user.click(within(view).getByRole("button", { name: "Step" }));
 
-    expect(within(view).getByLabelText("Kernel tick 1")).not.toBeNull();
+    expect(screen.getByLabelText("Kernel tick 1")).not.toBeNull();
 
     await user.click(within(view).getByRole("button", { name: "Resume" }));
 
@@ -73,7 +73,7 @@ describe("X-Ray controls", () => {
     fireEvent.change(speed, { target: { value: "4" } });
 
     expect(speed.value).toBe("4");
-    expect(within(view).getByText("4× · 125 ms/tick")).not.toBeNull();
+    expect(within(view).getByText("4×, 125 ms per tick")).not.toBeNull();
 
     const scheduler = within(view).getByLabelText("Scheduler") as HTMLSelectElement;
 
@@ -99,20 +99,20 @@ describe("X-Ray controls", () => {
     await user.click(within(view).getByRole("button", { name: "Memory Leak" }));
 
     expect(
-      within(view).getByText("Memory Leak injected. Watch the kernel log for the scenario."),
+      within(view).getByText("Memory Leak injected. The kernel log explains each step."),
     ).not.toBeNull();
     expect(within(view).getByRole("button", { name: /^Memory Leak - unavailable/ })).toHaveProperty(
       "disabled",
       true,
     );
     expect(
-      within(view).getByRole("button", { name: /^Memory Leak, PID \d+ · state/ }),
+      within(view).getByRole("button", { name: /^Memory Leak, PID \d+, state/ }),
     ).not.toBeNull();
 
     await user.click(within(view).getByRole("button", { name: "Dismiss chaos message" }));
 
     expect(
-      within(view).queryByText("Memory Leak injected. Watch the kernel log for the scenario."),
+      within(view).queryByText("Memory Leak injected. The kernel log explains each step."),
     ).toBeNull();
   });
 
@@ -149,12 +149,12 @@ describe("X-Ray panels", () => {
 
     const view = panel();
     const chip = within(view).getByRole("button", {
-      name: /^Terminal, PID \d+ · state/,
+      name: /^Terminal, PID \d+, state/,
     });
 
     await user.click(chip);
 
-    expect(within(view).getByText(/^Terminal, PID \d+ · state \w+ · priority/)).not.toBeNull();
+    expect(within(view).getByText(/^Terminal, PID \d+, state \w+, priority/)).not.toBeNull();
 
     await user.click(screen.getByLabelText("Minimize Terminal"));
 
@@ -224,7 +224,7 @@ describe("X-Ray panels", () => {
       screen.getByText("No CPU slices yet. The timeline fills as the kernel ticks."),
     ).not.toBeNull();
     expect(screen.getByText("No decisions logged yet.")).not.toBeNull();
-    expect(screen.getByText("0 processes · 0 running · 0 waiting")).not.toBeNull();
+    expect(screen.getByText("0 processes, 0 running, 0 waiting")).not.toBeNull();
 
     for (const state of [
       "No new processes",
@@ -233,7 +233,7 @@ describe("X-Ray panels", () => {
       "Nothing blocked",
       "Nothing finished",
     ]) {
-      expect(screen.getByText(state)).not.toBeNull();
+      expect(screen.getAllByText(state).length).toBeGreaterThan(0);
     }
 
     expect(panel().getAttribute("aria-busy")).toBe("true");

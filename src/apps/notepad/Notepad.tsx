@@ -1,25 +1,11 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 
-import type {
-  FileEntry,
-  Pid,
-  ProcessState,
-  Tick,
-} from "../../shared/contracts";
+import type { FileEntry, Pid, ProcessState, Tick } from "../../shared/contracts";
 import { MAX_FILE_SIZE_BYTES } from "../../shared/constants";
-import {
-  useEvents,
-  useKernelActions,
-  useProcess,
-} from "../../runtime/use-kernel";
+import { useEvents, useKernelActions, useProcess } from "../../runtime/use-kernel";
+import { FileIcon } from "../../ui/artwork/FileIcon";
 import { Button } from "../../ui/components/Button";
-import { cx } from "../../ui/components/cx";
+import { ProcessStatusBar } from "../../ui/components/ProcessStatusBar";
 import type { FileOpenRequest } from "../../ui/windows/window-state";
 import {
   DEFAULT_NOTEPAD_PATH,
@@ -86,13 +72,8 @@ export function NotepadView({
   const blocked = waitingPath !== null;
   const canSave = dirty && !ended && !blocked;
 
-  function handleEditorKeyDown(
-    event: KeyboardEvent<HTMLTextAreaElement>,
-  ): void {
-    if (
-      (event.ctrlKey || event.metaKey) &&
-      event.key.toLowerCase() === "s"
-    ) {
+  function handleEditorKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
       event.preventDefault();
       onSave();
     }
@@ -106,19 +87,15 @@ export function NotepadView({
     >
       <header className={styles.header}>
         <div className={styles.fileRow}>
+          <FileIcon kind="file" size="1.25rem" />
           <span className={styles.path} title={path}>
             {path}
           </span>
-          <span
-            className={cx(styles.dirty, dirty && styles.dirtyActive)}
-            data-dirty={dirty ? "true" : "false"}
-            aria-live="polite"
-          >
+          <span className={styles.dirty} data-dirty={dirty ? "true" : "false"} aria-live="polite">
             {dirty ? "Unsaved changes" : "Saved"}
           </span>
           <Button
             size="sm"
-            variant="ghost"
             aria-label="Open file"
             disabled={ended || blocked}
             onClick={onOpenDialog}
@@ -129,6 +106,7 @@ export function NotepadView({
             size="sm"
             variant="primary"
             aria-label="Save file"
+            title="Save (Ctrl+S)"
             disabled={!canSave}
             onClick={onSave}
           >
@@ -147,8 +125,7 @@ export function NotepadView({
             aria-label="Discard unsaved changes?"
           >
             <p className={styles.confirmCopy}>
-              Discard unsaved changes and open{" "}
-              <strong>{pendingPath}</strong>?
+              Discard unsaved changes and open <strong>{pendingPath}</strong>?
             </p>
             <div className={styles.confirmActions}>
               <Button size="sm" variant="ghost" onClick={onCancelOpen}>
@@ -176,21 +153,12 @@ export function NotepadView({
           }}
           onKeyDown={handleEditorKeyDown}
         />
-        <span className={styles.editorHint} aria-hidden="true">
-          Ctrl+S saves
-        </span>
       </div>
 
-      <footer className={styles.footer}>
-        <span
-          className={styles.processState}
-          data-state={processState}
-          aria-label={`Process state ${processState}`}
-        >
-          {processState}
-        </span>
-        <span className={styles.status} aria-live="polite">
-          {ended
+      <ProcessStatusBar
+        state={processState}
+        status={
+          ended
             ? "Process ended"
             : blocked
               ? `Waiting on file I/O${waitingPath === null ? "" : ` (${waitingPath})`}`
@@ -198,21 +166,14 @@ export function NotepadView({
                 ? "Unsaved changes"
                 : savedAtTick !== null
                   ? `Saved at tick ${savedAtTick}`
-                  : "Ready"}
-        </span>
-        <span className={styles.size}>
-          {formatBytes(content.length)} / {formatBytes(MAX_FILE_SIZE_BYTES)}
-        </span>
-      </footer>
+                  : "Ctrl+S saves"
+        }
+        detail={`${formatBytes(content.length)} of ${formatBytes(MAX_FILE_SIZE_BYTES)}`}
+      />
 
       {openDialog ? (
         <div className={styles.dialogScrim}>
-          <section
-            className={styles.dialog}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Open file"
-          >
+          <section className={styles.dialog} role="dialog" aria-modal="true" aria-label="Open file">
             <header className={styles.dialogHeader}>
               <div className={styles.dialogTitles}>
                 <p className={styles.dialogTitle}>Open a text file</p>
@@ -257,17 +218,10 @@ export function NotepadView({
                         }
                       }}
                     >
-                      <span className={styles.entryGlyph} aria-hidden="true">
-                        {entry.type === "directory" ? "/" : "T"}
-                      </span>
-                      <span className={styles.entryName}>
-                        {entry.name}
-                        {entry.type === "directory" ? "/" : ""}
-                      </span>
+                      <FileIcon kind={entry.type} size="1.5rem" />
+                      <span className={styles.entryName}>{entry.name}</span>
                       <span className={styles.entryMeta}>
-                        {entry.type === "directory"
-                          ? "Folder"
-                          : formatBytes(entry.sizeBytes)}
+                        {entry.type === "directory" ? "Folder" : formatBytes(entry.sizeBytes)}
                       </span>
                     </button>
                   </li>
@@ -295,11 +249,7 @@ export interface NotepadProps {
  * The draft is UI state. Every load and save goes through `client.syscall`;
  * the process snapshot drives the I/O wait state and the terminated label.
  */
-export function Notepad({
-  pid,
-  initialPath = DEFAULT_NOTEPAD_PATH,
-  fileRequest,
-}: NotepadProps) {
+export function Notepad({ pid, initialPath = DEFAULT_NOTEPAD_PATH, fileRequest }: NotepadProps) {
   const actions = useKernelActions();
   const events = useEvents();
   const process = useProcess(pid);
@@ -319,7 +269,12 @@ export function Notepad({
   const processState = process?.state ?? "DONE";
   const ended = processState === "DONE";
   const waitingFor = process?.waitingFor ?? null;
-  const waitingPath = waitingFor?.kind === "io" ? (waitingFor.path ?? path) : null;
+  // A finished CPU burst also parks the process as "sleep"; only file waits
+  // concern the editor.
+  const waitingPath =
+    waitingFor?.kind === "io" && waitingFor.operation !== "sleep"
+      ? (waitingFor.path ?? path)
+      : null;
   const dirty = isDirty(content, savedContent);
 
   useEffect(() => {

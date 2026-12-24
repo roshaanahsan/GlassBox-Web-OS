@@ -1,10 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import {
-  FileExplorerView,
-  type FileExplorerViewProps,
-} from "../../src/apps/files/FileExplorer";
+import { FileExplorerView, type FileExplorerViewProps } from "../../src/apps/files/FileExplorer";
 import {
   DEFAULT_EXPLORER_PATH,
   ROOT_PATH,
@@ -98,17 +95,13 @@ const BASE_VIEW_PROPS: FileExplorerViewProps = {
 };
 
 function renderView(overrides: Partial<FileExplorerViewProps> = {}): string {
-  return renderToStaticMarkup(
-    <FileExplorerView {...BASE_VIEW_PROPS} {...overrides} />,
-  );
+  return renderToStaticMarkup(<FileExplorerView {...BASE_VIEW_PROPS} {...overrides} />);
 }
 
 describe("file explorer model and syscalls", () => {
   it("builds the seed folder tree and directory listings accurately", () => {
     const fixture = bootFiles();
-    const tree = flattenFolderTree(
-      fixture.kernel.getSnapshot().kernel.filesystem,
-    );
+    const tree = flattenFolderTree(fixture.kernel.getSnapshot().kernel.filesystem);
 
     expect(tree.map((item) => [item.path, item.depth])).toEqual([
       ["/", 0],
@@ -121,24 +114,14 @@ describe("file explorer model and syscalls", () => {
     expect(home.ok).toBe(true);
 
     if (home.ok) {
-      expect(home.data.map((entry) => entry.name)).toEqual([
-        "notes",
-        "readme.txt",
-      ]);
+      expect(home.data.map((entry) => entry.name)).toEqual(["notes", "readme.txt"]);
     }
 
-    const notes = listDirectory(
-      fixture.kernel.syscall,
-      fixture.pid,
-      "/home/notes",
-    );
+    const notes = listDirectory(fixture.kernel.syscall, fixture.pid, "/home/notes");
     expect(notes.ok).toBe(true);
 
     if (notes.ok) {
-      expect(notes.data.map((entry) => entry.name)).toEqual([
-        "os-notes.txt",
-        "scheduling.txt",
-      ]);
+      expect(notes.data.map((entry) => entry.name)).toEqual(["os-notes.txt", "scheduling.txt"]);
     }
   });
 
@@ -170,11 +153,7 @@ describe("file explorer model and syscalls", () => {
       { ...FILE_ENTRY, name: "alpha.txt", path: "/home/alpha.txt" },
       FOLDER_ENTRY,
     ]);
-    expect(sorted.map((entry) => entry.name)).toEqual([
-      "notes",
-      "alpha.txt",
-      "readme.txt",
-    ]);
+    expect(sorted.map((entry) => entry.name)).toEqual(["notes", "alpha.txt", "readme.txt"]);
     expect(formatBytes(512)).toBe("512 B");
     expect(formatBytes(2048)).toBe("2.0 KB");
   });
@@ -188,12 +167,7 @@ describe("file explorer model and syscalls", () => {
       throw new Error("Expected notepad and terminal to spawn.");
     }
 
-    const folderCreated = createFolder(
-      fixture.kernel.syscall,
-      fixture.pid,
-      "/home",
-      "projects",
-    );
+    const folderCreated = createFolder(fixture.kernel.syscall, fixture.pid, "/home", "projects");
     expect(folderCreated).toEqual({
       ok: true,
       data: { path: "/home/projects" },
@@ -227,11 +201,7 @@ describe("file explorer model and syscalls", () => {
     );
     expect(duplicate.ok).toBe(false);
 
-    const reread = readTextFile(
-      fixture.kernel.syscall,
-      notepad.pid,
-      "/home/projects/plan.txt",
-    );
+    const reread = readTextFile(fixture.kernel.syscall, notepad.pid, "/home/projects/plan.txt");
     expect(reread.ok).toBe(true);
     if (reread.ok) {
       expect(reread.data.content).toBe("Keep this content.\n");
@@ -244,9 +214,7 @@ describe("file explorer model and syscalls", () => {
     );
     expect(notepadListing.ok).toBe(true);
     if (notepadListing.ok) {
-      expect(notepadListing.data.map((entry) => entry.name)).toEqual([
-        "plan.txt",
-      ]);
+      expect(notepadListing.data.map((entry) => entry.name)).toEqual(["plan.txt"]);
     }
 
     const lsResult = runTerminalCommand("ls /home/projects", {
@@ -254,9 +222,7 @@ describe("file explorer model and syscalls", () => {
       syscall: fixture.kernel.syscall,
     });
     expect(
-      lsResult.blocks
-        .flatMap((block) => (block.kind === "output" ? [block.text] : []))
-        .join("\n"),
+      lsResult.blocks.flatMap((block) => (block.kind === "output" ? [block.text] : [])).join("\n"),
     ).toContain("plan.txt");
 
     const catResult = runTerminalCommand("cat /home/projects/plan.txt", {
@@ -264,9 +230,7 @@ describe("file explorer model and syscalls", () => {
       syscall: fixture.kernel.syscall,
     });
     expect(
-      catResult.blocks
-        .flatMap((block) => (block.kind === "output" ? [block.text] : []))
-        .join("\n"),
+      catResult.blocks.flatMap((block) => (block.kind === "output" ? [block.text] : [])).join("\n"),
     ).toContain("Keep this content.");
   });
 
@@ -279,11 +243,7 @@ describe("file explorer model and syscalls", () => {
       throw new Error("Expected notepad and terminal to spawn.");
     }
 
-    const blockedFolder = deleteEntry(
-      fixture.kernel.syscall,
-      fixture.pid,
-      "/home/notes",
-    );
+    const blockedFolder = deleteEntry(fixture.kernel.syscall, fixture.pid, "/home/notes");
     expect(blockedFolder.ok).toBe(false);
     if (!blockedFolder.ok) {
       expect(blockedFolder.error).toContain("not empty");
@@ -292,18 +252,10 @@ describe("file explorer model and syscalls", () => {
     const rootDelete = deleteEntry(fixture.kernel.syscall, fixture.pid, "/");
     expect(rootDelete.ok).toBe(false);
 
-    const deletedReadme = deleteEntry(
-      fixture.kernel.syscall,
-      fixture.pid,
-      "/home/readme.txt",
-    );
+    const deletedReadme = deleteEntry(fixture.kernel.syscall, fixture.pid, "/home/readme.txt");
     expect(deletedReadme.ok).toBe(true);
 
-    const notepadHome = listNotepadDirectory(
-      fixture.kernel.syscall,
-      notepad.pid,
-      "/home",
-    );
+    const notepadHome = listNotepadDirectory(fixture.kernel.syscall, notepad.pid, "/home");
     expect(notepadHome.ok).toBe(true);
     if (notepadHome.ok) {
       expect(notepadHome.data.map((entry) => entry.name)).toEqual(["notes"]);
@@ -313,9 +265,7 @@ describe("file explorer model and syscalls", () => {
       pid: terminal.pid,
       syscall: fixture.kernel.syscall,
     });
-    expect(catDeleted.blocks.some((block) => block.kind === "error")).toBe(
-      true,
-    );
+    expect(catDeleted.blocks.some((block) => block.kind === "error")).toBe(true);
     expect(
       catDeleted.blocks
         .filter((block) => block.kind === "error")
@@ -351,7 +301,7 @@ describe("file explorer view markup and window wiring", () => {
     expect(markup).toContain('aria-label="Breadcrumb"');
     expect(markup).toContain('aria-label="Folder tree"');
     expect(markup).toContain('aria-label="Folder contents"');
-    expect(markup).toContain("notes/");
+    expect(markup).toContain("notes");
     expect(markup).toContain("readme.txt");
     expect(markup).toContain("2 items (1 folder, 1 file)");
     expect(markup).toContain('aria-label="Delete notes"');

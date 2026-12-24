@@ -2,10 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { DesktopShell } from "../../src/App";
-import {
-  CalculatorView,
-  type CalculatorViewProps,
-} from "../../src/apps/calculator/Calculator";
+import { CalculatorView, type CalculatorViewProps } from "../../src/apps/calculator/Calculator";
 import {
   INITIAL_CALCULATOR_STATE,
   calculatorKeyToAction,
@@ -35,9 +32,7 @@ function typeSequence(
 ): CalculatorState {
   return [...sequence].reduce((current, character) => {
     const action =
-      character === "b"
-        ? ({ type: "backspace" } as const)
-        : calculatorKeyToAction(character);
+      character === "b" ? ({ type: "backspace" } as const) : calculatorKeyToAction(character);
 
     if (action === null) {
       throw new Error(`Unsupported sequence character: ${character}`);
@@ -61,9 +56,7 @@ const BASE_VIEW_PROPS: CalculatorViewProps = {
 };
 
 function renderView(overrides: Partial<CalculatorViewProps> = {}): string {
-  return renderToStaticMarkup(
-    <CalculatorView {...BASE_VIEW_PROPS} {...overrides} />,
-  );
+  return renderToStaticMarkup(<CalculatorView {...BASE_VIEW_PROPS} {...overrides} />);
 }
 
 describe("calculator engine", () => {
@@ -124,9 +117,7 @@ describe("calculator engine", () => {
     expect(restarted.error).toBeNull();
     expect(restarted.expression).toBe("");
 
-    expect(calculatorReducer(divided, { type: "clear" })).toEqual(
-      INITIAL_CALCULATOR_STATE,
-    );
+    expect(calculatorReducer(divided, { type: "clear" })).toEqual(INITIAL_CALCULATOR_STATE);
   });
 
   it("caps input length and ignores backspace after a result", () => {
@@ -140,9 +131,7 @@ describe("calculator engine", () => {
     const calculated = typeSequence("9*9=");
     expect(calculated.display).toBe("81");
 
-    expect(calculatorReducer(calculated, { type: "clear" })).toEqual(
-      INITIAL_CALCULATOR_STATE,
-    );
+    expect(calculatorReducer(calculated, { type: "clear" })).toEqual(INITIAL_CALCULATOR_STATE);
   });
 
   it("works with negative results in later operations", () => {
@@ -198,9 +187,7 @@ describe("calculator engine", () => {
     const fromKeys = typeSequence("12.5+3=");
 
     expect(fromKeys).toEqual(fromButtons);
-    expect(
-      calculatorReducer(typeSequence("12.5+3"), { type: "equals" }),
-    ).toEqual(fromKeys);
+    expect(calculatorReducer(typeSequence("12.5+3"), { type: "equals" })).toEqual(fromKeys);
   });
 });
 
@@ -221,7 +208,7 @@ describe("calculator view", () => {
     expect(markup).toContain('aria-label="Decimal point"');
     expect(markup).toContain('aria-label="Equals"');
     expect(markup).toContain("Keys: 0–9");
-    expect(markup).toContain("64 MB · 3 CPU ticks");
+    expect(markup).toContain("64 MB, 3 CPU ticks");
     expect(markup).toContain("PID 7");
     expect(markup).toContain('aria-label="Process state RUNNING"');
   });
@@ -269,9 +256,7 @@ describe("calculator process and window integration", () => {
     }
 
     const findProcess = () =>
-      kernel
-        .getSnapshot()
-        .kernel.processes.find((process) => process.pid === spawned.pid);
+      kernel.getSnapshot().kernel.processes.find((process) => process.pid === spawned.pid);
 
     const created = findProcess();
 

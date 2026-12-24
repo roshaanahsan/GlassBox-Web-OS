@@ -1,22 +1,8 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import type { AppKind } from "../../shared/contracts";
-import { IconButton } from "../components/IconButton";
-import { Tooltip } from "../components/Tooltip";
-import { LauncherIcon } from "../components/icons";
-import {
-  APP_DESCRIPTIONS,
-  APP_GLYPHS,
-  APP_LAUNCH_ORDER,
-  APP_TITLES,
-} from "../windows/window-state";
+import { AppIcon } from "../artwork/AppIcon";
+import { APP_DESCRIPTIONS, APP_LAUNCH_ORDER, APP_TITLES } from "../windows/window-state";
 import styles from "./AppLauncher.module.css";
 
 export interface AppLauncherMenuProps {
@@ -29,11 +15,7 @@ export interface AppLauncherMenuProps {
  * The start menu itself. Exported separately so the static-markup tests can
  * cover every item without driving the portal's open state.
  */
-export function AppLauncherMenu({
-  onSelect,
-  onClose,
-  id,
-}: AppLauncherMenuProps) {
+export function AppLauncherMenu({ onSelect, onClose, id }: AppLauncherMenuProps) {
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const focusAt = useCallback((index: number) => {
@@ -48,9 +30,7 @@ export function AppLauncherMenu({
   }, []);
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
-    const current = itemRefs.current.findIndex(
-      (item) => item === document.activeElement,
-    );
+    const current = itemRefs.current.findIndex((item) => item === document.activeElement);
 
     switch (event.key) {
       case "ArrowDown":
@@ -89,9 +69,6 @@ export function AppLauncherMenu({
       aria-label="Applications"
       onKeyDown={handleKeyDown}
     >
-      <p className={styles.heading} aria-hidden="true">
-        Applications
-      </p>
       {APP_LAUNCH_ORDER.map((kind, index) => (
         <button
           key={kind}
@@ -105,14 +82,10 @@ export function AppLauncherMenu({
             onSelect(kind);
           }}
         >
-          <span className={styles.glyph} aria-hidden="true">
-            {APP_GLYPHS[kind]}
-          </span>
+          <AppIcon name={kind} size="2.25rem" />
           <span className={styles.itemCopy}>
             <span className={styles.itemTitle}>{APP_TITLES[kind]}</span>
-            <span className={styles.itemDescription}>
-              {APP_DESCRIPTIONS[kind]}
-            </span>
+            <span className={styles.itemDescription}>{APP_DESCRIPTIONS[kind]}</span>
           </span>
         </button>
       ))}
@@ -125,7 +98,7 @@ export interface AppLauncherProps {
 }
 
 /**
- * Taskbar start button and menu — F-005.
+ * Dock launcher and its application menu — F-005.
  *
  * Keyboard: entering the menu focuses the first item, arrows cycle, Home/End
  * jump, Escape and Tab close, and focus returns to the trigger.
@@ -139,9 +112,7 @@ export function AppLauncher({ onSelect }: AppLauncherProps) {
     setOpen(false);
 
     if (restoreFocus) {
-      rootRef.current
-        ?.querySelector<HTMLButtonElement>("[data-launcher-trigger='true']")
-        ?.focus();
+      rootRef.current?.querySelector<HTMLButtonElement>("[data-launcher-trigger='true']")?.focus();
     }
   }, []);
 
@@ -171,9 +142,7 @@ export function AppLauncher({ onSelect }: AppLauncherProps) {
       return;
     }
 
-    rootRef.current
-      ?.querySelector<HTMLButtonElement>("[role='menuitem']")
-      ?.focus();
+    rootRef.current?.querySelector<HTMLButtonElement>("[role='menuitem']")?.focus();
   }, [open]);
 
   return (
@@ -187,31 +156,26 @@ export function AppLauncher({ onSelect }: AppLauncherProps) {
         }
       }}
     >
-      <Tooltip
-        label={open ? "Close app launcher" : "Open app launcher"}
-        placement="top"
+      <button
+        type="button"
+        className={styles.trigger}
+        aria-label={open ? "Close app launcher" : "Open app launcher"}
+        data-launcher-trigger="true"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        onClick={() => {
+          setOpen((current) => !current);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown") {
+            event.preventDefault();
+            setOpen(true);
+          }
+        }}
       >
-        <IconButton
-          label={open ? "Close app launcher" : "Open app launcher"}
-          data-launcher-trigger="true"
-          aria-haspopup="menu"
-          aria-expanded={open}
-          aria-controls={open ? menuId : undefined}
-          variant="secondary"
-          size="sm"
-          onClick={() => {
-            setOpen((current) => !current);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowDown") {
-              event.preventDefault();
-              setOpen(true);
-            }
-          }}
-        >
-          <LauncherIcon />
-        </IconButton>
-      </Tooltip>
+        <AppIcon name="launcher" />
+      </button>
 
       {open ? (
         <AppLauncherMenu

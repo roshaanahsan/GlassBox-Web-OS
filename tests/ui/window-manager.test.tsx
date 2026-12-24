@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { DesktopShell } from "../../src/App";
 import type { AppKind } from "../../src/shared/contracts";
 import { Window } from "../../src/ui/windows/Window";
-import { WindowTaskList } from "../../src/ui/windows/WindowTaskList";
+import { Dock } from "../../src/ui/desktop/Dock";
 import {
   WindowActionsContext,
   WindowStateContext,
@@ -55,18 +55,34 @@ function firstWindow(state: WindowManagerState): WindowRecord {
 }
 
 describe("default window geometry", () => {
-  it("keeps the 24 px workspace margin on desktop bounds", () => {
-    const geometry = defaultWindowGeometry(1, BOUNDS);
+  it("places every app inside the workspace, each in its own spot", () => {
+    const places = (["terminal", "notepad", "calculator", "files", "task-manager"] as const).map(
+      (kind) => defaultWindowGeometry(kind, BOUNDS),
+    );
 
-    expect(geometry).toEqual({ x: 52, y: 52, width: 720, height: 480 });
+    for (const place of places) {
+      expect(place.x).toBeGreaterThanOrEqual(0);
+      expect(place.y).toBeGreaterThanOrEqual(0);
+      expect(place.x + place.width).toBeLessThanOrEqual(BOUNDS.width);
+      expect(place.y + place.height).toBeLessThanOrEqual(BOUNDS.height);
+    }
+
+    expect(new Set(places.map((place) => `${place.x},${place.y}`)).size).toBe(places.length);
+  });
+
+  it("offsets a second window of the same app", () => {
+    const first = defaultWindowGeometry("terminal", BOUNDS);
+    const second = defaultWindowGeometry("terminal", BOUNDS, 1);
+
+    expect(second.x).toBeGreaterThan(first.x);
+    expect(second.y).toBeGreaterThan(first.y);
   });
 
   it("fills most of a 360 px workspace without overflowing", () => {
     const bounds: WindowBounds = { x: 0, y: 0, width: 360, height: 600 };
-    const geometry = defaultWindowGeometry(1, bounds);
+    const geometry = defaultWindowGeometry("task-manager", bounds);
 
-    expect(geometry.width).toBe(336);
-    expect(geometry.x).toBe(24);
+    expect(geometry.width).toBe(348);
     expect(geometry.x + geometry.width).toBeLessThanOrEqual(bounds.width);
     expect(geometry.y + geometry.height).toBeLessThanOrEqual(bounds.height);
   });
@@ -107,14 +123,14 @@ function renderTaskList(state: WindowManagerState): string {
   return renderToStaticMarkup(
     <WindowStateContext.Provider value={state}>
       <WindowActionsContext.Provider value={fakeActions}>
-        <WindowTaskList />
+        <Dock onLaunch={() => {}} />
       </WindowActionsContext.Provider>
     </WindowStateContext.Provider>,
   );
 }
 
 describe("window manager reducer", () => {
-  it("opens windows focused, stacked, and cascaded inside the workspace", () => {
+  it("opens windows focused, stacked, and placed inside the workspace", () => {
     const state = openTwo();
     const [terminal, notepad] = state.windows;
 
@@ -135,23 +151,15 @@ describe("window manager reducer", () => {
     });
     expect(terminal?.zIndex).toBeLessThan(notepad?.zIndex ?? 0);
     expect(state.focusedId).toBe("window-2");
-    expect(terminal?.geometry.x).toBe(52);
-    expect(terminal?.geometry.y).toBe(52);
-    expect(notepad?.geometry.x).toBe(80);
-    expect(notepad?.geometry.y).toBe(80);
-    expect(terminal?.geometry.width).toBe(720);
-    expect(terminal?.geometry.height).toBe(480);
+    expect(terminal?.geometry).toEqual(defaultWindowGeometry("terminal", BOUNDS));
+    expect(notepad?.geometry).toEqual(defaultWindowGeometry("notepad", BOUNDS));
   });
 
-  it("cascades windows opened before the workspace is measured", () => {
-    const state = openWindow(
-      openWindow(createWindowManagerState(), "terminal", 1),
-      "notepad",
-      2,
-    );
+  it("re-places windows that opened before the workspace was measured", () => {
+    const early = openWindow(createWindowManagerState(), "terminal", 1);
+    const measured = windowManagerReducer(early, { type: "set-bounds", bounds: BOUNDS });
 
-    expect(state.windows[0]?.geometry).toMatchObject({ x: 52, y: 52 });
-    expect(state.windows[1]?.geometry).toMatchObject({ x: 80, y: 80 });
+    expect(measured.windows[0]?.geometry).toEqual(defaultWindowGeometry("terminal", BOUNDS));
   });
 
   it("opens one window per process and focuses the existing record", () => {
@@ -175,9 +183,7 @@ describe("window manager reducer", () => {
     });
 
     expect(focused.focusedId).toBe("window-1");
-    expect(firstWindow(focused).zIndex).toBeGreaterThan(
-      focused.windows[1]?.zIndex ?? 0,
-    );
+    expect(firstWindow(focused).zIndex).toBeGreaterThan(focused.windows[1]?.zIndex ?? 0);
     expect(focused.windows[1]).toBe(state.windows[1]);
 
     const again = windowManagerReducer(focused, {
@@ -248,9 +254,7 @@ describe("window manager reducer", () => {
 
     expect(restored.windows[1]?.minimized).toBe(false);
     expect(restored.focusedId).toBe("window-2");
-    expect(restored.windows[1]?.zIndex).toBeGreaterThan(
-      restored.windows[0]?.zIndex ?? 0,
-    );
+    expect(restored.windows[1]?.zIndex).toBeGreaterThan(restored.windows[0]?.zIndex ?? 0);
   });
 
   it("maximises without losing the previous geometry", () => {
@@ -362,12 +366,8 @@ describe("window manager reducer", () => {
       expect(window.geometry.height).toBeLessThanOrEqual(small.height);
       expect(window.geometry.x).toBeGreaterThanOrEqual(0);
       expect(window.geometry.y).toBeGreaterThanOrEqual(0);
-      expect(window.geometry.x + window.geometry.width).toBeLessThanOrEqual(
-        small.width,
-      );
-      expect(window.geometry.y + window.geometry.height).toBeLessThanOrEqual(
-        small.height,
-      );
+      expect(window.geometry.x + window.geometry.width).toBeLessThanOrEqual(small.width);
+      expect(window.geometry.y + window.geometry.height).toBeLessThanOrEqual(small.height);
     }
 
     const same = windowManagerReducer(resized, {
@@ -425,13 +425,7 @@ describe("window markup", () => {
     const terminal = firstWindow(state);
     const confirmation = renderToStaticMarkup(
       <KernelProvider createRuntime={createMockRuntimeFactory()}>
-        <Window
-          window={terminal}
-          bounds={BOUNDS}
-          focused
-          closeConfirm
-          {...noopHandlers}
-        />
+        <Window window={terminal} bounds={BOUNDS} focused closeConfirm {...noopHandlers} />
       </KernelProvider>,
     );
 

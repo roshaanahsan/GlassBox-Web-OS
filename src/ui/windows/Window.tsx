@@ -1,4 +1,6 @@
 import {
+  memo,
+  useEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -11,24 +13,18 @@ import { FileExplorer } from "../../apps/files/FileExplorer";
 import { Notepad } from "../../apps/notepad/Notepad";
 import { TaskManager } from "../../apps/task-manager/TaskManager";
 import { Terminal } from "../../apps/terminal/Terminal";
+import { AppIcon } from "../artwork/AppIcon";
 import { Button } from "../components/Button";
-import { IconButton } from "../components/IconButton";
 import { cx } from "../components/cx";
 import { useDialogFocus } from "../components/use-dialog-focus";
+import { CloseIcon, MaximizeIcon, MinimizeIcon, RestoreIcon } from "../components/icons";
 import {
-  CloseIcon,
-  MaximizeIcon,
-  MinimizeIcon,
-  RestoreIcon,
-} from "../components/icons";
-import {
-  APP_DESCRIPTIONS,
-  APP_GLYPHS,
   clampWindowGeometry,
   clampWindowPosition,
   type WindowBounds,
   type WindowRecord,
 } from "./window-state";
+import { pidColor } from "../pid-color";
 import styles from "./Window.module.css";
 
 export interface WindowProps {
@@ -46,6 +42,29 @@ export interface WindowProps {
   onConfirmClose: (id: string) => void;
   onCloseWindow: (id: string) => void;
 }
+
+/**
+ * App content never depends on window geometry, so moving, resizing, or
+ * focusing a window leaves the app inside it untouched.
+ */
+const AppContent = memo(function AppContent({
+  appKind,
+  pid,
+  fileRequest,
+}: Pick<WindowRecord, "appKind" | "pid" | "fileRequest">) {
+  switch (appKind) {
+    case "terminal":
+      return <Terminal pid={pid} />;
+    case "notepad":
+      return <Notepad pid={pid} initialPath={fileRequest?.path} fileRequest={fileRequest} />;
+    case "calculator":
+      return <Calculator pid={pid} />;
+    case "files":
+      return <FileExplorer pid={pid} />;
+    case "task-manager":
+      return <TaskManager pid={pid} />;
+  }
+});
 
 interface DragSession {
   pointerId: number;
@@ -80,7 +99,7 @@ interface SizePreview {
  * re-render only this component, and the reducer receives one final geometry
  * update on pointer up.
  */
-export function Window({
+export const Window = memo(function Window({
   window: record,
   bounds,
   focused,
@@ -100,37 +119,42 @@ export function Window({
   const resizeRef = useRef<ResizeSession | null>(null);
   const resizeSizeRef = useRef<SizePreview | null>(null);
   const confirmRef = useRef<HTMLDivElement | null>(null);
+  const windowRef = useRef<HTMLElement | null>(null);
   const [dragOffset, setDragOffset] = useState<DragOffset | null>(null);
   const [resizePreview, setResizePreview] = useState<SizePreview | null>(null);
 
   useDialogFocus({ active: closeConfirm, containerRef: confirmRef });
 
+  // Minimised windows stay mounted: drafts, scrollback, and calculator state
+  // belong to the app, not to its visibility. `inert` keeps them unreachable.
+  useEffect(() => {
+    windowRef.current?.toggleAttribute("inert", record.minimized);
+  }, [record.minimized]);
+
   const geometry = record.geometry;
   const terminated = record.status === "terminated";
   const canDrag = !record.maximized && !terminated;
-  const accentIndex = ((record.pid % 12) + 12) % 12;
-  const accentStyle = {
-    "--window-accent": `var(--pid-color-${accentIndex})`,
+  const beadStyle = { backgroundColor: pidColor(record.pid) };
+  // A minimised window shrinks toward the dock at the bottom centre.
+  const dockOffset = {
+    "--dock-x": `${bounds.width / 2 - (geometry.x + geometry.width / 2)}px`,
+    "--dock-y": `${bounds.height - geometry.y - geometry.height / 2}px`,
   } as CSSProperties;
 
   const style: CSSProperties = record.maximized
-    ? { zIndex: record.zIndex }
+    ? { ...dockOffset, zIndex: record.zIndex }
     : {
+        ...dockOffset,
         zIndex: record.zIndex,
         left: `${geometry.x}px`,
         top: `${geometry.y}px`,
         width: `${resizePreview?.width ?? geometry.width}px`,
         height: `${resizePreview?.height ?? geometry.height}px`,
         transform:
-          dragOffset === null
-            ? undefined
-            : `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)`,
+          dragOffset === null ? undefined : `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)`,
       };
 
-  function finishDrag(
-    event: ReactPointerEvent<HTMLDivElement>,
-    commit: boolean,
-  ): void {
+  function finishDrag(event: ReactPointerEvent<HTMLDivElement>, commit: boolean): void {
     const session = dragRef.current;
 
     if (session === null || session.pointerId !== event.pointerId) {
@@ -248,10 +272,7 @@ export function Window({
     setResizePreview(size);
   }
 
-  function finishResize(
-    event: ReactPointerEvent<HTMLSpanElement>,
-    commit: boolean,
-  ): void {
+  function finishResize(event: ReactPointerEvent<HTMLSpanElement>, commit: boolean): void {
     const session = resizeRef.current;
 
     if (session === null || session.pointerId !== event.pointerId) {
@@ -280,9 +301,7 @@ export function Window({
     finishResize(event, false);
   }
 
-  function handleTitleDoubleClick(
-    event: ReactMouseEvent<HTMLDivElement>,
-  ): void {
+  function handleTitleDoubleClick(event: ReactMouseEvent<HTMLDivElement>): void {
     if (terminated) {
       return;
     }
@@ -298,6 +317,7 @@ export function Window({
 
   return (
     <section
+      ref={windowRef}
       className={cx(
         styles.window,
         record.maximized && styles.maximized,
@@ -307,9 +327,11 @@ export function Window({
       data-app={record.appKind}
       data-focused={focused ? "true" : "false"}
       data-status={record.status}
+      data-minimized={record.minimized ? "true" : "false"}
+      aria-hidden={record.minimized ? true : undefined}
       data-maximized={record.maximized ? "true" : "false"}
       data-dragging={dragOffset !== null ? "true" : "false"}
-      aria-label={`${record.title} window`}
+      aria-label={record.minimized ? undefined : `${record.title} window`}
       aria-roledescription="window"
       tabIndex={-1}
       onPointerDownCapture={() => {
@@ -325,51 +347,12 @@ export function Window({
         onPointerCancel={handleDragCancel}
         onDoubleClick={handleTitleDoubleClick}
       >
-        <span className={styles.glyph} style={accentStyle} aria-hidden="true">
-          {APP_GLYPHS[record.appKind]}
-        </span>
-        <span className={styles.titleCopy}>
-          <span className={styles.title}>{record.title}</span>
-          <span className={styles.meta}>PID {record.pid}</span>
-        </span>
-
         <span className={styles.controls}>
-          {terminated ? null : (
-            <>
-              <IconButton
-                label={`Minimize ${record.title}`}
-                variant="ghost"
-                size="sm"
-                className={styles.control}
-                onClick={() => onMinimize(record.id)}
-              >
-                <MinimizeIcon />
-              </IconButton>
-              <IconButton
-                label={
-                  record.maximized
-                    ? `Restore ${record.title}`
-                    : `Maximize ${record.title}`
-                }
-                variant="ghost"
-                size="sm"
-                className={styles.control}
-                aria-pressed={record.maximized}
-                onClick={() => onToggleMaximize(record.id)}
-              >
-                {record.maximized ? <RestoreIcon /> : <MaximizeIcon />}
-              </IconButton>
-            </>
-          )}
-          <IconButton
-            label={
-              terminated
-                ? `Close terminated ${record.title}`
-                : `Close ${record.title}`
-            }
-            variant="ghost"
-            size="sm"
-            className={cx(styles.control, styles.closeControl)}
+          <button
+            type="button"
+            className={styles.light}
+            data-light="close"
+            aria-label={terminated ? `Close terminated ${record.title}` : `Close ${record.title}`}
             onClick={() => {
               if (terminated) {
                 onCloseWindow(record.id);
@@ -380,50 +363,45 @@ export function Window({
             }}
           >
             <CloseIcon />
-          </IconButton>
+          </button>
+          {terminated ? null : (
+            <>
+              <button
+                type="button"
+                className={styles.light}
+                data-light="minimize"
+                aria-label={`Minimize ${record.title}`}
+                onClick={() => onMinimize(record.id)}
+              >
+                <MinimizeIcon />
+              </button>
+              <button
+                type="button"
+                className={styles.light}
+                data-light="maximize"
+                aria-label={
+                  record.maximized ? `Restore ${record.title}` : `Maximize ${record.title}`
+                }
+                aria-pressed={record.maximized}
+                onClick={() => onToggleMaximize(record.id)}
+              >
+                {record.maximized ? <RestoreIcon /> : <MaximizeIcon />}
+              </button>
+            </>
+          )}
+        </span>
+        <span className={styles.title}>
+          <AppIcon name={record.appKind} size="1.125rem" />
+          <span className={styles.titleText}>{record.title}</span>
+        </span>
+        <span className={styles.pid}>
+          <span className={styles.bead} style={beadStyle} aria-hidden="true" />
+          PID {record.pid}
         </span>
       </div>
 
-      <div
-        className={cx(
-          styles.body,
-          (record.appKind === "terminal" ||
-            record.appKind === "notepad" ||
-            record.appKind === "calculator" ||
-            record.appKind === "files" ||
-            record.appKind === "task-manager") &&
-            styles.bodyApp,
-        )}
-      >
-        {record.appKind === "terminal" ? (
-          <Terminal pid={record.pid} />
-        ) : record.appKind === "notepad" ? (
-          <Notepad
-            pid={record.pid}
-            initialPath={record.fileRequest?.path}
-            fileRequest={record.fileRequest}
-          />
-        ) : record.appKind === "calculator" ? (
-          <Calculator pid={record.pid} />
-        ) : record.appKind === "files" ? (
-          <FileExplorer pid={record.pid} />
-        ) : record.appKind === "task-manager" ? (
-          <TaskManager pid={record.pid} />
-        ) : (
-          <div className={styles.placeholder}>
-            <span
-              className={styles.placeholderGlyph}
-              style={accentStyle}
-              aria-hidden="true"
-            >
-              {APP_GLYPHS[record.appKind]}
-            </span>
-            <p className={styles.placeholderTitle}>{record.title}</p>
-            <p className={styles.placeholderCopy}>
-              {APP_DESCRIPTIONS[record.appKind]}
-            </p>
-          </div>
-        )}
+      <div className={styles.body}>
+        <AppContent appKind={record.appKind} pid={record.pid} fileRequest={record.fileRequest} />
       </div>
 
       {!record.maximized && !terminated ? (
@@ -438,47 +416,39 @@ export function Window({
       ) : null}
 
       {closeConfirm ? (
-        <div
-          ref={confirmRef}
-          className={styles.confirm}
-          role="alertdialog"
-          aria-modal="false"
-          aria-label={`Close ${record.title}?`}
-        >
-          <p className={styles.confirmCopy}>
-            Close <strong>{record.title}</strong>? PID {record.pid} will be
-            terminated.
-          </p>
-          <div className={styles.confirmActions}>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={onCancelClose}
-            >
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              variant="danger"
-              onClick={() => onConfirmClose(record.id)}
-            >
-              Close window
-            </Button>
+        <div className={styles.veil}>
+          <div
+            ref={confirmRef}
+            className={styles.sheet}
+            role="alertdialog"
+            aria-modal="false"
+            aria-label={`Close ${record.title}?`}
+          >
+            <p className={styles.sheetTitle}>Close {record.title}?</p>
+            <p className={styles.sheetCopy}>
+              PID {record.pid} will be terminated and its memory freed.
+            </p>
+            <div className={styles.sheetActions}>
+              <Button onClick={onCancelClose}>Cancel</Button>
+              <Button variant="danger" onClick={() => onConfirmClose(record.id)}>
+                Close window
+              </Button>
+            </div>
           </div>
         </div>
       ) : null}
 
       {terminated ? (
-        <div className={styles.terminated} role="alert">
-          <p className={styles.terminatedTitle}>Process terminated</p>
-          <p className={styles.terminatedReason}>
-            {record.terminatedReason ?? "The kernel ended this process."}
-          </p>
-          <Button size="sm" onClick={() => onCloseWindow(record.id)}>
-            Close window
-          </Button>
+        <div className={styles.veil}>
+          <div className={styles.sheet} role="alert">
+            <p className={styles.sheetTitle}>Process terminated</p>
+            <p className={styles.sheetCopy}>
+              {record.terminatedReason ?? "The kernel ended this process."}
+            </p>
+            <Button onClick={() => onCloseWindow(record.id)}>Close window</Button>
+          </div>
         </div>
       ) : null}
     </section>
   );
-}
+});

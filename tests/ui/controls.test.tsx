@@ -76,10 +76,10 @@ function disabledButton(markup: string, label: string): boolean {
 
 describe("formatSpeedLabel", () => {
   it("uses the clock driver delay for the label", () => {
-    expect(formatSpeedLabel(1)).toBe("1\u00d7 \u00b7 500 ms/tick");
-    expect(formatSpeedLabel(0.25)).toBe("0.25\u00d7 \u00b7 2000 ms/tick");
-    expect(formatSpeedLabel(8)).toBe("8\u00d7 \u00b7 62.5 ms/tick");
-    expect(formatSpeedLabel(3)).toBe("3\u00d7 \u00b7 ~167 ms/tick");
+    expect(formatSpeedLabel(1)).toBe("1\u00d7, 500 ms per tick");
+    expect(formatSpeedLabel(0.25)).toBe("0.25\u00d7, 2000 ms per tick");
+    expect(formatSpeedLabel(8)).toBe("8\u00d7, 62.5 ms per tick");
+    expect(formatSpeedLabel(3)).toBe("3\u00d7, ~167 ms per tick");
   });
 });
 
@@ -88,19 +88,19 @@ describe("ControlsView", () => {
     const markup = renderControls(runtime(scenarios.boot.snapshot));
 
     expect(markup).toContain(">Pause<");
-    expect(markup).toContain("Pause to enable single-step.");
+    expect(markup).toContain("Pause first, then step one tick at a time");
     expect(markup).toContain('type="range"');
     expect(markup).toContain('min="0.25"');
     expect(markup).toContain('max="8"');
     expect(markup).toContain('step="0.25"');
-    expect(markup).toContain("1\u00d7 \u00b7 500 ms/tick");
+    expect(markup).toContain("1\u00d7, 500 ms per tick");
     expect(markup).toContain("Scheduler");
-    expect(markup).toContain("Round Robin (RR)");
+    expect(markup).toContain("Round Robin");
     expect(markup).toContain("Priority");
-    expect(markup).toContain("Shortest Job First (SJF)");
+    expect(markup).toContain("Shortest Job First");
     expect(markup).toContain("Page replacement");
-    expect(markup).toContain("FIFO - first in, first out");
-    expect(markup).toContain("LRU - least recently used");
+    expect(markup).toContain("FIFO, first in first out");
+    expect(markup).toContain("LRU, least recently used");
     expect(markup).toContain("Memory Leak");
     expect(markup).toContain("Fork Bomb");
     expect(markup).toContain("Force Deadlock");
@@ -111,8 +111,8 @@ describe("ControlsView", () => {
     const paused = renderControls(runtime(scenarios.boot.snapshot, true, 0.25));
 
     expect(paused).toContain(">Resume<");
-    expect(paused).toContain("Paused: Step advances exactly one tick.");
-    expect(paused).toContain("0.25\u00d7 \u00b7 2000 ms/tick");
+    expect(paused).toContain("Paused. Step advances exactly one tick.");
+    expect(paused).toContain("0.25\u00d7, 2000 ms per tick");
     expect(disabledButton(paused, "Step")).toBe(false);
   });
 
@@ -132,7 +132,7 @@ describe("ControlsView", () => {
     const markup = renderControls(runtime(kernel));
 
     expect(markup).toMatch(/<option value="PRIORITY" selected="">Priority<\/option>/);
-    expect(markup).toMatch(/<option value="LRU" selected="">LRU - least recently used<\/option>/);
+    expect(markup).toMatch(/<option value="LRU" selected="">LRU, least recently used<\/option>/);
   });
 
   it("disables Memory Leak while a leak owns a live process", () => {
@@ -200,7 +200,7 @@ describe("ControlsView", () => {
   it("renders chaos success as a status and failure as an alert", () => {
     const success = renderControls(runtime(scenarios.boot.snapshot), {
       tone: "success",
-      message: "Memory Leak injected. Watch the kernel log for the scenario.",
+      message: "Memory Leak injected. The kernel log explains each step.",
     });
     const failure = renderControls(runtime(scenarios.boot.snapshot), {
       tone: "error",
@@ -222,7 +222,7 @@ describe("control action model", () => {
     expect(injectChaos).toHaveBeenCalledWith("fork-bomb");
     expect(feedback).toEqual({
       tone: "success",
-      message: "Fork Bomb injected. Watch the kernel log for the scenario.",
+      message: "Fork Bomb injected. The kernel log explains each step.",
     });
   });
 

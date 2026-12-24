@@ -1,10 +1,6 @@
-import { memo, useCallback, useMemo, useState, type CSSProperties } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 
-import {
-  useKernelActions,
-  useProcess,
-  useSnapshot,
-} from "../../runtime/use-kernel";
+import { useKernelActions, useProcess, useSnapshot } from "../../runtime/use-kernel";
 import type {
   Pid,
   ProcessSnapshot,
@@ -13,6 +9,8 @@ import type {
   Tick,
 } from "../../shared/contracts";
 import { Button } from "../../ui/components/Button";
+import { ProcessStateLabel, ProcessStatusBar } from "../../ui/components/ProcessStatusBar";
+import { pidColor } from "../../ui/pid-color";
 import {
   DEFAULT_SORT_STATE,
   canKillProcess,
@@ -27,6 +25,12 @@ import {
 } from "./task-manager-model";
 import styles from "./task-manager.module.css";
 
+const SCHEDULER_NAMES: Readonly<Record<SchedulerAlgorithm, string>> = {
+  ROUND_ROBIN: "Round Robin",
+  PRIORITY: "Priority",
+  SJF: "Shortest Job First",
+};
+
 interface ColumnDef {
   key: SortKey;
   label: string;
@@ -36,7 +40,7 @@ const COLUMNS: readonly ColumnDef[] = [
   { key: "pid", label: "PID" },
   { key: "name", label: "Name" },
   { key: "state", label: "State" },
-  { key: "priority", label: "Pri" },
+  { key: "priority", label: "Priority" },
   { key: "memory", label: "Memory" },
   { key: "cpuTicks", label: "CPU" },
   { key: "resources", label: "Resources" },
@@ -57,46 +61,32 @@ const TaskRow = memo(function TaskRow({
   ended,
   onRequestKill,
 }: TaskRowProps) {
-  const accentIndex = ((process.pid % 12) + 12) % 12;
-  const swatchStyle = {
-    "--row-accent": `var(--pid-color-${accentIndex})`,
-  } as CSSProperties;
-  const waitReason =
-    process.state === "WAITING" ? formatWaitReason(process.waitingFor) : "";
+  const waitReason = process.state === "WAITING" ? formatWaitReason(process.waitingFor) : "";
   const killGuard = canKillProcess(process, selfPid);
   const killDisabled = ended || !killGuard.allowed;
-  const resourcesLabel =
-    process.heldResources.length > 0 ? process.heldResources.join(", ") : "—";
+  const resourcesLabel = process.heldResources.length > 0 ? process.heldResources.join(", ") : "—";
 
   return (
-    <tr
-      className={styles.row}
-      data-running={running ? "true" : "false"}
-      data-state={process.state}
-    >
+    <tr className={styles.row} data-running={running ? "true" : "false"} data-state={process.state}>
       <td className={styles.td}>{process.pid}</td>
       <td className={`${styles.td} ${styles.nameCell}`}>
         <span className={styles.processTitle}>
           <span
             className={styles.pidSwatch}
-            style={swatchStyle}
+            style={{ backgroundColor: pidColor(process.pid) }}
             aria-hidden="true"
           />
           <span>{process.name}</span>
           {running ? (
             <span className={styles.runningMarker} aria-label="Running on CPU">
-              [CPU]
+              on CPU
             </span>
           ) : null}
         </span>
-        {waitReason.length > 0 ? (
-          <p className={styles.waitReason}>{waitReason}</p>
-        ) : null}
+        {waitReason.length > 0 ? <p className={styles.waitReason}>{waitReason}</p> : null}
       </td>
       <td className={styles.td}>
-        <span className={styles.stateBadge} data-state={process.state}>
-          {process.state}
-        </span>
+        <ProcessStateLabel state={process.state} />
       </td>
       <td className={styles.td}>{process.priority}</td>
       <td className={styles.td}>
@@ -110,7 +100,6 @@ const TaskRow = memo(function TaskRow({
       <td className={styles.td}>
         <Button
           size="sm"
-          variant="ghost"
           aria-label={`Kill PID ${process.pid} (${process.name})`}
           title={killGuard.allowed ? `Kill ${process.name}` : killGuard.reason}
           disabled={killDisabled}
@@ -179,17 +168,16 @@ export function TaskManagerView({
       <header className={styles.header}>
         <div className={styles.toolbar}>
           <div className={styles.summary}>
-            <span className={styles.summaryBadge}>{activeCount} active</span>
-            <span>Scheduler: {scheduler}</span>
+            <strong>{activeCount} active</strong>
             <span>
-              {currentPid !== null ? `CPU: PID ${currentPid}` : "CPU: Idle"}
+              {SCHEDULER_NAMES[scheduler]},{" "}
+              {currentPid !== null ? `PID ${currentPid} on the CPU` : "CPU idle"}
             </span>
-            <span>Priority 0 = highest</span>
           </div>
           <div className={styles.filterGroup} role="group" aria-label="Process filter">
             <Button
               size="sm"
-              variant={filter === "active" ? "primary" : "ghost"}
+              variant={filter === "active" ? "secondary" : "ghost"}
               aria-pressed={filter === "active"}
               onClick={() => onFilterChange("active")}
             >
@@ -197,7 +185,7 @@ export function TaskManagerView({
             </Button>
             <Button
               size="sm"
-              variant={filter === "all" ? "primary" : "ghost"}
+              variant={filter === "all" ? "secondary" : "ghost"}
               aria-pressed={filter === "all"}
               onClick={() => onFilterChange("all")}
             >
@@ -209,12 +197,7 @@ export function TaskManagerView({
         {error !== null ? (
           <div className={styles.errorBar} role="alert">
             <p className={styles.errorText}>{error}</p>
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label="Dismiss error"
-              onClick={onDismissError}
-            >
+            <Button size="sm" variant="ghost" aria-label="Dismiss error" onClick={onDismissError}>
               Dismiss
             </Button>
           </div>
@@ -227,19 +210,14 @@ export function TaskManagerView({
             aria-label={`Kill PID ${pendingKill.pid}?`}
           >
             <p className={styles.confirmCopy}>
-              Terminate <strong>{pendingKill.name}</strong> (PID{" "}
-              {pendingKill.pid})? Its memory and held resources will be freed.
+              Terminate <strong>{pendingKill.name}</strong> (PID {pendingKill.pid})? Its memory and
+              held resources will be freed.
             </p>
             <div className={styles.confirmActions}>
               <Button size="sm" variant="ghost" onClick={onCancelKill}>
                 Cancel
               </Button>
-              <Button
-                size="sm"
-                variant="danger"
-                disabled={ended}
-                onClick={onConfirmKill}
-              >
+              <Button size="sm" variant="danger" disabled={ended} onClick={onConfirmKill}>
                 Terminate process
               </Button>
             </div>
@@ -252,7 +230,8 @@ export function TaskManagerView({
           <div className={styles.empty}>
             <p className={styles.emptyTitle}>No processes to show.</p>
             <p className={styles.emptyCopy}>
-              Open an app from the launcher or switch to All to inspect recently terminated processes.
+              Open an app from the launcher or switch to All to inspect recently terminated
+              processes.
             </p>
           </div>
         ) : (
@@ -267,12 +246,7 @@ export function TaskManagerView({
                       : "descending"
                     : "none";
                   return (
-                    <th
-                      key={column.key}
-                      className={styles.th}
-                      scope="col"
-                      aria-sort={ariaSort}
-                    >
+                    <th key={column.key} className={styles.th} scope="col" aria-sort={ariaSort}>
                       <button
                         type="button"
                         className={styles.sortButton}
@@ -280,10 +254,7 @@ export function TaskManagerView({
                       >
                         <span>{column.label}</span>
                         {isSorted ? (
-                          <span
-                            className={styles.sortIndicator}
-                            aria-hidden="true"
-                          >
+                          <span className={styles.sortIndicator} aria-hidden="true">
                             {sort.direction === "asc" ? "▲" : "▼"}
                           </span>
                         ) : null}
@@ -302,10 +273,7 @@ export function TaskManagerView({
                   key={process.pid}
                   process={process}
                   selfPid={selfPid}
-                  running={
-                    process.state === "RUNNING" ||
-                    currentPid === process.pid
-                  }
+                  running={process.state === "RUNNING" || currentPid === process.pid}
                   ended={ended}
                   onRequestKill={onRequestKill}
                 />
@@ -315,17 +283,11 @@ export function TaskManagerView({
         )}
       </div>
 
-      <footer className={styles.footer}>
-        <span className={styles.stateBadge} data-state={processState}>
-          {processState}
-        </span>
-        <span className={styles.status} aria-live="polite">
-          {ended
-            ? "Process ended"
-            : `Showing ${processes.length} of ${totalCount} processes`}
-        </span>
-        <span className={styles.tick}>t={tick}</span>
-      </footer>
+      <ProcessStatusBar
+        state={processState}
+        status={ended ? "Process ended" : `Showing ${processes.length} of ${totalCount} processes`}
+        detail={`Tick ${tick}`}
+      />
     </section>
   );
 }
@@ -354,9 +316,7 @@ export function TaskManager({ pid }: TaskManagerProps) {
   const ended = processState === "DONE";
 
   const activeCount = useMemo(
-    () =>
-      snapshot.kernel.processes.filter((process) => process.state !== "DONE")
-        .length,
+    () => snapshot.kernel.processes.filter((process) => process.state !== "DONE").length,
     [snapshot.kernel.processes],
   );
 
@@ -380,9 +340,7 @@ export function TaskManager({ pid }: TaskManagerProps) {
     }
 
     const current =
-      snapshot.kernel.processes.find(
-        (process) => process.pid === pendingKill.pid,
-      ) ?? null;
+      snapshot.kernel.processes.find((process) => process.pid === pendingKill.pid) ?? null;
     setPendingKill(null);
 
     if (current === null || current.state === "DONE") {

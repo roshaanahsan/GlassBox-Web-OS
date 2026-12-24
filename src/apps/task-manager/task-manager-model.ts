@@ -21,14 +21,7 @@ export type TaskManagerSyscall = <K extends SyscallName>(
   args: SyscallArgs<K>,
 ) => SyscallResult<K>;
 
-export type SortKey =
-  | "pid"
-  | "name"
-  | "state"
-  | "priority"
-  | "memory"
-  | "cpuTicks"
-  | "resources";
+export type SortKey = "pid" | "name" | "state" | "priority" | "memory" | "cpuTicks" | "resources";
 
 export type SortDirection = "asc" | "desc";
 
@@ -52,13 +45,7 @@ const STATE_ORDER: Readonly<Record<ProcessState, number>> = {
   DONE: 4,
 };
 
-/** PID 1 is the system process; UI kill controls never target it. */
-export const SYSTEM_PID: Pid = 1;
-
-export function nextSortState(
-  current: SortState,
-  clickedKey: SortKey,
-): SortState {
+export function nextSortState(current: SortState, clickedKey: SortKey): SortState {
   if (current.key === clickedKey) {
     return {
       key: clickedKey,
@@ -72,11 +59,7 @@ export function nextSortState(
   };
 }
 
-function compareValues(
-  left: ProcessSnapshot,
-  right: ProcessSnapshot,
-  key: SortKey,
-): number {
+function compareValues(left: ProcessSnapshot, right: ProcessSnapshot, key: SortKey): number {
   switch (key) {
     case "pid":
       return left.pid - right.pid;
@@ -150,13 +133,6 @@ export function canKillProcess(
 ): { allowed: true } | { allowed: false; reason: string } {
   if (process.state === "DONE") {
     return { allowed: false, reason: "Process is already terminated." };
-  }
-
-  if (process.pid === SYSTEM_PID) {
-    return {
-      allowed: false,
-      reason: "PID 1 is the protected system process.",
-    };
   }
 
   if (process.pid === selfPid) {

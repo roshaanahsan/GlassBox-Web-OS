@@ -4,74 +4,54 @@
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  align-self: stretch;
-  background:
-    radial-gradient(
-      circle at 90% 0%,
-      var(--color-accent-glow),
-      var(--color-transparent) 18rem
-    ),
-    var(--color-bg-elevated);
-  color: var(--color-text);
+  background: var(--term-bg);
+  color: var(--term-text);
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
-}
-
-.terminal[data-ended="true"] {
-  opacity: var(--opacity-muted);
+  font-size: var(--text-sm);
 }
 
 .scroller {
-  flex: 1;
   min-height: 0;
+  flex: 1;
   padding: var(--space-3) var(--space-4);
   overflow: auto;
-  scrollbar-color: var(--color-border-strong) var(--color-transparent);
-  scrollbar-width: thin;
+  scrollbar-color: var(--term-line) var(--color-transparent);
 }
 
 .log {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .line {
-  min-width: 0;
-  line-height: var(--leading-normal);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
 .command {
-  color: var(--color-text);
-  font-weight: var(--weight-medium);
+  margin-top: var(--space-2);
 }
 
 .output {
-  color: var(--color-text-muted);
+  color: var(--term-text);
 }
 
 .info {
-  color: var(--color-info);
+  color: var(--term-info);
 }
 
 .error {
-  color: var(--color-danger);
+  color: var(--term-error);
 }
 
 .tableLine {
-  margin: var(--space-1) 0;
+  overflow-x: auto;
   white-space: normal;
 }
 
 .promptMark {
-  color: var(--color-success);
-  user-select: none;
+  color: var(--term-prompt);
 }
 
 .lineText {
@@ -79,28 +59,20 @@
 }
 
 .table {
-  width: 100%;
+  margin: var(--space-1) 0;
   border-collapse: collapse;
-  font-size: var(--text-2xs);
 }
 
 .table th,
 .table td {
-  padding: var(--space-1) var(--space-4) var(--space-1) 0;
-  border-bottom: var(--border-width) solid var(--color-border-subtle);
+  padding: 0.0625rem var(--space-5) 0.0625rem 0;
   text-align: left;
   white-space: nowrap;
 }
 
 .table th {
-  color: var(--color-text-subtle);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
-}
-
-.table td {
-  color: var(--color-text-muted);
+  color: var(--term-subtle);
+  font-weight: var(--weight-regular);
 }
 
 .inputRow {
@@ -108,18 +80,13 @@
   flex-shrink: 0;
   align-items: center;
   gap: var(--space-2);
-  min-width: 0;
   padding: var(--space-2) var(--space-4);
-  border-top: var(--border-width) solid var(--color-border);
-  background: var(--color-surface);
+  border-top: var(--border-width) solid var(--term-line);
 }
 
 .prompt {
-  flex-shrink: 0;
-  color: var(--color-success);
-  font-size: var(--text-2xs);
-  letter-spacing: var(--tracking-wide);
-  user-select: none;
+  color: var(--term-prompt);
+  white-space: nowrap;
 }
 
 .input {
@@ -127,61 +94,45 @@
   flex: 1;
   padding: var(--space-1) 0;
   border: 0;
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  outline: none;
+  background: none;
+  caret-color: var(--term-prompt);
+  color: var(--term-text);
 }
 
 .input::placeholder {
-  color: var(--color-text-subtle);
+  color: var(--term-subtle);
 }
 
+/* The caret marks focus here; the row gets a lit edge as well. */
 .input:focus-visible {
-  outline: var(--focus-width) solid var(--color-focus);
-  outline-offset: var(--focus-offset);
+  outline: none;
 }
 
-.input:disabled {
-  color: var(--color-text-subtle);
-  cursor: not-allowed;
+.inputRow:focus-within {
+  border-top-color: var(--term-prompt);
 }
 
 .jump {
-  flex-shrink: 0;
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-border-strong);
+  min-height: 1.625rem;
+  padding: 0 var(--space-3);
+  border: 0;
   border-radius: var(--radius-full);
-  background: var(--color-surface-raised);
-  color: var(--color-text-muted);
+  background: var(--accent-face);
+  box-shadow: var(--accent-edge);
+  color: var(--color-accent-contrast);
   cursor: pointer;
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
 }
 
-.jump:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text);
+.terminal > footer {
+  font-family: var(--font-sans);
 }
 
-.jump:focus-visible {
-  outline: var(--focus-width) solid var(--color-focus);
-  outline-offset: var(--focus-offset);
-}
-
-.status {
-  flex-shrink: 0;
-  color: var(--color-text-subtle);
-  font-size: var(--text-2xs);
-  letter-spacing: var(--tracking-wide);
-}
-
-.status[data-state="DONE"] {
-  color: var(--color-danger);
-}
-
-@media (max-width: 520px) {
+@media (max-width: 480px) {
   .prompt {
-    display: none;
+    overflow: hidden;
+    max-width: 5rem;
+    text-overflow: ellipsis;
   }
 }

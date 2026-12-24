@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type CSSProperties } from "react";
 
 import { SPEED_MAX, SPEED_MIN } from "../../shared/constants";
 import type { ChaosKind, RuntimeSnapshot } from "../../shared/contracts";
@@ -46,7 +46,7 @@ export function ControlsView({
   onDismissFeedback,
 }: ControlsViewProps) {
   const speedId = useId();
-  const speedHintId = `${speedId}-hint`;
+  const speedFill = ((snapshot.speed - SPEED_MIN) / (SPEED_MAX - SPEED_MIN)) * 100;
   const { kernel } = snapshot;
   const chaos = chaosControls(kernel);
   const blocked = chaos.filter((control) => control.disabled);
@@ -57,6 +57,8 @@ export function ControlsView({
         <div className={styles.transportButtons} role="group" aria-label="Simulation time controls">
           <Button
             variant={snapshot.paused ? "primary" : "secondary"}
+            size="sm"
+            className={styles.play}
             onClick={() => {
               if (snapshot.paused) {
                 actions.resume();
@@ -68,12 +70,10 @@ export function ControlsView({
             {snapshot.paused ? "Resume" : "Pause"}
           </Button>
           <Button
-            variant="secondary"
+            size="sm"
             disabled={!snapshot.paused}
             title={
-              snapshot.paused
-                ? "Advance exactly one tick."
-                : "Pause the simulation to step one tick."
+              snapshot.paused ? "Advance one tick" : "Pause first, then step one tick at a time"
             }
             onClick={() => {
               actions.step();
@@ -82,47 +82,26 @@ export function ControlsView({
             Step
           </Button>
         </div>
-        <span className={styles.tick} aria-label={`Kernel tick ${kernel.tick}`}>
-          t={kernel.tick}
-        </span>
-      </div>
-      <p className={styles.hint}>
-        {snapshot.paused
-          ? "Paused: Step advances exactly one tick."
-          : "Pause to enable single-step."}
-      </p>
-
-      <div className={styles.field}>
-        <div className={styles.fieldTop}>
-          <label className={styles.label} htmlFor={speedId}>
-            Speed
-          </label>
-          <output className={styles.readout} htmlFor={speedId}>
-            {formatSpeedLabel(snapshot.speed)}
-          </output>
+        <div className={styles.speed}>
+          <div className={styles.speedTop}>
+            <label htmlFor={speedId}>Speed</label>
+            <output htmlFor={speedId}>{formatSpeedLabel(snapshot.speed)}</output>
+          </div>
+          <input
+            id={speedId}
+            className={styles.slider}
+            style={{ "--fill": `${speedFill}%` } as CSSProperties}
+            type="range"
+            min={SPEED_MIN}
+            max={SPEED_MAX}
+            step={SPEED_STEP}
+            value={snapshot.speed}
+            aria-valuetext={formatSpeedLabel(snapshot.speed)}
+            onChange={(event) => {
+              applySpeed(actions, event.currentTarget.value);
+            }}
+          />
         </div>
-        <input
-          id={speedId}
-          className={styles.slider}
-          type="range"
-          min={SPEED_MIN}
-          max={SPEED_MAX}
-          step={SPEED_STEP}
-          value={snapshot.speed}
-          aria-valuetext={formatSpeedLabel(snapshot.speed)}
-          aria-describedby={speedHintId}
-          onChange={(event) => {
-            applySpeed(actions, event.currentTarget.value);
-          }}
-        />
-        <div className={styles.scale} aria-hidden="true">
-          <span>{SPEED_MIN}&times;</span>
-          <span>1&times;</span>
-          <span>{SPEED_MAX}&times;</span>
-        </div>
-        <p className={styles.hint} id={speedHintId}>
-          Actual delay at the current speed. Changes take effect immediately.
-        </p>
       </div>
 
       <div className={styles.selectors}>
@@ -130,7 +109,7 @@ export function ControlsView({
           label="Scheduler"
           value={kernel.scheduler.algorithm}
           options={SCHEDULER_OPTIONS}
-          hint="Priority preempts immediately; RR and SJF switch at the next scheduling point."
+          title="Priority preempts immediately; RR and SJF switch at the next scheduling point."
           onChange={(event) => {
             applyScheduler(actions, event.currentTarget.value);
           }}
@@ -139,70 +118,75 @@ export function ControlsView({
           label="Page replacement"
           value={kernel.memory.policy}
           options={PAGE_REPLACEMENT_OPTIONS}
-          hint="The selected policy is used at the next eviction."
+          title="The selected policy is used at the next eviction."
           onChange={(event) => {
             applyPageReplacement(actions, event.currentTarget.value);
           }}
         />
       </div>
 
-      <fieldset className={styles.chaos}>
-        <legend className={styles.legend}>Chaos scenarios</legend>
-        <div className={styles.chaosButtons}>
-          {chaos.map((control) => (
-            <Button
-              key={control.kind}
-              variant="danger"
-              size="sm"
-              disabled={control.disabled}
-              title={control.reason ?? `Inject ${control.label}.`}
-              aria-label={
-                control.disabled && control.reason
-                  ? `${control.label} - unavailable: ${control.reason}`
-                  : undefined
-              }
-              onClick={() => {
-                onChaos(control.kind);
-              }}
-            >
-              {control.label}
-            </Button>
-          ))}
-        </div>
-        <p className={styles.hint}>
-          Deterministic failures you can watch and recover from. Reset from the taskbar clears them.
-        </p>
-        {blocked.length > 0 ? (
-          <p className={styles.blocked}>
-            {blocked
-              .map((control) => `${control.label}: ${control.reason ?? "Already active."}`)
-              .join(" \u00b7 ")}
-          </p>
-        ) : null}
-        {feedback ? (
-          <div
-            className={styles.feedback}
-            data-tone={feedback.tone}
-            role={feedback.tone === "error" ? "alert" : "status"}
+      <div className={styles.chaos} role="group" aria-label="Chaos scenarios">
+        {chaos.map((control) => (
+          <button
+            key={control.kind}
+            type="button"
+            className={styles.chaosButton}
+            disabled={control.disabled}
+            title={control.reason ?? `Inject ${control.label}.`}
+            aria-label={
+              control.disabled && control.reason
+                ? `${control.label} - unavailable: ${control.reason}`
+                : undefined
+            }
+            onClick={() => {
+              onChaos(control.kind);
+            }}
           >
-            <p className={styles.feedbackText}>{feedback.message}</p>
-            <IconButton
-              label="Dismiss chaos message"
-              variant="ghost"
-              size="sm"
-              onClick={onDismissFeedback}
-            >
-              <CloseIcon />
-            </IconButton>
-          </div>
-        ) : null}
-      </fieldset>
+            {control.label}
+          </button>
+        ))}
+      </div>
+
+      {feedback ? (
+        <div
+          className={styles.note}
+          data-tone={feedback.tone}
+          role={feedback.tone === "error" ? "alert" : "status"}
+        >
+          <p>{feedback.message}</p>
+          <IconButton
+            label="Dismiss chaos message"
+            variant="ghost"
+            size="sm"
+            className={styles.dismiss}
+            onClick={onDismissFeedback}
+          >
+            <CloseIcon />
+          </IconButton>
+        </div>
+      ) : (
+        <div className={styles.note}>
+          <p>
+            {blocked.length > 0
+              ? blocked
+                  .map((control) => `${control.label}: ${control.reason ?? "Already active."}`)
+                  .join(" ")
+              : snapshot.paused
+                ? "Paused. Step advances exactly one tick."
+                : "Break something on purpose, then watch the kernel recover."}
+          </p>
+        </div>
+      )}
     </div>
   );
 }
 
 /** Stateful wrapper: only the last chaos result is held locally. */
-export function Controls({ snapshot, actions }: ControlsProps) {
+export function Controls({
+  snapshot,
+  actions,
+  onInjected,
+}: ControlsProps & { onInjected?: (kind: ChaosKind) => void }) {
   const [feedback, setFeedback] = useState<ChaosFeedback | null>(null);
 
   return (
@@ -211,7 +195,12 @@ export function Controls({ snapshot, actions }: ControlsProps) {
       actions={actions}
       feedback={feedback}
       onChaos={(kind) => {
-        setFeedback(feedbackForChaos(actions, kind));
+        const result = feedbackForChaos(actions, kind);
+        setFeedback(result);
+
+        if (result.tone === "success") {
+          onInjected?.(kind);
+        }
       }}
       onDismissFeedback={() => {
         setFeedback(null);

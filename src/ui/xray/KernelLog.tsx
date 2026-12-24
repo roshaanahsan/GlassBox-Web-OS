@@ -1,13 +1,8 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 
 import type { KernelEvent } from "../../shared/contracts";
-import {
-  buildLogEntries,
-  filterLogEntries,
-  isNearBottom,
-  KERNEL_LOG_LIMIT,
-} from "./kernel-log";
-import type { CategoryFilter, LevelFilter } from "./kernel-log";
+import { buildLogEntries, filterLogEntries, isNearBottom, KERNEL_LOG_LIMIT } from "./kernel-log";
+import type { CategoryFilter, LevelFilter, LogEntry } from "./kernel-log";
 import styles from "./KernelLog.module.css";
 
 interface KernelLogProps {
@@ -31,6 +26,30 @@ const CATEGORY_OPTIONS: readonly { value: CategoryFilter; label: string }[] = [
   { value: "system", label: "System" },
 ];
 
+type LogRowProps = Pick<LogEntry, "seq" | "tick" | "level" | "category" | "source" | "message">;
+
+/** Primitive props keep existing rows untouched while new events stream in. */
+const LogRow = memo(function LogRow({ seq, tick, level, category, source, message }: LogRowProps) {
+  return (
+    <li
+      className={styles.row}
+      data-log-row=""
+      data-level={level}
+      data-category={category}
+      title={`Event ${seq}`}
+    >
+      <span className={styles.tick}>t={tick}</span>
+      <p className={styles.message}>
+        {message}{" "}
+        <span className={styles.level} data-level={level}>
+          {level}
+        </span>{" "}
+        <span className={styles.source}>{source}</span>
+      </p>
+    </li>
+  );
+});
+
 /**
  * Bounded decision trace. The newest events sit at the bottom and the list
  * follows them unless the reader scrolls up; the jump button re-enables
@@ -47,10 +66,7 @@ export const KernelLog = memo(function KernelLog({ events }: KernelLogProps) {
     () => filterLogEntries(entries, level, category),
     [entries, level, category],
   );
-  const visible = useMemo(
-    () => filtered.slice(-KERNEL_LOG_LIMIT),
-    [filtered],
-  );
+  const visible = useMemo(() => filtered.slice(-KERNEL_LOG_LIMIT), [filtered]);
   const lastSeq = visible.length === 0 ? 0 : (visible[visible.length - 1]?.seq ?? 0);
 
   useEffect(() => {
@@ -128,6 +144,7 @@ export const KernelLog = memo(function KernelLog({ events }: KernelLogProps) {
 
       <ol
         className={styles.rows}
+        tabIndex={0}
         ref={listRef}
         onScroll={() => {
           const list = listRef.current;
@@ -142,47 +159,30 @@ export const KernelLog = memo(function KernelLog({ events }: KernelLogProps) {
             clientHeight: list.clientHeight,
           });
 
-          setFollowing((current) =>
-            current === atBottom ? current : atBottom,
-          );
+          setFollowing((current) => (current === atBottom ? current : atBottom));
         }}
         aria-label="Kernel log entries, newest last"
       >
         {visible.length === 0 ? (
           <li className={styles.empty}>
-            {entries.length === 0
-              ? "No decisions logged yet."
-              : "No events match these filters."}
+            {entries.length === 0 ? "No decisions logged yet." : "No events match these filters."}
           </li>
         ) : (
           visible.map((item) => (
-            <li
-              className={styles.row}
-              data-log-row=""
-              data-level={item.level}
-              data-category={item.category}
+            <LogRow
               key={item.seq}
-              title={`seq ${item.seq}`}
-            >
-              <div className={styles.rowMeta}>
-                <span className={styles.tick}>t={item.tick}</span>
-                <span className={styles.level} data-level={item.level}>
-                  {item.level}
-                </span>
-                <span className={styles.source}>{item.source}</span>
-              </div>
-              <p className={styles.message}>{item.message}</p>
-            </li>
+              seq={item.seq}
+              tick={item.tick}
+              level={item.level}
+              category={item.category}
+              source={item.source}
+              message={item.message}
+            />
           ))
         )}
       </ol>
 
-      <button
-        type="button"
-        className={styles.jump}
-        onClick={jumpToLatest}
-        disabled={following}
-      >
+      <button type="button" className={styles.jump} onClick={jumpToLatest} disabled={following}>
         Jump to latest
       </button>
     </div>

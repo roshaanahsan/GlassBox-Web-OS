@@ -5,6 +5,7 @@ export type { ButtonProps, ButtonSize, ButtonVariant } from "./Button";
 export { ErrorBoundary } from "./ErrorBoundary";
 export { IconButton } from "./IconButton";
 export type { IconButtonProps, IconButtonSize, IconButtonVariant } from "./IconButton";
+export { ProcessStateLabel, ProcessStatusBar } from "./ProcessStatusBar";
 export { Panel } from "./Panel";
 export type { PanelProps } from "./Panel";
 export { Select } from "./Select";

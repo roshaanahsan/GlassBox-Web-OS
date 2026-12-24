@@ -13,10 +13,26 @@ export const GRAPH_VIEW_SIZE = 320;
 
 const CENTER = GRAPH_VIEW_SIZE / 2;
 const PROCESS_RING_RADIUS = 116;
-const RESOURCE_RING_RADIUS = 48;
+const RESOURCE_RING_RADIUS = 46;
 
 /** Half the side of a resource square node, in viewBox units. */
-export const RESOURCE_NODE_HALF_SIZE = 17;
+export const RESOURCE_NODE_HALF_SIZE = 20;
+
+/**
+ * One or two processes get a fixed diamond: processes left and right, R1 above,
+ * R2 below, and the spare resource between them. Every edge has a clear path,
+ * and a process keeps its place while the second one arrives.
+ */
+const DIAMOND_PROCESS_RADIUS = 25;
+const DIAMOND_PROCESSES: readonly Point[] = [
+  { x: 54, y: CENTER },
+  { x: GRAPH_VIEW_SIZE - 54, y: CENTER },
+];
+const DIAMOND_RESOURCES: readonly Point[] = [
+  { x: CENTER, y: 58 },
+  { x: CENTER, y: GRAPH_VIEW_SIZE - 58 },
+  { x: CENTER, y: CENTER },
+];
 
 /** Process labels are only drawn while they can stay legible. */
 export const PROCESS_LABEL_LIMIT = 10;
@@ -187,6 +203,21 @@ export function computeGraphLayout(
   processPids: readonly Pid[],
   resourceIds: readonly ResourceId[],
 ): DeadlockGraphLayout {
+  if (
+    processPids.length <= DIAMOND_PROCESSES.length &&
+    resourceIds.length <= DIAMOND_RESOURCES.length
+  ) {
+    return {
+      processRadius: DIAMOND_PROCESS_RADIUS,
+      processPositions: new Map(
+        processPids.map((pid, index) => [pid, DIAMOND_PROCESSES[index] as Point]),
+      ),
+      resourcePositions: new Map(
+        resourceIds.map((id, index) => [id, DIAMOND_RESOURCES[index] as Point]),
+      ),
+    };
+  }
+
   const processRadius = processNodeRadius(processPids.length);
   const processPositions = new Map<Pid, Point>();
   const resourcePositions = new Map<ResourceId, Point>();
@@ -258,23 +289,11 @@ export function graphSummary(model: DeadlockGraphModel): string {
       return process ? `PID ${pid} (${process.name})` : `PID ${pid}`;
     });
     const detectedAt = model.detectedAtTick === null ? "" : ` at t=${model.detectedAtTick}`;
-    const freeze =
-      model.freezeUntilTick === null
-        ? ""
-        : model.freezeRemaining > 0
-          ? ` Freeze ends at t=${model.freezeUntilTick} (${model.freezeRemaining} ${plural(
-              model.freezeRemaining,
-              "tick",
-              "ticks",
-            )} left).`
-          : ` Recovery is due at t=${model.freezeUntilTick}.`;
     const victim = model.victimPid === null ? "" : ` Victim: PID ${model.victimPid}.`;
 
-    return `Deadlock detected${detectedAt} in a cycle of ${
-      model.cyclePids.length
-    } ${plural(model.cyclePids.length, "process", "processes")}: ${cycleNames.join(
-      " -> ",
-    )}.${freeze}${victim}`;
+    return `Deadlock detected${detectedAt}. ${cycleNames.join(" and ")} ${
+      cycleNames.length === 2 ? "wait on each other" : "wait in a circle"
+    }.${victim}`;
   }
 
   const recovery =

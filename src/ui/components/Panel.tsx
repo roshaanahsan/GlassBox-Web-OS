@@ -6,21 +6,25 @@ import styles from "./Panel.module.css";
 
 export interface PanelProps {
   title: string;
-  eyebrow?: string;
   description?: string;
   actions?: ReactNode;
   className?: string | undefined;
+  /** Anchor used by the X-Ray section switcher. */
+  section?: string | undefined;
   children: ReactNode;
 }
 
-export function Panel({ title, eyebrow, description, actions, className, children }: PanelProps) {
+export function Panel({ title, description, actions, className, section, children }: PanelProps) {
   const titleId = useId();
 
   return (
-    <section className={cx(styles.panel, className)} aria-labelledby={titleId}>
+    <section
+      className={cx(styles.panel, className)}
+      aria-labelledby={titleId}
+      data-section={section}
+    >
       <header className={styles.header}>
         <div className={styles.headerCopy}>
-          {eyebrow ? <p className={styles.eyebrow}>{eyebrow}</p> : null}
           <h2 className={styles.title} id={titleId}>
             {title}
           </h2>

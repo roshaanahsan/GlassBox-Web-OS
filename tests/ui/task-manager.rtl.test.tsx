@@ -76,12 +76,12 @@ describe("task manager interactions", () => {
     const selfKill = screen.getByRole("button", {
       name: "Kill PID 3 (Task Manager)",
     });
-    const protectedKill = screen.getByRole("button", {
+    const firstKill = screen.getByRole("button", {
       name: "Kill PID 1 (Calculator)",
     });
 
     expect((selfKill as HTMLButtonElement).disabled).toBe(true);
-    expect((protectedKill as HTMLButtonElement).disabled).toBe(true);
+    expect((firstKill as HTMLButtonElement).disabled).toBe(false);
 
     await user.click(screen.getByRole("button", { name: "Kill PID 2 (Notepad)" }));
 

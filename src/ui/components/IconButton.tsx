@@ -26,7 +26,6 @@ export function IconButton({
     <button
       type={type}
       aria-label={label}
-      title={label}
       className={cx(styles.iconButton, styles[variant], styles[size], className)}
       {...rest}
     >

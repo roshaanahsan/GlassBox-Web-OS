@@ -11,8 +11,6 @@ export const WINDOW_MIN_WIDTH = 320;
 export const WINDOW_MIN_HEIGHT = 200;
 export const WINDOW_CASCADE_OFFSET = 28;
 export const WINDOW_WORKSPACE_MARGIN = 24;
-export const WINDOW_UNBOUNDED_WIDTH = 720;
-export const WINDOW_UNBOUNDED_HEIGHT = 480;
 
 export const EMPTY_WINDOW_BOUNDS: WindowBounds = {
   x: 0,
@@ -29,20 +27,32 @@ export const APP_TITLES: Readonly<Record<AppKind, string>> = {
   "task-manager": "Task Manager",
 };
 
-export const APP_GLYPHS: Readonly<Record<AppKind, string>> = {
-  terminal: "T",
-  notepad: "N",
-  calculator: "C",
-  files: "F",
-  "task-manager": "TM",
+export const APP_DESCRIPTIONS: Readonly<Record<AppKind, string>> = {
+  terminal: "Run ps, kill, ls and cat as system calls",
+  notepad: "Edit files stored in the kernel",
+  calculator: "A light process to watch being scheduled",
+  files: "Browse folders and open text files",
+  "task-manager": "See every process and end one",
 };
 
-export const APP_DESCRIPTIONS: Readonly<Record<AppKind, string>> = {
-  terminal: "Command line. Syscall output appears here.",
-  notepad: "Draft editor. Saved files live in the kernel file system.",
-  calculator: "Arithmetic with a live PCB and workload.",
-  files: "Browse the kernel file system.",
-  "task-manager": "Processes, resources, and kill controls.",
+interface WindowPlacement {
+  width: number;
+  height: number;
+  /** Share of the free space left and above the window, 0 to 1. */
+  anchorX: number;
+  anchorY: number;
+}
+
+/**
+ * Each app opens at the size its content needs and in its own part of the
+ * workspace, so the full five-app demo is readable without dragging anything.
+ */
+export const APP_PLACEMENT: Readonly<Record<AppKind, WindowPlacement>> = {
+  terminal: { width: 600, height: 380, anchorX: 0.03, anchorY: 0.05 },
+  notepad: { width: 540, height: 400, anchorX: 0.94, anchorY: 0.1 },
+  calculator: { width: 320, height: 480, anchorX: 0.97, anchorY: 0.9 },
+  files: { width: 620, height: 400, anchorX: 0.08, anchorY: 0.93 },
+  "task-manager": { width: 720, height: 400, anchorX: 0.5, anchorY: 0.5 },
 };
 
 /** Launcher order matches the five MVP apps in `FEATURES.md`. */
@@ -60,9 +70,7 @@ export function findLiveWindowByApp(
   appKind: AppKind,
 ): WindowRecord | null {
   return (
-    windows.find(
-      (window) => window.appKind === appKind && window.status === "running",
-    ) ?? null
+    windows.find((window) => window.appKind === appKind && window.status === "running") ?? null
   );
 }
 
@@ -99,6 +107,8 @@ export interface WindowRecord {
   status: WindowStatus;
   terminatedReason: string | null;
   fileRequest?: FileOpenRequest | undefined;
+  /** True while the window still sits where the default layout put it. */
+  autoPlaced?: boolean;
 }
 
 export interface WindowManagerState {
@@ -163,16 +173,8 @@ export function clampWindowGeometry(
 
   const maxWidth = Math.max(1, bounds.width);
   const maxHeight = Math.max(1, bounds.height);
-  const width = clamp(
-    geometry.width,
-    Math.min(WINDOW_MIN_WIDTH, maxWidth),
-    maxWidth,
-  );
-  const height = clamp(
-    geometry.height,
-    Math.min(WINDOW_MIN_HEIGHT, maxHeight),
-    maxHeight,
-  );
+  const width = clamp(geometry.width, Math.min(WINDOW_MIN_WIDTH, maxWidth), maxWidth);
+  const height = clamp(geometry.height, Math.min(WINDOW_MIN_HEIGHT, maxHeight), maxHeight);
 
   return {
     x: clamp(geometry.x, bounds.x, bounds.x + maxWidth - width),
@@ -193,37 +195,36 @@ export function clampWindowPosition(
   return { x: geometry.x, y: geometry.y };
 }
 
+/**
+ * `stacked` counts windows of the same app that are already open, so a
+ * relaunch never lands exactly on top of its terminated predecessor.
+ */
 export function defaultWindowGeometry(
-  windowNumber: number,
+  appKind: AppKind,
   bounds: WindowBounds,
+  stacked = 0,
 ): WindowGeometry {
+  const placement = APP_PLACEMENT[appKind];
   const compact = bounds.width > 0 && bounds.width < 640;
-  const margin = compact ? 12 : WINDOW_WORKSPACE_MARGIN;
-  const cascade = compact ? 16 : WINDOW_CASCADE_OFFSET;
-  const offset = (windowNumber % 6) * cascade;
+  const margin = compact ? 6 : WINDOW_WORKSPACE_MARGIN;
+  const offset = (stacked % 6) * WINDOW_CASCADE_OFFSET;
 
   if (bounds.width <= 0 || bounds.height <= 0) {
     return {
       x: bounds.x + margin + offset,
       y: bounds.y + margin + offset,
-      width: WINDOW_UNBOUNDED_WIDTH,
-      height: WINDOW_UNBOUNDED_HEIGHT,
+      width: placement.width,
+      height: placement.height,
     };
   }
 
-  const width = Math.min(
-    WINDOW_UNBOUNDED_WIDTH,
-    Math.max(1, bounds.width - margin * 2),
-  );
-  const height = Math.min(
-    WINDOW_UNBOUNDED_HEIGHT,
-    Math.max(1, bounds.height - margin * 2),
-  );
+  const width = Math.min(placement.width, Math.max(1, bounds.width - margin * 2));
+  const height = Math.min(placement.height, Math.max(1, bounds.height - margin * 2));
 
   return clampWindowGeometry(
     {
-      x: bounds.x + margin + offset,
-      y: bounds.y + margin + offset,
+      x: Math.round(bounds.x + (bounds.width - width) * placement.anchorX) + offset,
+      y: Math.round(bounds.y + (bounds.height - height) * placement.anchorY) + offset,
       width,
       height,
     },
@@ -232,9 +233,7 @@ export function defaultWindowGeometry(
 }
 
 function sameBounds(a: WindowBounds, b: WindowBounds): boolean {
-  return (
-    a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
-  );
+  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
 
 function topmostVisibleId(windows: readonly WindowRecord[]): string | null {
@@ -268,9 +267,7 @@ function focusWindow(state: WindowManagerState, id: string): WindowManagerState 
 
   return {
     ...state,
-    windows: state.windows.map((window) =>
-      window.id === id ? { ...window, zIndex } : window,
-    ),
+    windows: state.windows.map((window) => (window.id === id ? { ...window, zIndex } : window)),
     focusedId: id,
     nextZIndex: zIndex + 1,
   };
@@ -301,9 +298,7 @@ export function windowManagerReducer(
 ): WindowManagerState {
   switch (action.type) {
     case "open": {
-      const existing = state.windows.find(
-        (window) => window.pid === action.window.pid,
-      );
+      const existing = state.windows.find((window) => window.pid === action.window.pid);
 
       if (existing !== undefined) {
         return focusWindow(state, existing.id);
@@ -313,7 +308,11 @@ export function windowManagerReducer(
       const geometry =
         action.window.geometry !== undefined
           ? clampWindowGeometry(action.window.geometry, state.bounds)
-          : defaultWindowGeometry(state.nextWindowNumber, state.bounds);
+          : defaultWindowGeometry(
+              action.window.appKind,
+              state.bounds,
+              state.windows.filter((window) => window.appKind === action.window.appKind).length,
+            );
       const zIndex = state.nextZIndex;
       const window: WindowRecord = {
         id,
@@ -327,6 +326,7 @@ export function windowManagerReducer(
         status: "running",
         terminatedReason: null,
         fileRequest: action.window.fileRequest,
+        autoPlaced: action.window.geometry === undefined,
       };
 
       return {
@@ -381,10 +381,7 @@ export function windowManagerReducer(
         state.bounds,
       );
 
-      if (
-        geometry.width === target.geometry.width &&
-        geometry.height === target.geometry.height
-      ) {
+      if (geometry.width === target.geometry.width && geometry.height === target.geometry.height) {
         return state;
       }
 
@@ -404,17 +401,13 @@ export function windowManagerReducer(
       const windows = state.windows.map((window) =>
         window.id === action.id ? { ...window, minimized: true } : window,
       );
-      const focusedId =
-        state.focusedId === action.id
-          ? topmostVisibleId(windows)
-          : state.focusedId;
+      const focusedId = state.focusedId === action.id ? topmostVisibleId(windows) : state.focusedId;
 
       return {
         ...state,
         windows,
         focusedId,
-        closeConfirmId:
-          state.closeConfirmId === action.id ? null : state.closeConfirmId,
+        closeConfirmId: state.closeConfirmId === action.id ? null : state.closeConfirmId,
       };
     }
 
@@ -451,10 +444,7 @@ export function windowManagerReducer(
       return focusWindow(
         {
           ...nextState,
-          closeConfirmId:
-            nextState.closeConfirmId === action.id
-              ? null
-              : nextState.closeConfirmId,
+          closeConfirmId: nextState.closeConfirmId === action.id ? null : nextState.closeConfirmId,
         },
         action.id,
       );
@@ -474,9 +464,7 @@ export function windowManagerReducer(
     }
 
     case "cancel-close":
-      return state.closeConfirmId === null
-        ? state
-        : { ...state, closeConfirmId: null };
+      return state.closeConfirmId === null ? state : { ...state, closeConfirmId: null };
 
     case "close": {
       if (!state.windows.some((window) => window.id === action.id)) {
@@ -488,12 +476,8 @@ export function windowManagerReducer(
       return {
         ...state,
         windows,
-        focusedId:
-          state.focusedId === action.id
-            ? topmostVisibleId(windows)
-            : state.focusedId,
-        closeConfirmId:
-          state.closeConfirmId === action.id ? null : state.closeConfirmId,
+        focusedId: state.focusedId === action.id ? topmostVisibleId(windows) : state.focusedId,
+        closeConfirmId: state.closeConfirmId === action.id ? null : state.closeConfirmId,
       };
     }
 
@@ -541,9 +525,7 @@ export function windowManagerReducer(
           closeConfirmId:
             state.closeConfirmId !== null &&
             windows.some(
-              (window) =>
-                window.id === state.closeConfirmId &&
-                window.status === "terminated",
+              (window) => window.id === state.closeConfirmId && window.status === "terminated",
             )
               ? null
               : state.closeConfirmId,
@@ -563,9 +545,14 @@ export function windowManagerReducer(
         return state;
       }
 
+      // Windows opened before the first measurement have no real position yet.
+      const unmeasured = state.bounds.width <= 0 || state.bounds.height <= 0;
       let changed = false;
       const windows = state.windows.map((window) => {
-        const geometry = clampWindowGeometry(window.geometry, action.bounds);
+        const geometry =
+          unmeasured && window.autoPlaced === true
+            ? defaultWindowGeometry(window.appKind, action.bounds)
+            : clampWindowGeometry(window.geometry, action.bounds);
 
         if (
           geometry.x === window.geometry.x &&

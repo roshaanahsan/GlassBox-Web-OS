@@ -24,19 +24,11 @@ const controlActions: ControlActions = {
   },
 };
 
-function runtime(
-  kernel: KernelSnapshot,
-  paused = false,
-  speed = 1,
-): RuntimeSnapshot {
+function runtime(kernel: KernelSnapshot, paused = false, speed = 1): RuntimeSnapshot {
   return { paused, speed, kernel };
 }
 
-function renderPanel(
-  kernel: KernelSnapshot,
-  paused = false,
-  speed = 1,
-): string {
+function renderPanel(kernel: KernelSnapshot, paused = false, speed = 1): string {
   return renderToStaticMarkup(
     <XRayPanel
       snapshot={runtime(kernel, paused, speed)}
@@ -68,9 +60,8 @@ describe("X-Ray shell", () => {
     expect(markup).toContain("9 / 16 frames used");
     expect(markup).toContain(">FIFO<");
     expect(markup).toContain("Process states");
-    expect(markup).toContain("5 processes · 1 running · 0 waiting");
+    expect(markup).toContain("5 processes, 1 running, 0 waiting");
     expect(markup).toContain('aria-label="Ready processes: 4"');
-    expect(markup).toContain("▶");
     expect(markup).toContain("Kernel log");
     expect(markup).toContain("Deadlock graph");
     expect(markup).toContain("Running");
@@ -128,9 +119,7 @@ describe("X-Ray shell", () => {
 
 describe("mode badge", () => {
   it("does not invent a syscall when the snapshot has none", () => {
-    const markup = renderToStaticMarkup(
-      <ModeBadge mode="USER" activeSyscall={null} />,
-    );
+    const markup = renderToStaticMarkup(<ModeBadge mode="USER" activeSyscall={null} />);
 
     expect(markup).toContain("USER");
     expect(markup).not.toContain("PID ");
@@ -142,15 +131,9 @@ describe("stats selectors", () => {
     const stats = scenarios.apps.snapshot.stats;
 
     expect(cpuUtilisationPercent(stats)).toBe(92);
-    expect(
-      cpuUtilisationPercent({ ...stats, cpuBusyTicks: 0, cpuIdleTicks: 4 }),
-    ).toBe(0);
-    expect(
-      cpuUtilisationPercent({ ...stats, cpuBusyTicks: 4, cpuIdleTicks: 0 }),
-    ).toBe(100);
-    expect(
-      cpuUtilisationPercent({ ...stats, cpuBusyTicks: 0, cpuIdleTicks: 0 }),
-    ).toBeNull();
+    expect(cpuUtilisationPercent({ ...stats, cpuBusyTicks: 0, cpuIdleTicks: 4 })).toBe(0);
+    expect(cpuUtilisationPercent({ ...stats, cpuBusyTicks: 4, cpuIdleTicks: 0 })).toBe(100);
+    expect(cpuUtilisationPercent({ ...stats, cpuBusyTicks: 0, cpuIdleTicks: 0 })).toBeNull();
   });
 
   it("formats unknown utilisation without inventing a number", () => {
@@ -159,15 +142,13 @@ describe("stats selectors", () => {
   });
 
   it("renders stats from the supplied snapshot", () => {
-    const markup = renderToStaticMarkup(
-      <StatsHeader kernel={scenarios.deadlock.snapshot} />,
-    );
+    const markup = renderToStaticMarkup(<StatsHeader kernel={scenarios.deadlock.snapshot} />);
 
     expect(markup).toContain(">40</dd>");
     expect(markup).toContain("85%");
     expect(markup).toContain(">3</dd>");
     expect(markup).toContain("0 out");
-    expect(markup).toContain("Idle");
+    expect(markup).toContain("PID ");
     expect(markup).toContain("Detected");
   });
 });
@@ -175,7 +156,7 @@ describe("stats selectors", () => {
 describe("X-Ray section", () => {
   it("renders live children instead of the empty state", () => {
     const markup = renderToStaticMarkup(
-      <XRaySection eyebrow="Scheduler" title="CPU timeline">
+      <XRaySection title="CPU timeline">
         <span>live slices</span>
       </XRaySection>,
     );

@@ -32,11 +32,7 @@ function normalizeFrames(frames: readonly FrameSnapshot[]): FrameSnapshot[] {
   const byIndex = new Map<number, FrameSnapshot>();
 
   for (const frame of frames) {
-    if (
-      Number.isInteger(frame.index) &&
-      frame.index >= 0 &&
-      frame.index < FRAME_COUNT
-    ) {
+    if (Number.isInteger(frame.index) && frame.index >= 0 && frame.index < FRAME_COUNT) {
       byIndex.set(frame.index, frame);
     }
   }
@@ -51,29 +47,21 @@ function tickLabel(tick: Tick | null): string {
   return tick === null ? "—" : `t=${tick}`;
 }
 
-function describeFrame(
-  frame: FrameSnapshot,
-  processNames: ReadonlyMap<Pid, string>,
-): string {
+function describeFrame(frame: FrameSnapshot, processNames: ReadonlyMap<Pid, string>): string {
   if (frame.ownerPid === null) {
     return `Frame ${frame.index}: free`;
   }
 
   const name = processNames.get(frame.ownerPid);
-  const owner = name
-    ? `${name} · PID ${frame.ownerPid}`
-    : `PID ${frame.ownerPid}`;
+  const owner = name ? `${name}, PID ${frame.ownerPid}` : `PID ${frame.ownerPid}`;
   const page = frame.virtualPage === null ? "—" : String(frame.virtualPage);
 
-  return `Frame ${frame.index}: ${owner} · page ${page} · loaded ${tickLabel(
+  return `Frame ${frame.index}: ${owner}, page ${page}, loaded ${tickLabel(
     frame.loadTick,
-  )} · accessed ${tickLabel(frame.lastAccessTick)}`;
+  )}, accessed ${tickLabel(frame.lastAccessTick)}`;
 }
 
-function swapFillPercent(
-  swapUsedMB: number,
-  swapTotalMB: number,
-): number {
+function swapFillPercent(swapUsedMB: number, swapTotalMB: number): number {
   if (swapTotalMB <= 0) {
     return 0;
   }
@@ -88,10 +76,7 @@ function swapFillPercent(
  * policy. The colour palette is shared with the CPU timeline so the same PID
  * reads the same everywhere in X-Ray.
  */
-export const MemoryBar = memo(function MemoryBar({
-  memory,
-  processes,
-}: MemoryBarProps) {
+export const MemoryBar = memo(function MemoryBar({ memory, processes }: MemoryBarProps) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const frames = useMemo(() => normalizeFrames(memory.frames), [memory.frames]);
   const processNames = useMemo(
@@ -118,29 +103,22 @@ export const MemoryBar = memo(function MemoryBar({
     Math.max(0, SWAP_SLOT_COUNT - memory.swapFreeSlots),
   );
   const fillPercent = swapFillPercent(memory.swapUsedMB, memory.swapTotalMB);
-  const activeFrame =
-    activeIndex === null ? null : (frames[activeIndex] ?? null);
+  const activeFrame = activeIndex === null ? null : (frames[activeIndex] ?? null);
 
   return (
     <div className={styles.memory}>
       <div className={styles.topRow}>
         <p className={styles.summary}>
-          {usedFrames} / {FRAME_COUNT} frames used · swap {memory.swapUsedMB} /{" "}
-          {memory.swapTotalMB} MB
+          {usedFrames} / {FRAME_COUNT} frames used
         </p>
-        <span
-          className={styles.policy}
-          aria-label={`Page replacement policy: ${memory.policy}`}
-        >
+        <span className={styles.policy} aria-label={`Page replacement policy: ${memory.policy}`}>
           {memory.policy}
         </span>
       </div>
 
       <ol
         className={styles.frames}
-        aria-label={`Physical memory frames: ${usedFrames} used, ${
-          FRAME_COUNT - usedFrames
-        } free`}
+        aria-label={`Physical memory frames: ${usedFrames} used, ${FRAME_COUNT - usedFrames} free`}
       >
         {frames.map((frame) => {
           const label = describeFrame(frame, processNames);
@@ -154,11 +132,7 @@ export const MemoryBar = memo(function MemoryBar({
               data-frame={frame.index}
               data-free={ownerPid === null ? "true" : undefined}
               data-active={active ? "true" : undefined}
-              style={
-                ownerPid === null
-                  ? undefined
-                  : { backgroundColor: pidColor(ownerPid) }
-              }
+              style={ownerPid === null ? undefined : { backgroundColor: pidColor(ownerPid) }}
               tabIndex={0}
               aria-label={label}
               onFocus={() => setActiveIndex(frame.index)}
@@ -170,8 +144,8 @@ export const MemoryBar = memo(function MemoryBar({
                 }
               }}
             >
-              <span className={styles.frameIndex} aria-hidden="true">
-                {frame.index}
+              <span className={styles.framePage} aria-hidden="true">
+                {frame.virtualPage === null ? "" : `p${frame.virtualPage}`}
               </span>
             </li>
           );
@@ -200,14 +174,10 @@ export const MemoryBar = memo(function MemoryBar({
           aria-valuenow={memory.swapUsedMB}
           aria-valuetext={`${memory.swapUsedMB} of ${memory.swapTotalMB} MB used; ${memory.swapFreeSlots} of ${SWAP_SLOT_COUNT} slots free`}
         >
-          <span
-            className={styles.swapFill}
-            style={{ width: `${fillPercent}%` }}
-          />
+          <span className={styles.swapFill} style={{ width: `${fillPercent}%` }} />
         </div>
         <p className={styles.swapMeta}>
-          {usedSwapSlots} / {SWAP_SLOT_COUNT} slots used ·{" "}
-          {memory.swapFreeSlots} free
+          {usedSwapSlots} / {SWAP_SLOT_COUNT} slots used, {memory.swapFreeSlots} free
         </p>
       </div>
 
@@ -237,11 +207,7 @@ export const MemoryBar = memo(function MemoryBar({
 
       <ul className={styles.legend} aria-label="Frame owner legend">
         <li className={styles.legendItem}>
-          <span
-            className={styles.swatch}
-            data-free="true"
-            aria-hidden="true"
-          />
+          <span className={styles.swatch} data-free="true" aria-hidden="true" />
           <span>Free</span>
         </li>
         {owners.map((pid) => {
@@ -255,7 +221,7 @@ export const MemoryBar = memo(function MemoryBar({
                 aria-hidden="true"
               />
               {name ? <span>{name}</span> : null}
-              <span className={styles.legendPid}>PID {pid}</span>
+              <span className={styles.legendPid}>{name ? pid : `PID ${pid}`}</span>
             </li>
           );
         })}

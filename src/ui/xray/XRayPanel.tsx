@@ -1,25 +1,25 @@
-import { useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 
-import type {
-  KernelEvent,
-  Pid,
-  RuntimeSnapshot,
-} from "../../shared/contracts";
+import type { ChaosKind, KernelEvent, Pid, RuntimeSnapshot } from "../../shared/contracts";
 import { IconButton } from "../components/IconButton";
-import { Tooltip } from "../components/Tooltip";
 import { CloseIcon } from "../components/icons";
 import { useDialogFocus } from "../components/use-dialog-focus";
+import { cpuOccupant } from "../cpu-occupant";
 import { Controls } from "./Controls";
 import type { ControlActions } from "./control-model";
+import { CpuStage } from "./CpuStage";
 import { CpuTimeline } from "./CpuTimeline";
 import { DeadlockGraph } from "./DeadlockGraph";
 import { KernelLog } from "./KernelLog";
 import { MemoryBar } from "./MemoryBar";
 import { ModeBadge } from "./ModeBadge";
 import { ProcessStates } from "./ProcessStates";
+import { SectionNav, XRAY_SECTIONS, type XRaySectionId } from "./SectionNav";
 import { StatsHeader } from "./StatsHeader";
 import { XRaySection } from "./XRaySection";
 import styles from "./XRayPanel.module.css";
+
+const NO_EVENTS: readonly KernelEvent[] = [];
 
 export interface XRayPanelProps {
   snapshot: RuntimeSnapshot;
@@ -36,13 +36,16 @@ export interface XRayPanelProps {
   onSelectProcess?: (pid: Pid) => void;
 }
 
-function formatSpeed(speed: number): string {
-  return `${speed}×`;
-}
+/** Where each chaos scenario plays out, so injecting one brings it into view. */
+const CHAOS_SECTION: Readonly<Record<ChaosKind, XRaySectionId>> = {
+  "memory-leak": "memory",
+  "fork-bomb": "processes",
+  "force-deadlock": "deadlock",
+};
 
 /**
- * Shell for every observation panel. The header, stats, and footer stay fixed
- * while the section column scrolls; no component in this file reads kernel
+ * Shell for every observation panel. The readings and the control deck stay
+ * fixed while the sections scroll between them; no component here reads kernel
  * internals, only the runtime snapshot supplied by the provider.
  */
 export function XRayPanel({
@@ -55,6 +58,8 @@ export function XRayPanel({
 }: XRayPanelProps) {
   const { kernel } = snapshot;
   const panelRef = useRef<HTMLElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const [active, setActive] = useState<XRaySectionId>("cpu");
 
   useDialogFocus({
     active: modal,
@@ -63,6 +68,44 @@ export function XRayPanel({
     trap: true,
     initialFocus: "container",
   });
+
+  const showSection = useCallback((id: XRaySectionId) => {
+    const body = bodyRef.current;
+    const section = body?.querySelector<HTMLElement>(`[data-section="${id}"]`);
+
+    setActive(id);
+
+    if (body && section && typeof body.scrollTo === "function") {
+      body.scrollTo({ top: section.offsetTop - 8, behavior: "smooth" });
+    }
+  }, []);
+
+  const handleScroll = useCallback(() => {
+    const body = bodyRef.current;
+
+    if (body === null) {
+      return;
+    }
+
+    const atEnd = body.scrollTop + body.clientHeight >= body.scrollHeight - 4;
+    const line = body.scrollTop + body.clientHeight * 0.3;
+    let current: XRaySectionId = "cpu";
+
+    for (const { id } of XRAY_SECTIONS) {
+      const section = body.querySelector<HTMLElement>(`[data-section="${id}"]`);
+
+      if (section !== null && (atEnd || section.offsetTop <= line)) {
+        current = id;
+      }
+    }
+
+    setActive(current);
+  }, []);
+
+  const showChaos = useCallback(
+    (kind: ChaosKind) => showSection(CHAOS_SECTION[kind]),
+    [showSection],
+  );
 
   return (
     <aside
@@ -76,43 +119,46 @@ export function XRayPanel({
     >
       <header className={styles.chrome}>
         <div className={styles.titleRow}>
-          <div className={styles.titleGroup}>
-            <p className={styles.eyebrow}>Observer</p>
-            <h2 className={styles.title}>X-Ray</h2>
-          </div>
-          <div className={styles.headerActions}>
-            <ModeBadge mode={kernel.mode} activeSyscall={kernel.activeSyscall} />
-            <Tooltip label="Close X-Ray panel" placement="left">
-              <IconButton label="Close X-Ray panel" variant="ghost" size="sm" onClick={onClose}>
-                <CloseIcon />
-              </IconButton>
-            </Tooltip>
-          </div>
+          <h2 className={styles.title}>X-Ray</h2>
+          <ModeBadge mode={kernel.mode} activeSyscall={kernel.activeSyscall} />
+          <IconButton label="Close X-Ray panel" variant="ghost" size="sm" onClick={onClose}>
+            <CloseIcon />
+          </IconButton>
         </div>
         <StatsHeader kernel={kernel} />
+        <SectionNav
+          active={active}
+          alert={kernel.deadlock.detected ? "deadlock" : null}
+          onSelect={showSection}
+        />
       </header>
 
-      <div className={styles.body}>
-        <XRaySection eyebrow="Scheduler" title="CPU timeline">
+      <div className={styles.body} ref={bodyRef} onScroll={handleScroll}>
+        <XRaySection id="cpu" title="CPU timeline">
+          <CpuStage
+            processes={kernel.processes}
+            scheduler={kernel.scheduler}
+            occupant={cpuOccupant(kernel)}
+          />
           <CpuTimeline
             slices={kernel.cpuTimeline}
             processes={kernel.processes}
             tick={kernel.tick}
           />
         </XRaySection>
-        <XRaySection eyebrow="Paging" title="Memory and swap">
+        <XRaySection id="memory" title="Memory and swap">
           <MemoryBar memory={kernel.memory} processes={kernel.processes} />
         </XRaySection>
-        <XRaySection eyebrow="Lifecycle" title="Process states">
+        <XRaySection id="processes" title="Process states">
           <ProcessStates
             processes={kernel.processes}
             {...(onSelectProcess ? { onSelectProcess } : {})}
           />
         </XRaySection>
-        <XRaySection eyebrow="Decisions" title="Kernel log">
-          <KernelLog events={events ?? []} />
+        <XRaySection id="log" title="Kernel log">
+          <KernelLog events={events ?? NO_EVENTS} />
         </XRaySection>
-        <XRaySection eyebrow="Resources" title="Deadlock graph">
+        <XRaySection id="deadlock" title="Deadlock graph">
           <DeadlockGraph
             processes={kernel.processes}
             resources={kernel.resources}
@@ -120,13 +166,13 @@ export function XRayPanel({
             tick={kernel.tick}
           />
         </XRaySection>
-        <XRaySection eyebrow="Simulation" title="Controls">
-          <Controls snapshot={snapshot} actions={actions} />
-        </XRaySection>
       </div>
 
+      <section className={styles.deck} aria-label="Controls">
+        <Controls snapshot={snapshot} actions={actions} onInjected={showChaos} />
+      </section>
+
       <footer className={styles.footer} aria-label="X-Ray status">
-        <span>Observer API · v{kernel.contractVersion}</span>
         <span className={styles.footerStatus}>
           <span
             className={styles.statusDot}
@@ -136,8 +182,10 @@ export function XRayPanel({
           <span role="status">
             {kernel.booted ? (snapshot.paused ? "Paused" : "Running") : "Booting"}
           </span>
-          <span aria-hidden="true">·</span> {formatSpeed(snapshot.speed)} · seq{" "}
-          {kernel.lastEventSeq}
+          <span>at {snapshot.speed}×</span>
+        </span>
+        <span>
+          Contract v{kernel.contractVersion}, event seq {kernel.lastEventSeq}
         </span>
       </footer>
     </aside>

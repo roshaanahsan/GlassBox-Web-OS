@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useContext,
   useEffect,
   useId,
   useRef,
@@ -11,7 +12,9 @@ import {
 
 import type { Pid, ProcessState } from "../../shared/contracts";
 import { useKernelActions, useProcess } from "../../runtime/use-kernel";
+import { ProcessStatusBar } from "../../ui/components/ProcessStatusBar";
 import { cx } from "../../ui/components/cx";
+import { WindowActionsContext } from "../../ui/windows/window-context";
 import { runTerminalCommand } from "./terminal-commands";
 import {
   COMMAND_HISTORY_LIMIT,
@@ -24,8 +27,8 @@ import {
 import styles from "./terminal.module.css";
 
 const WELCOME: readonly TerminalBlock[] = [
-  { kind: "info", text: "GlassBox Terminal" },
-  { kind: "output", text: "Type 'help' for the command list." },
+  { kind: "info", text: "Talk to the kernel through system calls." },
+  { kind: "output", text: "Type help for the list." },
 ];
 
 export interface TerminalViewProps {
@@ -114,14 +117,10 @@ export function TerminalView({
                   <span className={styles.promptMark} aria-hidden="true">
                     $
                   </span>{" "}
-                  <span className={styles.lineText}>
-                    {line.text === "" ? "\u00a0" : line.text}
-                  </span>
+                  <span className={styles.lineText}>{line.text === "" ? "\u00a0" : line.text}</span>
                 </>
               ) : (
-                <span className={styles.lineText}>
-                  {line.text === "" ? "\u00a0" : line.text}
-                </span>
+                <span className={styles.lineText}>{line.text === "" ? "\u00a0" : line.text}</span>
               )}
             </li>
           ))}
@@ -151,6 +150,7 @@ export function TerminalView({
           autoCorrect="off"
           spellCheck={false}
           disabled={ended}
+          autoFocus
           placeholder={ended ? "Process ended" : "Type a command"}
           onChange={(event) => {
             onInputChange(event.target.value);
@@ -158,22 +158,15 @@ export function TerminalView({
           onKeyDown={onKeyDown}
         />
         {showJump && !ended ? (
-          <button
-            type="button"
-            className={styles.jump}
-            onClick={onJumpToLatest}
-          >
+          <button type="button" className={styles.jump} onClick={onJumpToLatest}>
             Jump to latest
           </button>
         ) : null}
-        <span
-          className={styles.status}
-          data-state={processState}
-          aria-label={`Process state ${processState}`}
-        >
-          {processState}
-        </span>
       </form>
+      <ProcessStatusBar
+        state={processState}
+        status={ended ? "Process ended" : "Up and Down recall earlier commands"}
+      />
     </section>
   );
 }
@@ -191,6 +184,7 @@ export interface TerminalProps {
  */
 export function Terminal({ pid }: TerminalProps) {
   const actions = useKernelActions();
+  const windowActions = useContext(WindowActionsContext);
   const process = useProcess(pid);
   const nextIdRef = useRef(1);
   const [lines, setLines] = useState<TerminalLine[]>(() => {
@@ -235,6 +229,13 @@ export function Terminal({ pid }: TerminalProps) {
       syscall: actions.syscall,
     });
 
+    if (result.spawned !== undefined) {
+      windowActions?.openWindow({
+        appKind: result.spawned.kind,
+        pid: result.spawned.pid,
+      });
+    }
+
     if (result.clear === true) {
       setLines([]);
     } else {
@@ -255,7 +256,7 @@ export function Terminal({ pid }: TerminalProps) {
     stickRef.current = true;
     setShowJump(false);
     setScrollSignal((value) => value + 1);
-  }, [actions, history, input, pid]);
+  }, [actions, history, input, pid, windowActions]);
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
@@ -293,8 +294,7 @@ export function Terminal({ pid }: TerminalProps) {
 
   const handleScroll = useCallback((event: UIEvent<HTMLDivElement>) => {
     const scroller = event.currentTarget;
-    const atBottom =
-      scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 24;
+    const atBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 24;
 
     stickRef.current = atBottom;
     setShowJump(!atBottom);

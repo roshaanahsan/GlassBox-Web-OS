@@ -95,8 +95,8 @@ function truncateLabel(value: string, maxLength: number): string {
 }
 
 /**
- * Fixed circular resource-allocation graph. Processes occupy the outer ring,
- * resources the inner ring, and edges are rebuilt from the snapshot every tick
+ * Resource-allocation graph with fixed node positions: a diamond for the usual
+ * two-process case, rings for anything larger. Edges are rebuilt from the snapshot every tick
  * so the drawing can never disagree with holders/waiters.
  */
 export function DeadlockGraph({ processes, resources, deadlock, tick }: DeadlockGraphProps) {
@@ -129,7 +129,7 @@ export function DeadlockGraph({ processes, resources, deadlock, tick }: Deadlock
   const showProcessLabels = model.processes.length <= PROCESS_LABEL_LIMIT;
 
   return (
-    <section className={styles.graph} aria-label="Deadlock graph">
+    <div className={styles.graph} role="group" aria-label="Deadlock graph">
       <div className={styles.statusRow}>
         {model.detected ? (
           <span className={styles.badge}>DEADLOCK</span>
@@ -139,9 +139,9 @@ export function DeadlockGraph({ processes, resources, deadlock, tick }: Deadlock
         {model.detected && model.freezeUntilTick !== null ? (
           <span className={styles.freeze}>
             {model.freezeRemaining > 0
-              ? `Freeze ends at t=${model.freezeUntilTick} - ${model.freezeRemaining} ${
+              ? `Recovers in ${model.freezeRemaining} ${
                   model.freezeRemaining === 1 ? "tick" : "ticks"
-                } left`
+                }`
               : `Recovery due at t=${model.freezeUntilTick}`}
           </span>
         ) : null}
@@ -149,7 +149,10 @@ export function DeadlockGraph({ processes, resources, deadlock, tick }: Deadlock
 
       <p className={styles.summary}>{summary}</p>
 
-      <div className={styles.canvas}>
+      <div
+        className={styles.canvas}
+        data-compact={model.processes.length <= 2 ? "true" : undefined}
+      >
         <svg
           className={styles.svg}
           viewBox={`0 0 ${GRAPH_VIEW_SIZE} ${GRAPH_VIEW_SIZE}`}
@@ -159,13 +162,24 @@ export function DeadlockGraph({ processes, resources, deadlock, tick }: Deadlock
         >
           <title id={titleId}>{summary}</title>
           <defs>
+            <radialGradient id={`${markerPrefix}-gloss`} cx="0.36" cy="0.26" r="0.75">
+              <stop offset="0" stopColor="#fff" stopOpacity="0.92" />
+              <stop offset="0.4" stopColor="#fff" stopOpacity="0.14" />
+              <stop offset="0.65" stopColor="#fff" stopOpacity="0" />
+              <stop offset="1" stopColor="#000" stopOpacity="0.24" />
+            </radialGradient>
+            <linearGradient id={`${markerPrefix}-tile`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
+              <stop offset="0.5" stopColor="#fff" stopOpacity="0" />
+              <stop offset="1" stopColor="#000" stopOpacity="0.2" />
+            </linearGradient>
             <marker
               id={`${markerPrefix}-assignment`}
               viewBox="0 0 8 8"
               refX="7"
               refY="4"
-              markerWidth="8"
-              markerHeight="8"
+              markerWidth="12"
+              markerHeight="12"
               markerUnits="userSpaceOnUse"
               orient="auto"
             >
@@ -176,8 +190,8 @@ export function DeadlockGraph({ processes, resources, deadlock, tick }: Deadlock
               viewBox="0 0 8 8"
               refX="7"
               refY="4"
-              markerWidth="8"
-              markerHeight="8"
+              markerWidth="12"
+              markerHeight="12"
               markerUnits="userSpaceOnUse"
               orient="auto"
             >
@@ -188,8 +202,8 @@ export function DeadlockGraph({ processes, resources, deadlock, tick }: Deadlock
               viewBox="0 0 8 8"
               refX="7"
               refY="4"
-              markerWidth="8"
-              markerHeight="8"
+              markerWidth="12"
+              markerHeight="12"
               markerUnits="userSpaceOnUse"
               orient="auto"
             >
@@ -274,15 +288,32 @@ export function DeadlockGraph({ processes, resources, deadlock, tick }: Deadlock
                 >
                   <title>{description}</title>
                   <rect
+                    className={styles.nodeShadow}
+                    x={-RESOURCE_NODE_HALF_SIZE}
+                    y={3 - RESOURCE_NODE_HALF_SIZE}
+                    width={RESOURCE_NODE_HALF_SIZE * 2}
+                    height={RESOURCE_NODE_HALF_SIZE * 2}
+                    rx={9}
+                  />
+                  <rect
                     className={styles.resourceNode}
                     data-cycle={resource.inCycle ? "true" : undefined}
                     x={-RESOURCE_NODE_HALF_SIZE}
                     y={-RESOURCE_NODE_HALF_SIZE}
                     width={RESOURCE_NODE_HALF_SIZE * 2}
                     height={RESOURCE_NODE_HALF_SIZE * 2}
-                    rx={5}
+                    rx={9}
                   />
-                  <text className={styles.resourceId} y={3.5}>
+                  <rect
+                    className={styles.gloss}
+                    fill={`url(#${markerPrefix}-tile)`}
+                    x={-RESOURCE_NODE_HALF_SIZE}
+                    y={-RESOURCE_NODE_HALF_SIZE}
+                    width={RESOURCE_NODE_HALF_SIZE * 2}
+                    height={RESOURCE_NODE_HALF_SIZE * 2}
+                    rx={9}
+                  />
+                  <text className={styles.resourceId} y={4.5}>
                     {resource.id}
                   </text>
                 </g>
@@ -321,14 +352,20 @@ export function DeadlockGraph({ processes, resources, deadlock, tick }: Deadlock
                   onBlur={() => setActive(null)}
                 >
                   <title>{description}</title>
+                  <circle className={styles.nodeShadow} cy={3} r={layout.processRadius} />
                   <circle
                     className={styles.processNode}
                     data-cycle={process.inCycle ? "true" : undefined}
                     r={layout.processRadius}
                     style={nodeStyle}
                   />
+                  <circle
+                    className={styles.gloss}
+                    fill={`url(#${markerPrefix}-gloss)`}
+                    r={layout.processRadius}
+                  />
                   {layout.processRadius >= 9 ? (
-                    <text className={styles.processPid} y={3}>
+                    <text className={styles.processPid} y={4.5}>
                       {process.pid}
                     </text>
                   ) : null}
@@ -349,14 +386,16 @@ export function DeadlockGraph({ processes, resources, deadlock, tick }: Deadlock
               const dy = position.y - GRAPH_CENTER;
               const distance = Math.hypot(dx, dy) || 1;
               const labelDistance = RESOURCE_NODE_HALF_SIZE + 10;
-              const anchor = dx > 8 ? "start" : dx < -8 ? "end" : "middle";
+              // The top node's edge leaves straight up, so its label sits beside it.
+              const beside = Math.abs(dx) <= 8;
+              const anchor = beside || dx > 0 ? "start" : "end";
 
               return (
                 <text
                   key={resource.id}
                   className={styles.resourceLabel}
-                  x={position.x + (dx / distance) * labelDistance}
-                  y={position.y + (dy / distance) * labelDistance + 3.5}
+                  x={position.x + (beside ? labelDistance - 4 : (dx / distance) * labelDistance)}
+                  y={position.y + (beside ? 0 : (dy / distance) * labelDistance) + 3.5}
                   textAnchor={anchor}
                 >
                   {resource.name}
@@ -377,11 +416,15 @@ export function DeadlockGraph({ processes, resources, deadlock, tick }: Deadlock
                       ? position.y - layout.processRadius - 7
                       : position.y + layout.processRadius + 12;
 
+                  // In the diamond, edges leave towards the centre; lean the label away.
+                  const nudge =
+                    model.processes.length > 2 ? 0 : position.x < GRAPH_CENTER ? -16 : 16;
+
                   return (
                     <text
                       key={process.pid}
                       className={styles.processLabel}
-                      x={Math.min(GRAPH_VIEW_SIZE - 28, Math.max(28, position.x))}
+                      x={Math.min(GRAPH_VIEW_SIZE - 28, Math.max(28, position.x + nudge))}
                       y={labelY}
                       textAnchor="middle"
                       data-label-pid={process.pid}
@@ -449,6 +492,6 @@ export function DeadlockGraph({ processes, resources, deadlock, tick }: Deadlock
           <span>Cycle</span>
         </li>
       </ul>
-    </section>
+    </div>
   );
 }

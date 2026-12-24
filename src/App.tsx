@@ -1,17 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 
 import styles from "./styles/app-shell.module.css";
 import type { RuntimeFactory } from "./runtime/kernel-provider";
 import { KernelProvider } from "./runtime/kernel-provider";
-import {
-  useEvents,
-  useKernelActions,
-  useSnapshot,
-} from "./runtime/use-kernel";
+import { useEvents, useKernelActions, useSnapshot } from "./runtime/use-kernel";
 import type { AppKind, Pid } from "./shared/contracts";
+import { Wallpaper } from "./ui/artwork/Wallpaper";
 import { useMediaQuery } from "./ui/components/use-media-query";
 import { BootScreen } from "./ui/desktop/BootScreen";
 import { Desktop } from "./ui/desktop/Desktop";
+import { Dock } from "./ui/desktop/Dock";
+import { Guide } from "./ui/desktop/Guide";
+import { MenuBar, type MenuBarProps } from "./ui/desktop/MenuBar";
 import {
   abandonLaunch,
   beginLaunch,
@@ -21,15 +21,15 @@ import {
   spawnAndOpen,
   type PendingLaunches,
 } from "./ui/desktop/launch-app";
+import { useShortcuts, type ShortcutHandlers } from "./ui/desktop/use-shortcuts";
+import { useTheme } from "./ui/theme/use-theme";
+import { cpuOccupant } from "./ui/cpu-occupant";
 import { WindowManager } from "./ui/windows/WindowManager";
 import { WindowManagerProvider } from "./ui/windows/WindowManagerProvider";
 import { OpenFileContext } from "./ui/windows/open-file-context";
 import { useProcessLifecycle } from "./ui/windows/use-process-lifecycle";
-import { useWindowActions, useWindows } from "./ui/windows/use-windows";
-import type {
-  OpenWindowInput,
-  WindowRecord,
-} from "./ui/windows/window-state";
+import { useWindowActions, useWindowManager } from "./ui/windows/use-windows";
+import type { OpenWindowInput, WindowRecord } from "./ui/windows/window-state";
 import { XRayPanel } from "./ui/xray/XRayPanel";
 
 export interface DesktopShellProps {
@@ -53,6 +53,60 @@ interface DesktopShellLayoutProps {
 /** Matches the drawer breakpoint in `app-shell.module.css`. */
 const DRAWER_QUERY = "(max-width: 1024px)";
 
+/**
+ * The three pieces below subscribe to the kernel on their own. The layout does
+ * not, so a tick re-renders only what displays kernel state and never the
+ * dock, the window frames, or the wallpaper.
+ */
+function KernelBridge({
+  onToggleXRay,
+  onOpenGuide,
+}: Pick<ShortcutHandlers, "onToggleXRay" | "onOpenGuide">) {
+  const { kernel, paused } = useSnapshot();
+  const { pause, resume, step } = useKernelActions();
+
+  useProcessLifecycle(kernel.processes, useEvents());
+  useShortcuts({
+    onTogglePause: paused ? resume : pause,
+    onStep: step,
+    onToggleXRay,
+    onOpenGuide,
+  });
+
+  return null;
+}
+
+type LiveMenuBarProps = Omit<MenuBarProps, "tick" | "runningName" | "paused">;
+
+function LiveMenuBar(props: LiveMenuBarProps) {
+  const { kernel, paused } = useSnapshot();
+  const occupant = cpuOccupant(kernel);
+  const running = kernel.processes.find((process) => process.pid === occupant);
+
+  return (
+    <MenuBar {...props} tick={kernel.tick} paused={paused} runningName={running?.name ?? null} />
+  );
+}
+
+interface LiveXRayProps {
+  onClose: () => void;
+  modal: boolean;
+  onSelectProcess: (pid: Pid) => void;
+}
+
+const LiveXRay = memo(function LiveXRay({ onClose, modal, onSelectProcess }: LiveXRayProps) {
+  return (
+    <XRayPanel
+      snapshot={useSnapshot()}
+      events={useEvents()}
+      actions={useKernelActions()}
+      onClose={onClose}
+      modal={modal}
+      onSelectProcess={onSelectProcess}
+    />
+  );
+});
+
 function DesktopShellLayout({
   xrayOpen,
   onToggleXRay,
@@ -60,17 +114,15 @@ function DesktopShellLayout({
   processError,
   onDismissProcessError,
 }: DesktopShellLayoutProps) {
-  const windows = useWindows();
+  const { windows, focusedId } = useWindowManager();
   const windowActions = useWindowActions();
   const kernelActions = useKernelActions();
-  const snapshot = useSnapshot();
-  const events = useEvents();
+  const { theme, toggleTheme } = useTheme();
   const drawer = useMediaQuery(DRAWER_QUERY);
   const [launchError, setLaunchError] = useState<string | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
   const fileRequestTokenRef = useRef(1);
   const pendingLaunchesRef = useRef<PendingLaunches>(new Map());
-
-  useProcessLifecycle(snapshot.kernel.processes, events);
 
   useEffect(() => {
     const settled = settleLaunches(pendingLaunchesRef.current, windows);
@@ -114,19 +166,12 @@ function DesktopShellLayout({
       });
 
       if (!result.ok) {
-        pendingLaunchesRef.current = abandonLaunch(
-          pendingLaunchesRef.current,
-          kind,
-        );
+        pendingLaunchesRef.current = abandonLaunch(pendingLaunchesRef.current, kind);
         setLaunchError(result.error.message);
         return;
       }
 
-      pendingLaunchesRef.current = recordLaunch(
-        pendingLaunchesRef.current,
-        kind,
-        result.pid,
-      );
+      pendingLaunchesRef.current = recordLaunch(pendingLaunchesRef.current, kind, result.pid);
       setLaunchError(null);
     },
     [kernelActions, windowActions, windows],
@@ -157,9 +202,7 @@ function DesktopShellLayout({
 
   const focusProcessWindow = useCallback(
     (pid: Pid) => {
-      const target = windows.find(
-        (window) => window.pid === pid && window.status === "running",
-      );
+      const target = windows.find((window) => window.pid === pid && window.status === "running");
 
       if (target === undefined) {
         return;
@@ -174,24 +217,43 @@ function DesktopShellLayout({
     [windowActions, windows],
   );
 
+  const openGuide = useCallback(() => setGuideOpen(true), []);
+  const closeGuide = useCallback(() => setGuideOpen(false), []);
   const errorMessage = launchError ?? processError;
   const dismissError = useCallback(() => {
     setLaunchError(null);
     onDismissProcessError();
   }, [onDismissProcessError]);
 
+  const activeTitle =
+    windows.find((window) => window.id === focusedId && !window.minimized)?.title ?? null;
+
   return (
     <div className={styles.shell} data-xray-open={xrayOpen ? "true" : "false"}>
+      <Wallpaper />
+      <KernelBridge onToggleXRay={onToggleXRay} onOpenGuide={openGuide} />
+      <div className={styles.menuSlot}>
+        <LiveMenuBar
+          activeTitle={activeTitle}
+          theme={theme}
+          xrayOpen={xrayOpen}
+          onToggleTheme={toggleTheme}
+          onToggleXRay={onToggleXRay}
+          onOpenGuide={openGuide}
+          onReset={resetSimulation}
+        />
+      </div>
       <div className={styles.desktopSlot}>
         <Desktop
-          xrayOpen={xrayOpen}
-          onToggleXRay={onToggleXRay}
-          onReset={resetSimulation}
           hasWindows={windows.length > 0}
-          tick={snapshot.kernel.tick}
-          onLaunch={launch}
-          launchError={errorMessage}
-          onDismissLaunchError={dismissError}
+          onOpenGuide={openGuide}
+          dock={
+            <Dock
+              onLaunch={launch}
+              launchError={errorMessage}
+              onDismissLaunchError={dismissError}
+            />
+          }
         >
           <OpenFileContext.Provider value={openFileInNotepad}>
             <WindowManager />
@@ -209,16 +271,10 @@ function DesktopShellLayout({
       ) : null}
       {xrayOpen ? (
         <div className={styles.xraySlot} data-drawer={drawer ? "true" : "false"}>
-          <XRayPanel
-            snapshot={snapshot}
-            actions={kernelActions}
-            onClose={onToggleXRay}
-            modal={drawer}
-            events={events}
-            onSelectProcess={focusProcessWindow}
-          />
+          <LiveXRay onClose={onToggleXRay} modal={drawer} onSelectProcess={focusProcessWindow} />
         </div>
       ) : null}
+      {guideOpen ? <Guide onClose={closeGuide} /> : null}
     </div>
   );
 }
@@ -237,12 +293,7 @@ interface DesktopSessionProps {
  * the hook returns true only when `closeApp` succeeds, so a failed kill keeps
  * the window and surfaces the syscall message in the taskbar alert.
  */
-function DesktopSession({
-  xrayOpen,
-  onToggleXRay,
-  onReset,
-  initialWindows,
-}: DesktopSessionProps) {
+function DesktopSession({ xrayOpen, onToggleXRay, onReset, initialWindows }: DesktopSessionProps) {
   const kernelActions = useKernelActions();
   const [processError, setProcessError] = useState<string | null>(null);
   const dismissProcessError = useCallback(() => {
@@ -265,10 +316,7 @@ function DesktopSession({
   );
 
   return (
-    <WindowManagerProvider
-      initialWindows={initialWindows}
-      onCloseProcess={closeProcess}
-    >
+    <WindowManagerProvider initialWindows={initialWindows} onCloseProcess={closeProcess}>
       <DesktopShellLayout
         xrayOpen={xrayOpen}
         onToggleXRay={onToggleXRay}
@@ -309,6 +357,11 @@ export function DesktopShell({
 
 type ShellPhase = "booting" | "desktop";
 
+/** Below the drawer width the panel would cover the desktop, so it starts closed. */
+function panelFits(): boolean {
+  return typeof window === "undefined" || !window.matchMedia(DRAWER_QUERY).matches;
+}
+
 export interface AppProps {
   /** Composition-root factory supplied by `main.tsx`. */
   createRuntime: RuntimeFactory;
@@ -316,7 +369,7 @@ export interface AppProps {
 
 export default function App({ createRuntime }: AppProps) {
   const [phase, setPhase] = useState<ShellPhase>("booting");
-  const [xrayOpen, setXrayOpen] = useState(true);
+  const [xrayOpen, setXrayOpen] = useState(panelFits);
 
   const completeBoot = useCallback(() => {
     setPhase("desktop");
@@ -324,7 +377,7 @@ export default function App({ createRuntime }: AppProps) {
 
   const reset = useCallback(() => {
     setPhase("booting");
-    setXrayOpen(true);
+    setXrayOpen(panelFits());
   }, []);
 
   const toggleXRay = useCallback(() => {

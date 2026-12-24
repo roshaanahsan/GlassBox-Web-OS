@@ -2,75 +2,46 @@
   display: inline-grid;
   flex-shrink: 0;
   place-items: center;
-  width: var(--control-height-md);
-  height: var(--control-height-md);
   padding: 0;
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-raised);
-  color: var(--color-text-muted);
-  cursor: pointer;
-  transition:
-    background-color var(--motion-fast) var(--ease-standard),
-    border-color var(--motion-fast) var(--ease-standard),
-    color var(--motion-fast) var(--ease-standard);
-}
-
-.iconButton:hover:not(:disabled) {
-  border-color: var(--color-border-strong);
-  background: var(--color-surface-hover);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--color-text);
-}
-
-.iconButton:active:not(:disabled) {
-  background: var(--color-surface-active);
-  transform: translateY(1px);
-}
-
-.iconButton:disabled {
-  cursor: not-allowed;
-  opacity: var(--opacity-disabled);
-}
-
-.iconButton svg {
-  width: var(--icon-size-md);
-  height: var(--icon-size-md);
-}
-
-.ghost {
-  border-color: var(--color-transparent);
-  background: var(--color-transparent);
-}
-
-.ghost:hover:not(:disabled) {
-  background: var(--color-surface-hover);
-}
-
-.secondary {
-  border-color: var(--color-border);
-  background: var(--color-surface-raised);
+  cursor: pointer;
 }
 
 .sm {
   width: var(--control-height-sm);
   height: var(--control-height-sm);
-}
-
-.sm svg {
-  width: var(--icon-size-sm);
-  height: var(--icon-size-sm);
+  font-size: var(--icon-size-sm);
 }
 
 .md {
   width: var(--control-height-md);
   height: var(--control-height-md);
+  font-size: var(--icon-size-md);
 }
 
-@media (pointer: coarse) {
-  .iconButton,
-  .sm,
-  .md {
-    width: var(--control-height-md);
-    height: var(--control-height-md);
-  }
+.secondary {
+  background: var(--control-face);
+  box-shadow: var(--control-edge);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--control-face-hover);
+}
+
+.secondary:active:not(:disabled),
+.secondary[aria-pressed="true"] {
+  background: var(--control-face-pressed);
+}
+
+.ghost:hover:not(:disabled),
+.ghost[aria-pressed="true"] {
+  background: var(--color-surface-active);
+}
+
+.iconButton:disabled {
+  cursor: not-allowed;
+  opacity: var(--opacity-disabled);
 }

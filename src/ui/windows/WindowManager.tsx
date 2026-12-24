@@ -71,30 +71,24 @@ export function WindowManager() {
 
   return (
     <div className={styles.layer} ref={layerRef}>
-      {windows.map((window) => {
-        if (window.minimized) {
-          return null;
-        }
-
-        return (
-          <Window
-            key={window.id}
-            window={window}
-            bounds={bounds}
-            focused={focusedId === window.id}
-            closeConfirm={closeConfirmId === window.id}
-            onFocus={actions.focusWindow}
-            onMove={actions.moveWindow}
-            onResize={actions.resizeWindow}
-            onMinimize={actions.minimizeWindow}
-            onToggleMaximize={actions.toggleMaximizeWindow}
-            onRequestClose={actions.requestCloseWindow}
-            onCancelClose={actions.cancelCloseWindow}
-            onConfirmClose={actions.confirmCloseWindow}
-            onCloseWindow={actions.closeWindow}
-          />
-        );
-      })}
+      {windows.map((window) => (
+        <Window
+          key={window.id}
+          window={window}
+          bounds={bounds}
+          focused={focusedId === window.id}
+          closeConfirm={closeConfirmId === window.id}
+          onFocus={actions.focusWindow}
+          onMove={actions.moveWindow}
+          onResize={actions.resizeWindow}
+          onMinimize={actions.minimizeWindow}
+          onToggleMaximize={actions.toggleMaximizeWindow}
+          onRequestClose={actions.requestCloseWindow}
+          onCancelClose={actions.cancelCloseWindow}
+          onConfirmClose={actions.confirmCloseWindow}
+          onCloseWindow={actions.closeWindow}
+        />
+      ))}
     </div>
   );
 }

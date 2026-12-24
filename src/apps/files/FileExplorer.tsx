@@ -9,14 +9,20 @@ import {
   type KeyboardEvent,
 } from "react";
 
-import {
-  useEvents,
-  useKernelActions,
-  useProcess,
-  useSnapshot,
-} from "../../runtime/use-kernel";
+import { useEvents, useKernelActions, useProcess, useSnapshot } from "../../runtime/use-kernel";
 import type { FileEntry, Pid, ProcessState } from "../../shared/contracts";
+import { FileIcon } from "../../ui/artwork/FileIcon";
 import { Button } from "../../ui/components/Button";
+import { IconButton } from "../../ui/components/IconButton";
+import { ProcessStatusBar } from "../../ui/components/ProcessStatusBar";
+import { Tooltip } from "../../ui/components/Tooltip";
+import {
+  ChevronUpIcon,
+  CloseIcon,
+  FileAddIcon,
+  FolderAddIcon,
+  ResetIcon,
+} from "../../ui/components/icons";
 import { useOpenFile, type OpenFileHandler } from "../../ui/windows/open-file-context";
 import {
   DEFAULT_EXPLORER_PATH,
@@ -111,18 +117,15 @@ export function FileExplorerView({
     }
   }
 
-  function handleEntryKeyDown(
-    event: KeyboardEvent<HTMLButtonElement>,
-    index: number,
-  ): void {
-    if (event.key === "ArrowDown") {
+  function handleEntryKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number): void {
+    if (event.key === "ArrowDown" || event.key === "ArrowRight") {
       event.preventDefault();
       const next = entryButtonRefs.current[index + 1];
       next?.focus();
       return;
     }
 
-    if (event.key === "ArrowUp") {
+    if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
       event.preventDefault();
       const previous = entryButtonRefs.current[index - 1];
       previous?.focus();
@@ -143,15 +146,14 @@ export function FileExplorerView({
     >
       <header className={styles.header}>
         <div className={styles.toolbar}>
-          <Button
+          <IconButton
+            label="Up one folder"
             size="sm"
-            variant="ghost"
-            aria-label="Up one folder"
             disabled={ended || currentPath === ROOT_PATH}
             onClick={() => onNavigate(parentDirectory(currentPath))}
           >
-            Up
-          </Button>
+            <ChevronUpIcon />
+          </IconButton>
           <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
             {breadcrumbs.map((segment, index) => {
               const isCurrent = segment.path === currentPath;
@@ -169,40 +171,38 @@ export function FileExplorerView({
                     disabled={ended}
                     onClick={() => onNavigate(segment.path)}
                   >
-                    {segment.label}
+                    {segment.path === ROOT_PATH ? "GlassBox" : segment.label}
                   </button>
                 </span>
               );
             })}
           </nav>
           <div className={styles.actions}>
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label="New file"
-              disabled={ended}
-              onClick={() => onStartCreate("file")}
-            >
-              New file
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label="New folder"
-              disabled={ended}
-              onClick={() => onStartCreate("folder")}
-            >
-              New folder
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label="Refresh folder"
-              disabled={ended}
-              onClick={onRefresh}
-            >
-              Refresh
-            </Button>
+            <Tooltip label="New file" placement="bottom">
+              <IconButton
+                label="New file"
+                size="sm"
+                disabled={ended}
+                onClick={() => onStartCreate("file")}
+              >
+                <FileAddIcon />
+              </IconButton>
+            </Tooltip>
+            <Tooltip label="New folder" placement="bottom">
+              <IconButton
+                label="New folder"
+                size="sm"
+                disabled={ended}
+                onClick={() => onStartCreate("folder")}
+              >
+                <FolderAddIcon />
+              </IconButton>
+            </Tooltip>
+            <Tooltip label="Refresh folder" placement="bottom">
+              <IconButton label="Refresh folder" size="sm" disabled={ended} onClick={onRefresh}>
+                <ResetIcon />
+              </IconButton>
+            </Tooltip>
           </div>
         </div>
 
@@ -210,9 +210,7 @@ export function FileExplorerView({
           <form
             className={styles.createForm}
             onSubmit={handleFormSubmit}
-            aria-label={
-              createMode === "folder" ? "Create new folder" : "Create new file"
-            }
+            aria-label={createMode === "folder" ? "Create new folder" : "Create new file"}
           >
             <label className={styles.createLabel} htmlFor="files-create-name">
               {createMode === "folder" ? "Folder name" : "File name"}
@@ -222,9 +220,7 @@ export function FileExplorerView({
               className={styles.createInput}
               type="text"
               value={createName}
-              placeholder={
-                createMode === "folder" ? "archive" : "notes.txt"
-              }
+              placeholder={createMode === "folder" ? "archive" : "notes.txt"}
               disabled={ended}
               autoFocus
               onChange={(event) => onCreateNameChange(event.target.value)}
@@ -242,12 +238,7 @@ export function FileExplorerView({
         {error !== null ? (
           <div className={styles.errorBar} role="alert">
             <p className={styles.errorText}>{error}</p>
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label="Dismiss error"
-              onClick={onDismissError}
-            >
+            <Button size="sm" variant="ghost" aria-label="Dismiss error" onClick={onDismissError}>
               Dismiss
             </Button>
           </div>
@@ -260,20 +251,14 @@ export function FileExplorerView({
             aria-label={`Delete ${pendingDelete.name}?`}
           >
             <p className={styles.confirmCopy}>
-              Delete{" "}
-              {pendingDelete.type === "directory" ? "folder" : "file"}{" "}
+              Delete {pendingDelete.type === "directory" ? "folder" : "file"}{" "}
               <strong>{pendingDelete.path}</strong>?
             </p>
             <div className={styles.confirmActions}>
               <Button size="sm" variant="ghost" onClick={onCancelDelete}>
                 Cancel
               </Button>
-              <Button
-                size="sm"
-                variant="danger"
-                disabled={ended}
-                onClick={onConfirmDelete}
-              >
+              <Button size="sm" variant="danger" disabled={ended} onClick={onConfirmDelete}>
                 Delete
               </Button>
             </div>
@@ -283,7 +268,6 @@ export function FileExplorerView({
 
       <div className={styles.workspace}>
         <aside className={styles.sidebar} aria-label="Folder tree">
-          <p className={styles.sidebarHeading}>Folders</p>
           {folderTree.length === 0 ? (
             <p className={styles.emptyCopy}>No folders</p>
           ) : (
@@ -302,10 +286,10 @@ export function FileExplorerView({
                       disabled={ended}
                       onClick={() => onNavigate(item.path)}
                     >
-                      <span className={styles.treeGlyph} aria-hidden="true">
-                        /
+                      <FileIcon kind="directory" size="1.125rem" />
+                      <span className={styles.treeName}>
+                        {item.path === ROOT_PATH ? "GlassBox" : item.name}
                       </span>
-                      <span className={styles.treeName}>{item.name}</span>
                     </button>
                   </li>
                 );
@@ -325,11 +309,7 @@ export function FileExplorerView({
           ) : (
             <ul className={styles.entryList}>
               {entries.map((entry, index) => (
-                <li
-                  key={entry.path}
-                  className={styles.entryRow}
-                  data-kind={entry.type}
-                >
+                <li key={entry.path} className={styles.entryRow} data-kind={entry.type}>
                   <button
                     ref={(element) => {
                       entryButtonRefs.current[index] = element;
@@ -337,6 +317,7 @@ export function FileExplorerView({
                     type="button"
                     className={styles.entryButton}
                     data-kind={entry.type}
+                    title={`${entry.path}, changed at tick ${entry.modifiedAtTick}`}
                     disabled={ended}
                     onClick={() => {
                       if (entry.type === "directory") {
@@ -347,29 +328,21 @@ export function FileExplorerView({
                     }}
                     onKeyDown={(event) => handleEntryKeyDown(event, index)}
                   >
-                    <span className={styles.entryGlyph} aria-hidden="true">
-                      {entry.type === "directory" ? "/" : "T"}
-                    </span>
-                    <span className={styles.entryName}>
-                      {entry.name}
-                      {entry.type === "directory" ? "/" : ""}
-                    </span>
+                    <FileIcon kind={entry.type} size="3.75rem" />
+                    <span className={styles.entryName}>{entry.name}</span>
                     <span className={styles.entryMeta}>
-                      {entry.type === "directory"
-                        ? "Folder"
-                        : formatBytes(entry.sizeBytes)}
-                      {` · t=${entry.modifiedAtTick}`}
+                      {entry.type === "directory" ? "Folder" : formatBytes(entry.sizeBytes)}
                     </span>
                   </button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
+                  <button
+                    type="button"
+                    className={styles.deleteButton}
                     aria-label={`Delete ${entry.name}`}
                     disabled={ended}
                     onClick={() => onRequestDelete(entry)}
                   >
-                    Delete
-                  </Button>
+                    <CloseIcon />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -377,23 +350,17 @@ export function FileExplorerView({
         </div>
       </div>
 
-      <footer className={styles.footer}>
-        <span
-          className={styles.processState}
-          data-state={processState}
-          aria-label={`Process state ${processState}`}
-        >
-          {processState}
-        </span>
-        <span className={styles.status} aria-live="polite">
-          {ended
+      <ProcessStatusBar
+        state={processState}
+        status={
+          ended
             ? "Process ended"
             : blocked
               ? `Waiting on file I/O${waitingPath === null ? "" : ` (${waitingPath})`}`
-              : summarizeEntries(entries)}
-        </span>
-        <span className={styles.pathBadge}>{currentPath}</span>
-      </footer>
+              : summarizeEntries(entries)
+        }
+        detail={currentPath}
+      />
     </section>
   );
 }
@@ -435,7 +402,9 @@ export function FileExplorer({
   const ended = processState === "DONE";
   const waitingFor = process?.waitingFor ?? null;
   const waitingPath =
-    waitingFor?.kind === "io" ? (waitingFor.path ?? currentPath) : null;
+    waitingFor?.kind === "io" && waitingFor.operation !== "sleep"
+      ? (waitingFor.path ?? currentPath)
+      : null;
 
   const folderTree = useMemo(
     () => flattenFolderTree(snapshot.kernel.filesystem),
@@ -490,8 +459,7 @@ export function FileExplorer({
     }
 
     const hasRelevantEvent = events.some(
-      (event) =>
-        event.seq > lastHandledSeqRef.current && isFsRefreshEvent(event),
+      (event) => event.seq > lastHandledSeqRef.current && isFsRefreshEvent(event),
     );
     lastHandledSeqRef.current = latest.seq;
 

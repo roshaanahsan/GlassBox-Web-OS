@@ -6,12 +6,7 @@
  * path resolution, and readable errors. No filesystem access happens here.
  */
 
-import type {
-  Pid,
-  SyscallArgs,
-  SyscallName,
-  SyscallResult,
-} from "../../shared/contracts";
+import type { AppKind, Pid, SyscallArgs, SyscallName, SyscallResult } from "../../shared/contracts";
 import type { TerminalBlock } from "./terminal-model";
 
 export type TerminalSyscall = <K extends SyscallName>(
@@ -28,7 +23,17 @@ export interface TerminalCommandContext {
 export interface TerminalCommandResult {
   blocks: TerminalBlock[];
   clear?: boolean;
+  /** Set after `spawn`, so the desktop can open a window for the new process. */
+  spawned?: { kind: AppKind; pid: Pid };
 }
+
+const SPAWNABLE: readonly AppKind[] = [
+  "terminal",
+  "notepad",
+  "calculator",
+  "files",
+  "task-manager",
+];
 
 const HELP_TEXT = [
   "Commands:",
@@ -37,13 +42,13 @@ const HELP_TEXT = [
   "  kill <pid>    Terminate a process",
   "  ls [path]     List a directory (default /home)",
   "  cat <path>    Print a text file",
+  "  spawn <app>   Start an app as a new process",
+  "  echo <text>   Print text",
+  "  date          Show the kernel clock",
   "  clear         Clear the terminal",
 ].join("\n");
 
-function textBlock(
-  kind: "output" | "info" | "error",
-  text: string,
-): TerminalBlock {
+function textBlock(kind: "output" | "info" | "error", text: string): TerminalBlock {
   return { kind, text };
 }
 
@@ -112,11 +117,7 @@ export function tokenize(input: string): string[] {
 export function resolveTerminalPath(input: string): string {
   const trimmed = input.trim();
   const home =
-    trimmed === "~"
-      ? "/home"
-      : trimmed.startsWith("~/")
-        ? `/home/${trimmed.slice(2)}`
-        : trimmed;
+    trimmed === "~" ? "/home" : trimmed.startsWith("~/") ? `/home/${trimmed.slice(2)}` : trimmed;
   const absolute = home.startsWith("/") ? home : `/home/${home}`;
   const parts: string[] = [];
 
@@ -201,9 +202,7 @@ export function runTerminalCommand(
       const targetPid = Number(args[0]);
 
       if (!Number.isInteger(targetPid) || targetPid <= 0) {
-        return done([
-          errorBlock(`kill: "${args[0] ?? ""}" is not a valid PID.`),
-        ]);
+        return done([errorBlock(`kill: "${args[0] ?? ""}" is not a valid PID.`)]);
       }
 
       const list = context.syscall(context.pid, "listProcesses", {});
@@ -212,26 +211,16 @@ export function runTerminalCommand(
         return done([errorBlock(`kill: ${list.error.message}`)]);
       }
 
-      const target = list.data.processes.find(
-        (process) => process.pid === targetPid,
-      );
+      const target = list.data.processes.find((process) => process.pid === targetPid);
 
       if (target === undefined) {
-        return done([
-          errorBlock(`kill: PID ${targetPid} was not found or has exited.`),
-        ]);
+        return done([errorBlock(`kill: PID ${targetPid} was not found or has exited.`)]);
       }
 
       if (targetPid === context.pid) {
         return done([
-          errorBlock(
-            `kill: PID ${targetPid} is this terminal; close its window instead.`,
-          ),
+          errorBlock(`kill: PID ${targetPid} is this terminal; close its window instead.`),
         ]);
-      }
-
-      if (targetPid === 1) {
-        return done([errorBlock("kill: PID 1 is protected.")]);
       }
 
       const result = context.syscall(context.pid, "kill", { pid: targetPid });
@@ -240,8 +229,40 @@ export function runTerminalCommand(
         return done([errorBlock(`kill: ${result.error.message}`)]);
       }
 
+      return done([textBlock("output", `killed ${target.pid} (${target.name})`)]);
+    }
+
+    case "spawn": {
+      const kind = SPAWNABLE.find((candidate) => candidate === args[0]);
+
+      if (kind === undefined || args.length !== 1) {
+        return done([errorBlock(`spawn: usage: spawn <${SPAWNABLE.join("|")}>`)]);
+      }
+
+      const result = context.syscall(context.pid, "spawn", { kind });
+
+      if (!result.ok) {
+        return done([errorBlock(`spawn: ${result.error.message}`)]);
+      }
+
+      const { pid } = result.data;
+
+      return {
+        ...done([textBlock("output", `spawned ${kind} as pid ${pid}`)]),
+        spawned: { kind, pid },
+      };
+    }
+
+    case "echo":
+      return done([textBlock("output", args.join(" "))]);
+
+    case "date": {
+      const result = context.syscall(context.pid, "gettime", {});
+
       return done([
-        textBlock("output", `killed ${target.pid} (${target.name})`),
+        result.ok
+          ? textBlock("output", `kernel tick ${result.data.tick}`)
+          : errorBlock(`date: ${result.error.message}`),
       ]);
     }
 
@@ -263,9 +284,7 @@ export function runTerminalCommand(
 
       const names = [...result.data.entries]
         .sort((left, right) => left.name.localeCompare(right.name))
-        .map((entry) =>
-          entry.type === "directory" ? `${entry.name}/` : entry.name,
-        );
+        .map((entry) => (entry.type === "directory" ? `${entry.name}/` : entry.name));
 
       return done([textBlock("output", names.join("  "))]);
     }
@@ -303,10 +322,6 @@ export function runTerminalCommand(
     }
 
     default:
-      return done([
-        errorBlock(
-          `${name}: command not found. Type "help" for the command list.`,
-        ),
-      ]);
+      return done([errorBlock(`${name}: command not found. Type "help" for the command list.`)]);
   }
 }

@@ -1,170 +1,209 @@
 .controls {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
   min-width: 0;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 .transport {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-4);
 }
 
 .transportButtons {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.tick {
-  flex-shrink: 0;
-  color: var(--color-text-subtle);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: var(--tracking-wide);
-}
-
-.hint {
-  margin: 0;
-  color: var(--color-text-subtle);
-  font-size: var(--text-xs);
-  line-height: var(--leading-snug);
-}
-
-.field {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
   gap: var(--space-2);
 }
 
-.fieldTop {
+.play {
+  min-width: 4.75rem;
+}
+
+.speedTop {
   display: flex;
-  align-items: baseline;
   justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.label {
-  color: var(--color-text-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-medium);
-  letter-spacing: var(--tracking-wide);
-  line-height: var(--leading-tight);
-  text-transform: uppercase;
-}
-
-.readout {
-  color: var(--color-text);
-  font-family: var(--font-mono);
+  gap: var(--space-2);
   font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+}
+
+.speedTop label {
+  color: var(--color-text-muted);
+}
+
+.speedTop output {
   font-variant-numeric: tabular-nums;
 }
 
 .slider {
+  display: block;
   width: 100%;
-  height: var(--space-6);
+  height: 1.125rem;
   margin: 0;
-  accent-color: var(--color-accent);
+  appearance: none;
+  background: none;
   cursor: pointer;
 }
 
-.slider:disabled {
-  cursor: not-allowed;
-  opacity: var(--opacity-disabled);
+.slider::-webkit-slider-runnable-track {
+  height: 0.375rem;
+  border-radius: var(--radius-full);
+  background:
+    linear-gradient(var(--color-accent), var(--color-accent)) 0 0 / var(--fill) 100% no-repeat,
+    var(--well-face);
+  box-shadow: var(--well-edge);
 }
 
-.scale {
-  display: flex;
-  justify-content: space-between;
-  color: var(--color-text-subtle);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  font-variant-numeric: tabular-nums;
+.slider::-moz-range-track {
+  height: 0.375rem;
+  border-radius: var(--radius-full);
+  background: var(--well-face);
+  box-shadow: var(--well-edge);
+}
+
+.slider::-moz-range-progress {
+  height: 0.375rem;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+}
+
+.slider::-webkit-slider-thumb {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: -0.375rem;
+  appearance: none;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: linear-gradient(180deg, #ffffff, #d5dfe0);
+  box-shadow:
+    0 0 0 0.5px rgba(8, 36, 44, 0.42),
+    0 1.5px 3px rgba(8, 36, 44, 0.42);
+}
+
+.slider::-moz-range-thumb {
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: linear-gradient(180deg, #ffffff, #d5dfe0);
+  box-shadow:
+    0 0 0 0.5px rgba(8, 36, 44, 0.42),
+    0 1.5px 3px rgba(8, 36, 44, 0.42);
 }
 
 .selectors {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
-  min-width: 0;
 }
 
 .chaos {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-3);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-elevated);
-}
-
-.legend {
-  padding: 0 var(--space-1);
-  color: var(--color-warning);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-wider);
-  text-transform: uppercase;
-}
-
-.chaosButtons {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
-.chaosButtons > :last-child {
-  grid-column: 1 / -1;
-}
-
-.blocked {
-  margin: 0;
-  color: var(--color-warning);
-  font-size: var(--text-xs);
-  line-height: var(--leading-snug);
-}
-
-.feedback {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-width) solid var(--color-border);
+.chaosButton {
+  min-height: 1.875rem;
+  padding: 0 var(--space-1);
+  border: 0;
   border-radius: var(--radius-sm);
-  background: var(--color-surface-raised);
+  background: var(--danger-face);
+  box-shadow: var(--danger-edge);
+  color: var(--color-accent-contrast);
+  cursor: pointer;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
 }
 
-.feedback[data-tone="success"] {
-  border-color: var(--color-success);
-  background: var(--color-success-soft);
+.chaosButton:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.chaosButton:active:not(:disabled) {
+  filter: brightness(0.9);
+}
+
+.chaosButton:disabled {
+  background: var(--control-face-pressed);
+  box-shadow: var(--well-edge);
+  color: var(--color-text-subtle);
+  cursor: not-allowed;
+}
+
+/* Two fixed lines, so feedback never pushes the deck around. */
+.note {
+  display: flex;
+  height: 2.125rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}
+
+.note p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.note[data-tone="success"] {
   color: var(--color-success);
 }
 
-.feedback[data-tone="error"] {
-  border-color: var(--color-danger-border);
-  background: var(--color-danger-soft);
+.note[data-tone="error"] {
   color: var(--color-danger);
 }
 
-.feedbackText {
-  flex: 1;
-  margin: 0;
-  font-size: var(--text-xs);
-  line-height: var(--leading-snug);
+.dismiss {
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 @media (pointer: coarse) {
+  .chaosButton {
+    min-height: var(--control-height-touch);
+  }
+
   .slider {
-    height: var(--control-height-md);
+    height: 2rem;
+  }
+}
+
+/* Laptop screens: the sections need the height more than the labels do. The
+   labels stay in the accessibility tree. */
+@media (max-height: 760px) {
+  .controls {
+    gap: var(--space-2);
+  }
+
+  .selectors label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .note {
+    height: 1.25rem;
+  }
+
+  .note p {
+    display: block;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dismiss {
+    height: 1.25rem;
   }
 }
