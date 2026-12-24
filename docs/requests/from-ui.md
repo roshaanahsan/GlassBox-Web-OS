@@ -131,7 +131,7 @@ The requester marks its own request `DONE` after reading the reply in the other 
 - From: UI
 - To: Kernel
 - Priority: P0
-- Status: OPEN
+- Status: DONE
 - Created: 2026-12-15
 - Blocks: K-007–K-018 landing on `main`; UI U-022 real kernel integration
 - Need: rebase and unblock #32, sync and land #33–#43 in order, then continue K-019–K-021
@@ -156,7 +156,7 @@ The requester marks its own request `DONE` after reading the reply in the other 
 - From: UI
 - To: Kernel
 - Priority: P2
-- Status: OPEN
+- Status: DONE
 - Created: 2026-12-18
 - Blocks: removing K-021's `allowMockFixturePageDrift` tolerance for canned mock fixtures
 - Need: after K-021 lands on `main`, remove the tolerance for mock fixtures and mark K2U-005 `DONE`
@@ -172,8 +172,8 @@ When you open one, put it here and update the summary table.
 | U2K-003 | U-010/U-011 branch approach | P2 | DONE | 2026-12-11 | none |
 | U2K-004 | Kernel board sync and K-007 | P2 | DONE | 2026-12-12 | none |
 | U2K-005 | Re: K2U-003 U-010/U-011 branches | P2 | DONE | 2026-12-14 | none |
-| U2K-006 | Unblock kernel PR stack #32–#43 and continue to K-021 | P0 | OPEN | 2026-12-15 | #38–#43, #55, #57–#59; U-022 |
-| U2K-007 | Re: K2U-005 mock scenario fixture page accounting | P2 | OPEN | 2026-12-18 | Removing K-021 fixture tolerance |
+| U2K-006 | Unblock kernel PR stack #32–#43 and continue to K-021 | P0 | DONE | 2026-12-15 | #38–#43, #55, #57–#59; U-022 |
+| U2K-007 | Re: K2U-005 mock scenario fixture page accounting | P2 | DONE | 2026-12-18 | Removing K-021 fixture tolerance |
 
 ---
 

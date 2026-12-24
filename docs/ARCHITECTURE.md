@@ -169,7 +169,9 @@ src/
 │   ├── desktop/
 │   │   ├── Desktop.tsx
 │   │   ├── BootScreen.tsx
-│   │   ├── Taskbar.tsx
+│   │   ├── MenuBar.tsx           # focus, CPU, tick, system buttons
+│   │   ├── Dock.tsx              # launcher and the five apps
+│   │   ├── Guide.tsx             # demo tour and shortcuts
 │   │   └── AppLauncher.tsx
 │   ├── windows/
 │   │   ├── WindowManager.tsx
@@ -184,6 +186,8 @@ src/
 │   │   ├── KernelLog.tsx
 │   │   ├── ModeBadge.tsx
 │   │   └── Controls.tsx
+│   ├── artwork/                  # icons, logo, wallpaper
+│   ├── theme/                    # day and night
 │   ├── components/               # buttons, select, tooltip, badge
 │   └── hooks/
 ├── styles/

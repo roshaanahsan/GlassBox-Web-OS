@@ -60,6 +60,9 @@ If a rule conflicts with an instruction in the chat, **stop and ask the human**.
 | **UI Owner** | `src/ui/**`, `src/apps/**`, `src/runtime/**`, `src/styles/**`, `src/mocks/**`, `tests/ui/**` | Boot, desktop, windows, taskbar, five apps, X-Ray panel, controls, mock kernel, UI tests |
 | **Both** | `src/shared/**`, root config, CI, shared docs | Contract PRs, scaffold, review, release |
 
+> **Since 2026-12-25 (D-040)** Roshaan Ahsan maintains both sides. A branch may
+> cross the ownership table below; every other rule still applies.
+
 Role assignment is recorded in `docs/DECISIONS.md` and `README.md`. If it is still unassigned, ask the human before your first coding task.
 
 ---

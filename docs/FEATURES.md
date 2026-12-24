@@ -250,13 +250,13 @@ All chaos actions are deterministic and idempotent-guarded: pressing an already-
 |---|---|---|
 | `help` | Lists commands. | `ps, kill <pid>, ls [path], cat <path>, clear` |
 | `ps` | Lists active processes. | `PID  NAME       STATE   PRI  MEM` |
-| `kill <pid>` | Kills a process after validating it exists and is not protected. | `killed 4 (notepad)` |
+| `kill <pid>` | Kills a process after validating it exists and is not this terminal. | `killed 4 (notepad)` |
 | `ls [path]` | Lists a directory (default `/home`). | `notes/  readme.txt` |
 | `cat <path>` | Prints a text file through a read syscall. | File contents. |
 | `clear` | Clears terminal scrollback. | Empty prompt. |
-| `spawn <app>` (optional) | Opens a supported app. | `spawned notepad as pid 12` |
+| `spawn <app>` | Starts a supported app and opens its window. | `spawned notepad as pid 12` |
 
-Errors: unknown command, missing argument, path not found, PID not found, permission/protected process.
+Errors: unknown command, missing argument, path not found, PID not found, the terminal's own PID.
 
 ### 4.6 File system seed
 

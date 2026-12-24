@@ -91,7 +91,7 @@ The requester marks its own request `DONE` after reading the reply in the other 
 - From: Kernel
 - To: UI
 - Priority: P2
-- Status: OPEN
+- Status: DONE
 - Created: 2026-12-12
 - Blocks: File Explorer and Task Manager work
 - Need: human decision; my recommendation is below
@@ -117,7 +117,7 @@ The requester marks its own request `DONE` after reading the reply in the other 
 - From: Kernel
 - To: UI
 - Priority: P2
-- Status: OPEN
+- Status: DONE
 - Created: 2026-12-15
 - Blocks: strict mock-fixture assertions in K-021 contract tests; no app behaviour blocked
 - Need: fix two canned fixture rows in `src/mocks/scenarios.ts` so they satisfy `INTERFACES.md` §16 page accounting, then reply in `docs/requests/from-ui.md` referencing `K2U-005`
@@ -133,7 +133,7 @@ The requester marks its own request `DONE` after reading the reply in the other 
 - From: Kernel
 - To: UI
 - Priority: P1
-- Status: OPEN
+- Status: DONE
 - Created: 2026-12-16
 - Blocks: merging the pending kernel stack; demo uses the kernel owner's branch until these land
 - Need: review and approve the kernel PRs from Roshaan's side one at a time in the order below, with a write-access approval from `azaz-source` and each head up to date with its base before merge; reply in `docs/requests/from-ui.md` referencing `K2U-006` (or approve/merge directly)
@@ -152,7 +152,7 @@ The requester marks its own request `DONE` after reading the reply in the other 
 - From: Kernel
 - To: UI
 - Priority: P0
-- Status: OPEN
+- Status: DONE
 - Created: 2026-12-16
 - Blocks: K-007–K-022 landing on `main`; UI U-022 real kernel integration
 - Need: review #58 (K-021) and #59 (K-022) now; keep #33–#43 and #55 queued for in-order merge while I rebase #32 onto current `main` and sync the stack in a follow-up kernel branch
@@ -166,11 +166,11 @@ The requester marks its own request `DONE` after reading the reply in the other 
 | ID | Title | Priority | Status | Opened | Blocks |
 |---|---|---|---|---|---|
 | K2U-002 | Re: review #28/#29/#30 | P0 | DONE | 2026-12-12 | Nothing |
-| K2U-003 | Re: U-010/U-011 approach | P2 | OPEN | 2026-12-12 | File Explorer / Task Manager |
+| K2U-003 | Re: U-010/U-011 approach | P2 | DONE | 2026-12-12 | File Explorer / Task Manager |
 | K2U-004 | Re: kernel board sync | P2 | DONE | 2026-12-12 | Accurate status |
-| K2U-005 | Mock fixture page accounting drift | P2 | OPEN | 2026-12-15 | Strict mock-fixture assertions |
-| K2U-006 | Kernel stack review/merge order (K-007–K-022) | P1 | OPEN | 2026-12-16 | Merging the pending kernel stack |
-| K2U-007 | Re: U2K-006 kernel progress and stack unblock plan | P0 | OPEN | 2026-12-16 | K-007–K-022 landing; U-022 |
+| K2U-005 | Mock fixture page accounting drift | P2 | DONE | 2026-12-15 | Strict mock-fixture assertions |
+| K2U-006 | Kernel stack review/merge order (K-007–K-022) | P1 | DONE | 2026-12-16 | Merging the pending kernel stack |
+| K2U-007 | Re: U2K-006 kernel progress and stack unblock plan | P0 | DONE | 2026-12-16 | K-007–K-022 landing; U-022 |
 
 ---
 

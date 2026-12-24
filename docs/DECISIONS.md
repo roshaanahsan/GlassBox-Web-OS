@@ -88,7 +88,7 @@
 ### D-005 — Dark theme first
 
 - **Date:** 2026-12-05
-- **Status:** Accepted
+- **Status:** Superseded by D-041
 - **Owners:** UI
 - **Context:** The X-Ray visual language (glowing CPU blocks, red deadlock cycle) reads best on a dark surface, and a single theme saves time.
 - **Decision:** Ship dark-only in the MVP. Design tokens must still allow a light theme later.
@@ -427,16 +427,88 @@
 
 ---
 
+### D-040 — Single maintainer to release
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Owners:** Roshaan Ahsan
+- **Context:** The kernel work is implemented and the remaining work crosses both sides.
+- **Decision:** Roshaan Ahsan maintains the kernel, the UI, and shared files from this date. Supersedes the role split in D-038 for new work; authorship of existing work is unchanged.
+- **Consequences:** One branch may touch both sides. Contract discipline, tests, and the pull request to `main` still apply.
+- **References:** `AGENTS.md` §2
+
+---
+
+### D-041 — Day and night themes, day by default
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Owners:** Roshaan Ahsan
+- **Context:** The project is judged on a projector, where a dark-only screen reads poorly.
+- **Decision:** Every colour is a token with a day and a night value. The menu bar switches them and the choice is kept in `localStorage`. Supersedes D-005.
+- **Consequences:** Components never name a colour. Illustrations (icons, chip, folder, monument) carry their own pigments. The Terminal stays dark in both themes.
+- **References:** `src/styles/tokens.css`; `src/ui/theme/use-theme.ts`
+
+---
+
+### D-042 — Menu bar and dock replace the taskbar
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Owners:** Roshaan Ahsan
+- **Context:** One bottom bar mixed three jobs: launching apps, switching windows, and system status.
+- **Decision:** A menu bar shows the focused app, who is on the CPU, the tick, and system buttons. A dock holds the launcher and all five apps, open or not. The dock keeps the accessible name "Taskbar".
+- **Consequences:** F-004 behaviour is unchanged: launcher, one entry per window, tick, X-Ray toggle, and reset are all present.
+- **References:** F-004; `src/ui/desktop/MenuBar.tsx`; `src/ui/desktop/Dock.tsx`
+
+---
+
+### D-043 — File I/O works for a process that is off the CPU
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Owners:** Roshaan Ahsan
+- **Context:** A person clicks Save when they like, not when the scheduler has picked Notepad. Reads and writes were rejected unless the caller was RUNNING, so saving failed at random.
+- **Decision:** `read` and `write` move data at the syscall. If the caller is READY or WAITING, the I/O latency is charged when it next runs.
+- **Consequences:** No payload or type changed. The process still visibly waits for its I/O.
+- **References:** `src/kernel/syscall/handlers.ts`; `chargePendingIo` in `src/kernel/kernel.ts`
+
+---
+
+### D-044 — PID 1 is an ordinary process
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Owners:** Roshaan Ahsan
+- **Context:** The apps refused to kill PID 1 as a "system process", but the real kernel gives PID 1 to the first app opened.
+- **Decision:** Remove the guard from Terminal and Task Manager. An app still cannot kill itself.
+- **Consequences:** The first app opened can be killed like any other.
+- **References:** `src/apps/terminal/terminal-commands.ts`; `src/apps/task-manager/task-manager-model.ts`
+
+---
+
+### D-045 — A process alone in memory may replace its own pages
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Owners:** Roshaan Ahsan
+- **Context:** Eviction and OOM never touched the requester, so a memory leak on an empty desktop stopped at 16 frames without swapping or ending.
+- **Decision:** Other processes' pages are still evicted first. If the requester owns every resident page, it replaces its own. If a leak cannot grow and nothing else is alive, the leak is the OOM victim.
+- **Consequences:** The Memory Leak scenario always reaches swap and OOM.
+- **References:** F-047, F-079; `src/kernel/memory/memory-manager.ts`
+
+---
+
 ## 5. Open questions
 
 | ID | Question | Owner | Needed by | Status |
 |---|---|---|---|---|
 | OQ-01 | Who is Kernel Owner and who is UI Owner? | Both humans | Before first coding task | Resolved: Roshaan UI, Azaz Kernel (D-038) |
 | OQ-02 | GitHub Pages or Vercel/Netlify for the final host? | Both | M0 | Proposed: Pages (D-028) |
-| OQ-03 | Dark-only or dark + light toggle? | UI | M1 | Decided: dark-only (D-005) |
+| OQ-03 | Dark-only or dark + light toggle? | UI | M1 | Decided: day and night (D-041) |
 | OQ-04 | Add `localStorage` persistence after MVP? | Both | M5 | Open (P2) |
 | OQ-05 | Add aging to priority scheduling in MVP? | Kernel | M2 | Proposed: no (P2) |
-| OQ-06 | Add `spawn <app>` to the Terminal? | UI | M2 | Open (optional) |
+| OQ-06 | Add `spawn <app>` to the Terminal? | UI | M2 | Resolved: added |
 | OQ-07 | Who is Build Owner after M0? | Both | M0 | Open |
 | OQ-08 | Playwright E2E or manual checklist for the demo? | Both | M6 | Open (P2) |
 

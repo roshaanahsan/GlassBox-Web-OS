@@ -70,12 +70,12 @@
 | K-004 | PCB, process manager, spawn/kill/states | P0 | K-003 | L | DONE | kernel/K-004-process-manager |
 | K-005 | Workload profiles and per-tick execution | P0 | K-004 | M | DONE | kernel/K-005-workload |
 | K-006 | Round Robin scheduler and dispatch | P0 | K-005 | M | DONE | kernel/K-006-round-robin |
-| K-007 | Priority scheduler, preemption, live switch | P0 | K-006 | M | REVIEW | kernel/K-007-priority-scheduler |
-| K-008 | SJF scheduler | P0 | K-006 | S | REVIEW | kernel/K-008-sjf |
-| K-009 | Stats, CPU timeline, narrative log | P0 | K-006 | M | REVIEW | kernel/K-009-stats |
-| K-010 | Frame allocator, paging, page tables | P0 | K-004 | L | REVIEW | kernel/K-010-paging |
-| K-011 | Memory access, page faults, FIFO | P0 | K-010 | L | REVIEW | kernel/K-011-page-faults |
-| K-012 | LRU and page-policy switching | P0 | K-011 | S | REVIEW | kernel/K-012-lru |
+| K-007 | Priority scheduler, preemption, live switch | P0 | K-006 | M | DONE | kernel/K-007-priority-scheduler |
+| K-008 | SJF scheduler | P0 | K-006 | S | DONE | kernel/K-008-sjf |
+| K-009 | Stats, CPU timeline, narrative log | P0 | K-006 | M | DONE | kernel/K-009-stats |
+| K-010 | Frame allocator, paging, page tables | P0 | K-004 | L | DONE | kernel/K-010-paging |
+| K-011 | Memory access, page faults, FIFO | P0 | K-010 | L | DONE | kernel/K-011-page-faults |
+| K-012 | LRU and page-policy switching | P0 | K-011 | S | DONE | kernel/K-012-lru |
 | K-013 | Swapping and swap slots | P0 | K-011 | M | REVIEW | kernel/K-013-swap |
 | K-014 | OOM killer | P0 | K-013 | M | REVIEW | kernel/K-014-oom |
 | K-015 | Resource manager and wait queues | P0 | K-004 | M | REVIEW | kernel/K-015-resources |

@@ -85,8 +85,8 @@
 | U-019 | App-to-process lifecycle and terminated overlay | P0 | U-005, U-007–U-011 | M | DONE | ui/U-019-app-lifecycle |
 | U-020 | Responsive layout and accessibility | P1 | U-006, U-012 | M | DONE | ui/U-020-responsive-a11y |
 | U-021 | UI tests and visual polish | P1 | U-019 | L | DONE | ui/U-021-tests-polish |
-| U-022 | Real kernel integration | P0 | K-021, U-019 | L | TODO | — |
-| U-023 | Deployment, demo polish, release | P0 | U-022, K-021 | M | TODO | — |
+| U-022 | Real kernel integration | P0 | K-021, U-019 | L | REVIEW | chore/complete-v1 |
+| U-023 | Deployment, demo polish, release | P0 | U-022, K-021 | M | REVIEW | chore/complete-v1 |
 
 **Total:** 23 tasks. P0 count: 21. U-020, U-021, U-023 are required for release quality even where marked P1.
 

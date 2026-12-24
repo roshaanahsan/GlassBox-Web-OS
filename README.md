@@ -5,8 +5,11 @@
 GlassBox Web OS is a browser-based simulated operating system built for an Operating Systems course project. It has a desktop, five real simulated processes, a deterministic kernel, and an **X-Ray panel** that shows every scheduling, memory, and deadlock decision as it happens.
 
 **Repository:** https://github.com/roshaanahsan/GlassBox-Web-OS
-**Status:** Documentation baseline complete — implementation starts at M0.
+**Live site:** https://roshaanahsan.github.io/GlassBox-Web-OS/ (after the first deployment from `main`)  
+**Status:** All 45 planned tasks are implemented.
 **Stack:** React · TypeScript · Vite · Vitest · CSS Modules · static hosting.
+
+![Desktop with Terminal, File Explorer and Notepad open beside the X-Ray panel](docs/images/desktop.png)
 
 ---
 
@@ -39,25 +42,11 @@ The full three-minute script is in [`docs/PRD.md`](docs/PRD.md) §12.
 
 ---
 
-## Screens (planned)
+## Screens
 
-```text
-┌───────────────────────────────────────────────┬──────────────────────────┐
-│  Desktop                                      │  X-Ray                   │
-│                                               │                          │
-│   ┌─────────────┐   ┌─────────────┐           │  CPU timeline            │
-│   │  Terminal   │   │  Notepad    │           │  ███ ██ █ ████ █         │
-│   └─────────────┘   └─────────────┘           │                          │
-│                                               │  Memory  █████████░░░    │
-│   ┌─────────────┐   ┌─────────────┐           │  Swap    ███░░░░░░░░░    │
-│   │  Files      │   │ Task Manager│           │                          │
-│   └─────────────┘   └─────────────┘           │  States  ● ● ● ○ ○       │
-│                                               │  Deadlock graph          │
-│                                               │  Kernel log              │
-├───────────────────────────────────────────────┤                          │
-│  Start   Terminal  Notepad  Files   t=128     │  USER   ⏸  ▶  ⚡  Reset  │
-└───────────────────────────────────────────────┴──────────────────────────┘
-```
+| Memory leak: frames full, pages moving to swap | Deadlock, night theme: the cycle in red |
+|---|---|
+| ![Memory panel with sixteen full frames](docs/images/memory.png) | ![Deadlock graph showing two processes waiting on each other](docs/images/deadlock-night.png) |
 
 ---
 
@@ -87,72 +76,35 @@ Read in this order.
 
 ---
 
-## Team and ownership
+## Team
 
-| Role | Owns | Person |
-|---|---|---|
-| Repository Owner | GitHub settings, branch protection, release | Roshaan Ahsan |
-| UI Owner | `src/ui/**`, `src/apps/**`, `src/runtime/**`, `src/styles/**`, `src/mocks/**`, UI tests | Roshaan Ahsan |
-| Kernel Owner | `src/kernel/**`, kernel and integration tests | Azaz Haider Naqvi |
-
-Both owners review shared contracts and each other's PRs. Role assignment is recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md) (D-038).
-
-### How we work
-
-- One public repo, one protected `main` (protection is enabled during M0 setup).
-- Short-lived branches, one task per branch, one task per AI session.
-- Pull before a task, push after a task, merge small PRs frequently.
-- Folder ownership prevents conflicts; shared contracts use a dedicated `contract/` PR.
-- Each owner writes only their own task file, log, and outbox.
-- The two AI sessions do not share context — the repository is the shared memory.
-- `/build` runs the whole task loop and stops at the pull request.
-
-Full protocol: [`docs/WORKFLOW.md`](docs/WORKFLOW.md).
+| Person | Work |
+|---|---|
+| Roshaan Ahsan | Repository owner; desktop, apps, X-Ray panel, runtime; integration, release, and maintenance of the whole project |
+| Azaz Haider Naqvi | Kernel: processes, schedulers, memory, deadlock, file system, system calls, chaos scenarios |
 
 ---
 
 ## Repository structure
 
 ```text
-.
-├── AGENTS.md                  # AI rules (binding)
-├── README.md
-├── .opencode/
-│   └── commands/
-│       └── build.md           # /build autopilot command
-├── scripts/
-│   ├── ai-start.ps1           # safety gate + sync
-│   └── ai-finish.ps1          # checks + commit + push
-├── docs/
-│   ├── PRD.md
-│   ├── FEATURES.md
-│   ├── ARCHITECTURE.md
-│   ├── INTERFACES.md
-│   ├── OS_CONCEPTS.md
-│   ├── WORKFLOW.md
-│   ├── AUTOPILOT.md
-│   ├── DECISIONS.md
-│   ├── tasks/
-│   │   ├── kernel.md
-│   │   └── ui.md
-│   ├── logs/
-│   │   ├── kernel.md
-│   │   └── ui.md
-│   └── requests/
-│       ├── from-kernel.md
-│       └── from-ui.md
-└── (application scaffold — M0)
+src/
+  kernel/     simulated kernel; pure TypeScript, no DOM, no clock
+  runtime/    clock driver and React bindings
+  shared/     contract types and constants used by both sides
+  ui/         desktop, windows, X-Ray panel, components, artwork
+  apps/       terminal, notepad, calculator, files, task-manager
+  mocks/      mock kernel for UI tests
+  styles/     design tokens and global styles
+tests/        kernel, contract, integration, and UI tests
+docs/         specification, decisions, task boards, logs
 ```
-
-Planned application structure is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) §5.
 
 ---
 
 ## Getting started
 
-The application scaffold does not exist yet. It is the first task (K-001 / U-001).
-
-Once M0 is merged:
+Needs Node.js 20 or newer.
 
 ```powershell
 git clone https://github.com/roshaanahsan/GlassBox-Web-OS.git
@@ -161,42 +113,40 @@ npm install
 npm run dev
 ```
 
-Planned scripts:
-
 | Command | Purpose |
 |---|---|
-| `npm run dev` | Vite development server |
-| `npm run build` | Production static build |
-| `npm run preview` | Preview the production build |
-| `npm run typecheck` | TypeScript, no emit |
+| `npm run dev` | Development server |
+| `npm test` | All tests |
+| `npm run typecheck` | TypeScript check |
 | `npm run lint` | ESLint |
-| `npm test` | Vitest |
-| `npm run test:coverage` | Coverage report |
+| `npm run build` | Production build in `dist/` |
+| `npm run preview` | Serve the production build, also the offline backup for the demo |
+
+### Keyboard
+
+| Key | Action |
+|---|---|
+| `P` | Pause or resume |
+| `.` | Step one tick while paused |
+| `X` | Show or hide X-Ray |
+| `?` | Open the guide |
+
+### Deployment
+
+`.github/workflows/deploy.yml` tests, builds, and publishes every push to `main`. Once, in the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**.
 
 ---
 
-## How to drive an AI session
+## Demo checklist
 
-Type one command in OpenCode:
-
-```text
-/build
-```
-
-The AI syncs `main`, picks the next eligible task from your board, builds it, runs the checks, pushes a branch, opens a PR, updates the task file and log, and stops. It never merges.
-
-If the role cannot be inferred from `git config user.name`, use:
-
-```text
-/build ui
-/build kernel
-```
-
-The full protocol is in [`docs/AUTOPILOT.md`](docs/AUTOPILOT.md). The manual fallback is the same one-task prompt:
-
-> You are the **Kernel Owner**. Read `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/INTERFACES.md`, and `docs/tasks/kernel.md`. Work on **K-004 only**. Branch: `kernel/K-004-process-manager`. Do not edit UI files or shared contracts. Run typecheck, lint, tests, and build. Update the task file and log, push, and open a PR.
-
-Do the same for the UI Owner with `docs/tasks/ui.md`. The assistant must stop at the end of that task.
+1. Open the site and let it boot. The day theme reads best on a projector.
+2. Open all five apps from the dock. Point at the memory frames filling in each app's colour.
+3. Change the scheduler to **Priority**. Read the reason in the kernel log.
+4. Press **Memory Leak** and drag **Speed** to 8×. Swap starts within seconds; the kernel kills the leak after about half a minute.
+5. Set the speed back to 1× and press **Force Deadlock**. The graph turns red, freezes for three ticks, then recovers.
+6. In Terminal, run `ps`, then `kill <pid>`. The window reports that its process ended.
+7. Press `P`, then `.` a few times to move one tick at a time.
+8. Press **Reset simulation** to start clean.
 
 ---
 
@@ -227,20 +177,6 @@ Do the same for the UI Owner with `docs/tasks/ui.md`. The assistant must stop at
 Built as the Operating Systems semester project for BSc Computer Engineering, Bahauddin Zakariya University, Multan. The source proposal is *“WebOS with X-Ray Mode.”*
 
 The project is a **simulation**. Its value is the real algorithms and the visibility of their decisions — not hardware fidelity. See [`docs/OS_CONCEPTS.md`](docs/OS_CONCEPTS.md) §15 for the exact distinction.
-
----
-
-## Status
-
-| Milestone | Deliverable | State |
-|---|---|---|
-| M0 | Docs, contracts, scaffold, CI, protection | Docs complete; scaffold next |
-| M1 | Kernel core + desktop | Not started |
-| M2 | Scheduling complete | Not started |
-| M3 | Memory | Not started |
-| M4 | Deadlock | Not started |
-| M5 | Chaos and integration | Not started |
-| M6 | Polish, deployment, viva | Not started |
 
 ---
 

@@ -418,16 +418,28 @@
 
 ---
 
+## 2026-12-25 — Completion session (kernel)
+
+- **Branch:** `chore/complete-v1`
+- **Owner note:** Roshaan now maintains both sides (D-040).
+- **Done:** Brought K-013 to K-022 together on one branch on top of `main` (`d84ea52`).
+- **Fixed:** `read`/`write` failed unless the caller was RUNNING (D-043). A process OOM-killed during its own page fault kept executing that tick. A lone memory leak stalled at 16 frames (D-045).
+- **Tests:** Regression tests for each fix; removed the mock fixture tolerance from the shared invariant checker (K2U-005).
+- **Contract:** unchanged, v1.0.0.
+- **Next:** Merge the pull request to `main`, set Pages to "GitHub Actions", run the demo on the live URL, then tag `v0.1.0-demo`.
+
+---
+
 ## 3. Current state
 
 | Item | Value |
 |---|---|
-| Current milestone | M0 — Foundation |
-| Kernel task in progress | K-022 — `REVIEW` (`kernel/K-022-polish`, stacked on #58) |
-| Last merged kernel PR | #27 — K-006 (`428fab6`) |
-| Next kernel task | None — all 22 kernel tasks implemented; awaiting UI review/merge of #31–#43, #55, #57, #58, #59 |
-| Open kernel requests | K2U-003 (P2), K2U-005 (P2), K2U-006 (P1), K2U-007 (P0) |
-| Known blockers | #31–#43, #55, #57, #58, and #59 each need one UI review from Roshaan plus a write-access approval; merge one at a time in order |
+| Current milestone | M6 — Release; all 45 tasks implemented on `chore/complete-v1`, awaiting merge |
+| Kernel task in progress | None — K-013–K-022 in review on `chore/complete-v1` |
+| Last merged kernel PR | #37 — K-012 (`d84ea52`) |
+| Next kernel task | None |
+| Open kernel requests | None |
+| Known blockers | None |
 
 Update this table at the end of every session.
 
@@ -437,6 +449,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land the stack in order — #31 (K-006 closeout) through #43 (K-018 file system), #55 (K-019 syscall layer), #57 (K-020 chaos), #58 (K-021 integration), then #59 (K-022 performance/polish). Kernel board is 22/22 implemented; `main` is `62938d1` until #31 merges.
+> Next: merge `chore/complete-v1` to `main`, enable GitHub Pages, rehearse the demo on the live URL, and tag `v0.1.0-demo`.
 
 If you are mid-task, say exactly where you stopped and what remains.

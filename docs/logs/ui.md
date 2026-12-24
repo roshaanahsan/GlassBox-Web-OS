@@ -454,19 +454,31 @@
 
 ---
 
+## 2026-12-25 — Completion session (ui)
+
+- **Branch:** `chore/complete-v1`
+- **Owner note:** Roshaan now maintains both sides (D-040).
+- **Done:** U-022 and U-023 work: new visual design with day and night themes, menu bar, dock, guide, keyboard shortcuts, redrawn X-Ray panel and five apps, real-kernel desktop tests, GitHub Pages workflow, README.
+- **Fixed:** Minimising a window lost its contents. X-Ray, Terminal, and Task Manager showed "CPU idle" on ticks that did work. PID 1 could not be killed (D-044). The X-Ray drawer covered small screens at start.
+- **Performance:** The desktop layout no longer re-renders on every tick; only panels that show kernel data do.
+- **Contract:** unchanged, v1.0.0.
+- **Next:** Merge the pull request to `main`, set Pages to "GitHub Actions", run the demo on the live URL, then tag `v0.1.0-demo`.
+
+---
+
 ## 3. Current state
 
 | Item | Value |
 |---|---|
-| Current milestone | M4 — Interaction (UI); kernel PR stack #38–#43, #55, #57–#59 open |
-| Overall completion | UI 21/23 tasks (91%); kernel 12/22 merged (22/22 implemented on branches); 33/45 merged (73%) |
+| Current milestone | M6 — Release; all 45 tasks implemented on `chore/complete-v1`, awaiting merge |
+| Overall completion | 45/45 tasks implemented; 33/45 merged to `main` |
 | Last merged UI PR | #62 — docs closeout (`fcebe8b`); fixture fix #60 (`a51cf8f`) |
-| UI task in progress | None — U-021 merged; U-022 waits on K-021 |
-| Kernel state | K-001–K-012 merged (`d84ea52`); #38 `dirty`/waiting rebase; #39–#43, #55, #57–#59 approved/clean on parent branches |
-| PR stack | #32–#37 merged; #38 retargeted to `main` but dirty; #39–#43, #55, #57–#59 clean, green, approved, base is parent kernel branch |
-| Next UI task | U-022 — Real kernel integration, blocked by K-021 |
-| Open UI requests | U2K-006 — unblock kernel PR stack and continue to K-022; U2K-007 — K2U-005 fixture fix ready for tolerance removal |
-| Known blockers | #38–#43, #55, #57–#59 cannot land until Azaz rebases each branch onto updated `main` in order |
+| UI task in progress | U-022, U-023 in review |
+| Kernel state | K-001–K-012 merged; K-013–K-022 on `chore/complete-v1` |
+| PR stack | #38–#43, #55, #57–#59 are contained in `chore/complete-v1` |
+| Next UI task | None — release steps only |
+| Open UI requests | None |
+| Known blockers | None |
 
 Update this table at the end of every session.
 
@@ -476,6 +488,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: build U-022 (Real kernel integration) once K-021 is DONE; review/merge #38 when Azaz rebases it onto `d84ea52`, then sync #39–#59 in order and merge the held UI docs PR.
+> Next: merge `chore/complete-v1` to `main`, enable GitHub Pages, rehearse the demo on the live URL, and tag `v0.1.0-demo`.
 
 If you are mid-task, say exactly where you stopped and what remains.
