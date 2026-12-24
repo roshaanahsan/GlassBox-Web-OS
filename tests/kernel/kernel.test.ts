@@ -145,12 +145,17 @@ describe("createKernel", () => {
     expect(snapshot.kernel.scheduler.quantumTicks).toBe(2);
   });
 
-  it("returns NOT_IMPLEMENTED from actions owned by later tasks", () => {
+  it("rejects chaos injection before boot", () => {
     const kernel = createKernel();
 
-    expect(kernel.injectChaos("fork-bomb")).toMatchObject({
-      ok: false,
-      error: { code: "NOT_IMPLEMENTED" },
-    });
+    for (const kind of ["memory-leak", "fork-bomb", "force-deadlock"] as const) {
+      expect(kernel.injectChaos(kind)).toMatchObject({
+        ok: false,
+        error: { code: "INVALID_STATE" },
+      });
+    }
+
+    expect(kernel.getEvents()).toEqual([]);
+    expect(kernel.getSnapshot().kernel.processes).toEqual([]);
   });
 });

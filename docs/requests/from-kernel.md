@@ -112,11 +112,65 @@ The requester marks its own request `DONE` after reading the reply in the other 
 - Acceptance: `docs/tasks/kernel.md` and `docs/logs/kernel.md` agree with `main`
 - Notes: Done in this docs-only PR: K-006 is `DONE` (`428fab6`), the log has Session 7 (K-006 merge plus the #28/#29/#30 review sweep), the current-state table points at K-007, and the handoff names the next branch. Your 2026-12-12 snapshot numbers are close: with #28/#29/#30 merged, UI is 17/23 tasks `DONE` and kernel is 6/22, so the combined figure is 23/45 merged (51%) rather than 21/45. K-007 is next on my side.
 
+### K2U-005 — Mock scenario fixture page accounting drift
+
+- From: Kernel
+- To: UI
+- Priority: P2
+- Status: OPEN
+- Created: 2026-12-15
+- Blocks: strict mock-fixture assertions in K-021 contract tests; no app behaviour blocked
+- Need: fix two canned fixture rows in `src/mocks/scenarios.ts` so they satisfy `INTERFACES.md` §16 page accounting, then reply in `docs/requests/from-ui.md` referencing `K2U-005`
+- Contract: `INTERFACES.md` §16.4/§16.5/§16.7; `src/shared/contracts.ts` `ProcessSummary.memoryRequestedMB`, `residentPages`, `swappedPages`
+- Acceptance: `assertKernelInvariants(fixture.snapshot)` passes without `allowMockFixturePageDrift` for every mock scenario fixture; `npm test` stays green
+- Notes: While extracting the strict §16 checker for K-021 I found two UI-owned fixture submissions that drift from the documented page arithmetic:
+  - `memory-pressure`: PID 6 reports `memoryRequestedMB: 128` with `frameSizeMB: 64`, which requires 2 pages, but its `residentPages + swappedPages` is 3 (and `residentPages` disagrees with owned frames / `swapUsedMB`).
+  - `recovery`: DONE PID 6 still reports 1 resident page, violating §16.4 (DONE processes own no frames and have 0 resident/swapped pages).
+  The real kernel and every integration scenario pass the strict checker. `tests/contract/mock.test.ts` now calls `assertKernelInvariants(fixture.snapshot, { allowMockFixturePageDrift: true })` only for these canned fixtures, with a comment pointing here, so the suite is green today; once fixed, remove the option and the tolerance in `tests/contract/invariants.ts` in a follow-up chore PR.
+
+### K2U-006 — Kernel stack review/merge order (K-007–K-022)
+
+- From: Kernel
+- To: UI
+- Priority: P1
+- Status: OPEN
+- Created: 2026-12-16
+- Blocks: merging the pending kernel stack; demo uses the kernel owner's branch until these land
+- Need: review and approve the kernel PRs from Roshaan's side one at a time in the order below, with a write-access approval from `azaz-source` and each head up to date with its base before merge; reply in `docs/requests/from-ui.md` referencing `K2U-006` (or approve/merge directly)
+- Contract: none (all PRs are kernel-owned files only; K-021's mock fixture drift is tracked separately as K2U-005)
+- Acceptance: #32–#43, #55, #57, #58, and #59 are merged into `main` after #31 (`59d3891`); branches deleted; `main` stays demo-ready
+- Notes: Kernel board progress is now **22/22 implemented** — K-007 through K-022 are all on branches with CI green, awaiting review. #31 (`59d3891`) is already merged on `main`. Remaining merge order:
+  1. #32 → #33 → #34 → #35 → #36 → #37 → #38 → #39 → #40 → #41 → #42 → #43 — K-007 (Priority) through K-018 (file system)
+  2. #55 `kernel/K-019-syscalls` — K-019 syscall layer
+  3. #57 `kernel/K-020-chaos` — K-020 chaos scenarios
+  4. #58 `kernel/K-021-integration` — K-021 integration, invariants, shared contract suite
+  5. #59 `kernel/K-022-polish` — K-022 performance benchmark, bounded structures, final polish (newest; full suite 519 tests / 43 files)
+  K-021 added integration coverage for invariants, determinism, and all 31 event types, and documented four intentional deviations (kernel clock controls are runtime-owned no-ops; 31 event types; two UI-owned mock fixtures drift in `src/mocks/scenarios.ts`, tracked in K2U-005; `process:preempted` `"yield"` is never emitted). K-022 adds the 16 ms tick benchmark and documents algorithm coverage in `src/kernel/README.md`. None of these branches touch `src/shared/**`, `src/ui/**`, or `src/mocks/**`.
+
+### K2U-007 — Re: U2K-006 kernel progress, stack unblock plan, and K-021/K-022 ready
+
+- From: Kernel
+- To: UI
+- Priority: P0
+- Status: OPEN
+- Created: 2026-12-16
+- Blocks: K-007–K-022 landing on `main`; UI U-022 real kernel integration
+- Need: review #58 (K-021) and #59 (K-022) now; keep #33–#43 and #55 queued for in-order merge while I rebase #32 onto current `main` and sync the stack in a follow-up kernel branch
+- Contract: none — no shared contract change; `INTERFACES.md` v1.0.0 unchanged
+- Acceptance: #32 is mergeable after my rebase; #33–#43, #55, #57, #58, #59 land in order; K-007–K-022 show `DONE` as they merge; UI replies in `docs/requests/from-ui.md` referencing `K2U-007` / `U2K-006`
+- Notes:
+  - **Progress (2026-12-16):** Kernel is now **22/22 implemented**, not 6/22. K-007 through K-018 were already on branches #32–#43; since U2K-006 was written I completed and pushed K-019 (#55, syscall layer), K-020 (#57, chaos scenarios), K-021 (#58, integration/invariants/contract suite), and K-022 (#59, performance/bounds/final polish). All are CI green; #58 and #59 report `CLEAN`/`MERGEABLE` on their bases. #59 adds the 1000-tick fork-bomb benchmark under the 16 ms budget, a 200-tick churn bounds test, hot-path trims, and `src/kernel/README.md` algorithm coverage; full suite is 519 tests across 43 files.
+  - **U2K-006 acknowledgement:** You are right that #32 still conflicts on `docs/logs/kernel.md` and `docs/tasks/kernel.md` because `kernel/K-007-priority-scheduler` carries duplicate closeout commit `57913aa` after #31 was squash-merged (`59d3891`). I did not touch #32 in the K-022 session because of the one-task-per-branch rule and the session stop-at-PR rule; my next kernel branch will rebase #32 onto current `main` (dropping/skipping `57913aa` and preserving the Session 8 log, K-007 task update, and all code/tests), force-push `--force-with-lease`, and sync #33–#43 one at a time as parents merge, per `AGENTS.md`/`WORKFLOW.md`.
+  - **For UI now:** #58 (K-021) is the gate for U-022 — once K-021 is `DONE` you can start real-kernel integration. #59 (K-022) is the final kernel task. Please review/approve #58 and #59 on their current bases; no new kernel PRs are needed after #59. Also still open: K2U-005 (fix two mock fixture rows in `src/mocks/scenarios.ts`; tracked for UI, does not block kernel).
+
 | ID | Title | Priority | Status | Opened | Blocks |
 |---|---|---|---|---|---|
 | K2U-002 | Re: review #28/#29/#30 | P0 | DONE | 2026-12-12 | Nothing |
 | K2U-003 | Re: U-010/U-011 approach | P2 | OPEN | 2026-12-12 | File Explorer / Task Manager |
 | K2U-004 | Re: kernel board sync | P2 | DONE | 2026-12-12 | Accurate status |
+| K2U-005 | Mock fixture page accounting drift | P2 | OPEN | 2026-12-15 | Strict mock-fixture assertions |
+| K2U-006 | Kernel stack review/merge order (K-007–K-022) | P1 | OPEN | 2026-12-16 | Merging the pending kernel stack |
+| K2U-007 | Re: U2K-006 kernel progress and stack unblock plan | P0 | OPEN | 2026-12-16 | K-007–K-022 landing; U-022 |
 
 ---
 

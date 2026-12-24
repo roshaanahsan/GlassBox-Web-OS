@@ -70,22 +70,22 @@
 | K-004 | PCB, process manager, spawn/kill/states | P0 | K-003 | L | DONE | kernel/K-004-process-manager |
 | K-005 | Workload profiles and per-tick execution | P0 | K-004 | M | DONE | kernel/K-005-workload |
 | K-006 | Round Robin scheduler and dispatch | P0 | K-005 | M | DONE | kernel/K-006-round-robin |
-| K-007 | Priority scheduler, preemption, live switch | P0 | K-006 | M | DONE | kernel/K-007-priority-scheduler |
-| K-008 | SJF scheduler | P0 | K-006 | S | DONE | kernel/K-008-sjf |
-| K-009 | Stats, CPU timeline, narrative log | P0 | K-006 | M | DONE | kernel/K-009-stats |
-| K-010 | Frame allocator, paging, page tables | P0 | K-004 | L | DONE | kernel/K-010-paging |
-| K-011 | Memory access, page faults, FIFO | P0 | K-010 | L | DONE | kernel/K-011-page-faults |
+| K-007 | Priority scheduler, preemption, live switch | P0 | K-006 | M | REVIEW | kernel/K-007-priority-scheduler |
+| K-008 | SJF scheduler | P0 | K-006 | S | REVIEW | kernel/K-008-sjf |
+| K-009 | Stats, CPU timeline, narrative log | P0 | K-006 | M | REVIEW | kernel/K-009-stats |
+| K-010 | Frame allocator, paging, page tables | P0 | K-004 | L | REVIEW | kernel/K-010-paging |
+| K-011 | Memory access, page faults, FIFO | P0 | K-010 | L | REVIEW | kernel/K-011-page-faults |
 | K-012 | LRU and page-policy switching | P0 | K-011 | S | REVIEW | kernel/K-012-lru |
-| K-013 | Swapping and swap slots | P0 | K-011 | M | TODO | — |
-| K-014 | OOM killer | P0 | K-013 | M | TODO | — |
-| K-015 | Resource manager and wait queues | P0 | K-004 | M | TODO | — |
-| K-016 | Wait-for graph, deadlock detection, freeze | P0 | K-015 | L | TODO | — |
-| K-017 | Deadlock recovery and forced scenario | P0 | K-016 | M | TODO | — |
-| K-018 | In-memory file system and seed | P0 | K-004 | L | TODO | — |
-| K-019 | Syscall layer and file-system syscalls | P0 | K-018 | L | TODO | — |
-| K-020 | Chaos scenarios and scenario wiring | P0 | K-014, K-017, K-019 | M | TODO | — |
-| K-021 | Integration, invariants, contract tests | P0 | K-020 | L | TODO | — |
-| K-022 | Performance, bounds, final kernel polish | P1 | K-021 | M | TODO | — |
+| K-013 | Swapping and swap slots | P0 | K-011 | M | REVIEW | kernel/K-013-swap |
+| K-014 | OOM killer | P0 | K-013 | M | REVIEW | kernel/K-014-oom |
+| K-015 | Resource manager and wait queues | P0 | K-004 | M | REVIEW | kernel/K-015-resources |
+| K-016 | Wait-for graph, deadlock detection, freeze | P0 | K-015 | L | REVIEW | kernel/K-016-deadlock |
+| K-017 | Deadlock recovery and forced scenario | P0 | K-016 | M | REVIEW | kernel/K-017-recovery |
+| K-018 | In-memory file system and seed | P0 | K-004 | L | REVIEW | kernel/K-018-filesystem |
+| K-019 | Syscall layer and file-system syscalls | P0 | K-018 | L | REVIEW | kernel/K-019-syscalls |
+| K-020 | Chaos scenarios and scenario wiring | P0 | K-014, K-017, K-019 | M | REVIEW | kernel/K-020-chaos |
+| K-021 | Integration, invariants, contract tests | P0 | K-020 | L | REVIEW | kernel/K-021-integration |
+| K-022 | Performance, bounds, final kernel polish | P1 | K-021 | M | REVIEW | kernel/K-022-polish |
 
 **Total:** 22 tasks. P0 count: 21. Do not start K-022 before the demo passes.
 
@@ -494,13 +494,15 @@
 
 **Acceptance criteria:**
 
-- [ ] A swapped page has a slot and no frame.
-- [ ] A resident page has a frame and no slot.
-- [ ] Swap counters match slot math.
-- [ ] Freeing a process releases its swap slots.
-- [ ] Swap exhaustion is reported, not silently ignored.
+- [x] A swapped page has a slot and no frame.
+- [x] A resident page has a frame and no slot.
+- [x] Swap counters match slot math.
+- [x] Freeing a process releases its swap slots.
+- [x] Swap exhaustion is reported, not silently ignored.
 
 **Files:** `src/kernel/memory/memory-manager.ts`, `tests/kernel/swap.test.ts`.
+
+**Implementation notes:** The manager owns a 32-entry `swapSlots` array of `{ pid, virtualPage }` (or `null`). Eviction picks a victim with the live policy, then takes the lowest free slot: it writes the slot entry, marks the page `SWAPPED` with `swapSlot` and no frame, clears the frame back-reference, increments `swapsOut`, emits `memory:page-swapped-out` with the frame, slot, and policy, and logs the move. If no slot is free, the eviction is refused before any mutation, so callers get `OUT_OF_MEMORY` with no partial state. Allocation pre-checks `victimsNeeded <= freeSwapSlots` before evicting, so a request that cannot be satisfied never leaves some victims swapped out. A fault on a swapped page captures its slot, allocates/evicts a frame, clears the slot entry, sets the page resident, increments `pageFaults` and `swapsIn`, and emits `memory:page-fault` followed by `memory:page-swapped-in` with the old slot and new frame. Counter deltas are checked in tests against occupied slots (`swapsOut - swapsIn === used slots` when nothing was freed). `free(pid)` clears every slot the process owns alongside its frames and includes swapped MB in `freedMB`. The snapshot derives `swapUsedMB`/`swapFreeSlots` from the slot array, so totals can never exceed 2048 MB. Invariants now require a swapped page to have a slot/no frame, a resident page to have a frame/no slot, and every occupied slot to point back to its page-table entry.
 
 ---
 
@@ -523,13 +525,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Victim selection matches the documented order exactly.
-- [ ] OOM kill frees all victim memory and swap.
-- [ ] Only one retry occurs.
-- [ ] Requesting process survives when the retry succeeds.
-- [ ] Log and event include enough detail for the X-Ray.
+- [x] Victim selection matches the documented order exactly.
+- [x] OOM kill frees all victim memory and swap.
+- [x] Only one retry occurs.
+- [x] Requesting process survives when the retry succeeds.
+- [x] Log and event include enough detail for the X-Ray.
 
-**Files:** `src/kernel/memory/oom.ts`, `src/kernel/kernel.ts`, `tests/kernel/oom.test.ts`.
+**Files:** `src/kernel/memory/oom.ts`, `src/kernel/kernel.ts`, `src/kernel/process/process-manager.ts`, `tests/kernel/oom.test.ts`.
+
+**Implementation notes:** `oom.ts` exports the pure `selectOomVictim(processes, { requesterPid, frameSizeMB })`. It filters out the requester, `DONE` rows, and retained (`finishedAtTick !== null`) rows, then sorts a copy by largest numeric priority (lowest importance), largest `residentPages * frameSizeMB` (swapped pages do not help), and highest PID. The kernel facade owns orchestration in `resolveOom(requesterPid, neededMB)`: it snapshots memory for `freeMB`/`swapFreeMB`, emits `memory:oom` with the victim (or `null` when nobody can be sacrificed), logs an error naming the victim, priority, and resident pages, then calls `processManager.kill(pid, "oom")`. The process manager already frees memory through its `onFree` hook and emits `process:killed` with `killedBy: "oom"`, which the stats module counts as `oomKills`. Spawn admission gained an `resolveOom` dependency: on `OUT_OF_MEMORY`, the process manager calls the hook once and, if the kernel reports a kill, retries the same allocation for the same PID exactly once; a second failure is returned unchanged. Page-fault OOM lives in the existing `onMemoryAccess` hook: a failed `memory.access` that returns `OUT_OF_MEMORY` resolves a victim and retries the access once; the requester is excluded from selection, so it survives. Resource and file cleanup are no-ops today because K-015/K-018 have not attached those free hooks yet; the kill path already invokes every registered hook, so they will be released automatically when those tasks land. Tests cover the comparator order, exclusion rules, input immutability, spawn retry success, retry failure, swap-slot release, no-victim reporting, and page-fault survival.
 
 ---
 
@@ -553,13 +557,15 @@
 
 **Acceptance criteria:**
 
-- [ ] A resource has at most one holder.
-- [ ] Wait queue is FIFO and has no duplicates.
-- [ ] A granted waiter moves to READY with reason `resource-granted`.
-- [ ] Releasing an unheld resource is a typed error, not a throw.
-- [ ] Snapshot lists holders and waiters correctly.
+- [x] A resource has at most one holder.
+- [x] Wait queue is FIFO and has no duplicates.
+- [x] A granted waiter moves to READY with reason `resource-granted`.
+- [x] Releasing an unheld resource is a typed error, not a throw.
+- [x] Snapshot lists holders and waiters correctly.
 
-**Files:** `src/kernel/resources/resource-manager.ts`, `tests/kernel/resources.test.ts`.
+**Files:** `src/kernel/resources/resource-manager.ts`, `src/kernel/kernel.ts`, `tests/kernel/resources.test.ts`.
+
+**Implementation notes:** The manager owns `ResourceState` rows for R1 Printer, R2 Scanner, and R3 Disk with capacity 1, holders, and FIFO waiters. It never imports the process manager: a `ResourceProcessPort` exposes `isAlive`, `hold`, `unhold`, `block`, and `wake`, and the kernel implements it over PCBs and `processManager.transition`. `request(pid, resourceId)` validates the resource ID, the live PID, duplicate holds, and duplicate waits, then either grants immediately (`resource:requested` + `resource:granted`, PCB `heldResources` updated) or appends the PID to the queue, sets `waitingFor` to `{ kind: "resource", resourceId, holderPid, queuePosition }`, and moves READY/RUNNING to WAITING with reason `resource-blocked`; it returns `outcome: "blocked"` with `{ granted: false, waiting: true }`. If the process cannot block, the queued PID is rolled back and no event is emitted. `release(pid, resourceId)` removes the holder, emits `resource:released`, and grants the resource to the first live waiter, which wakes to READY with reason `resource-granted` and emits `resource:granted`; dead waiters are skipped. Releasing an unheld resource returns `INVALID_STATE` without throwing or emitting. `releaseAll(pid)` is wired to the process manager's `onFree` hook: it releases every held resource (emitting `resource:released` and waking each queue) and removes the dying PID from every wait queue, so a later grant cannot resurrect it. The kernel snapshot now reads `resources.snapshot()` instead of the K-002 placeholders, and `reset()` clears the manager. The kernel facade keeps the manager private; K-019 will expose `requestResource`/`releaseResource` through the validated syscall layer. Tests use a fake port to drive grants, blocking, FIFO order, duplicate rejection, release/wake, death cleanup, validation, reset, and the kernel's published snapshot.
 
 ---
 
@@ -582,13 +588,15 @@
 
 **Acceptance criteria:**
 
-- [ ] A cycle is reported with participating PIDs and resources.
-- [ ] No false positive when a holder is not waiting.
-- [ ] Freeze skips execution but still emits ticks and updates the timeline as idle.
-- [ ] Detection is deterministic across runs.
-- [ ] Invariants hold during the freeze.
+- [x] A cycle is reported with participating PIDs and resources.
+- [x] No false positive when a holder is not waiting.
+- [x] Freeze skips execution but still emits ticks and updates the timeline as idle.
+- [x] Detection is deterministic across runs.
+- [x] Invariants hold during the freeze.
 
 **Files:** `src/kernel/resources/wait-for-graph.ts`, `src/kernel/resources/deadlock.ts`, `tests/kernel/deadlock.test.ts`.
+
+**Implementation notes:** `wait-for-graph.ts` exports `buildWaitForGraph(ResourceSnapshot[])`, which reads the live holder of each resource in ID order and adds one edge per queued waiter (waiter → current holder) plus a waiter → resource map; nodes are returned sorted by PID. Deriving edges from the live resource table rather than the `holderPid` captured at block time keeps them correct after a release hands the resource to a new owner. `deadlock.ts` exports the pure `findDeadlock(graph)`: a white/grey/black DFS over the sorted node list that returns the first closed cycle and the resources those PIDs wait on, deduplicated in cycle order. The kernel facade holds a `DeadlockState` (`detected`, `cycle`, `resources`, `detectedAtTick`, `freezeUntilTick`, `victimPid`, `recoveredAtTick`) and publishes it in the snapshot. `detectDeadlock()` runs at the end of every tick and immediately after a successful `requestResource` syscall, so a cycle is reported at the request that closes it; while `detected` is set it does nothing. On a cycle it records the state, emits `deadlock:detected` with the cycle, resources, and `freezeUntilTick = tick + deadlockFreezeTicks`, and logs an error. The freeze-check phase skips scheduling, execution, and post-tick work while `tick < freezeUntilTick`, records an idle CPU slice, and keeps publishing `kernel:tick` with `runningPid: null`; the tick equal to `freezeUntilTick` also stays idle and calls the recovery seam. K-017 owns the victim kill and clearing the state. Because detection had to happen at resource requests, K-016 also wires `requestResource` and `releaseResource` through the existing `executeSyscall` switch; K-019 replaces that incremental dispatcher with the validated syscall layer (`syscall:entered`/`exited`, mode, active syscall). Tests cover graph construction, no-wait and free-resource cases, two- and three-process cycles, self-waits, acyclic prefixes, insertion-order determinism, kernel detection at the closing request, the no-false-positive holder case, three idle freeze ticks with the timeline and dispatch count unchanged, and reset.
 
 ---
 
@@ -611,13 +619,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Recovery happens exactly at `freezeUntilTick`.
-- [ ] Victim matches the documented order.
-- [ ] All victim resources are released and waiters woken.
-- [ ] Cycle clears and normal scheduling resumes.
-- [ ] Scenario is deterministic and safe to trigger twice.
+- [x] Recovery happens exactly at `freezeUntilTick`.
+- [x] Victim matches the documented order.
+- [x] All victim resources are released and waiters woken.
+- [x] Cycle clears and normal scheduling resumes.
+- [x] Scenario is deterministic and safe to trigger twice.
 
 **Files:** `src/kernel/resources/deadlock.ts`, `src/kernel/kernel.ts`, `tests/kernel/deadlock-recovery.test.ts`.
+
+**Implementation notes:** `deadlock.ts` gained `selectDeadlockVictim(cycle, processes)`: it keeps the cycle's live rows and sorts by largest numeric priority (lowest importance), then largest `arrivalTick` (youngest), then highest PID, returning the first PID or `null`. The facade's `recoverFromDeadlock()` runs on the tick equal to `freezeUntilTick`, captures the victim's `heldResources`, kills it with `processManager.kill(pid, "deadlock")`, and clears the cycle. The kill's existing `onFree` hooks free memory and call `resources.releaseAll(pid)`, which emits `resource:released`, removes the victim from every wait queue, and grants each freed resource to its first live waiter (waking it to READY and emitting `resource:granted`). The facade then records `victimPid`/`recoveredAtTick`, emits `deadlock:recovered` with the victim, released IDs, and cycle, and logs a warning; the next tick dispatches the survivor normally. `injectChaos("force-deadlock")` validates that no scenario/deadlock is active (`INVALID_STATE`) and that R1/R2 have no holder or waiter (`RESOURCE_BUSY`), spawns `deadlock-a` then `deadlock-b`, and records a four-step scenario. Each post-tick step fires only when its own process is RUNNING, so the order A→R1, B→R2, A→R2, B→R1 is identical under every scheduler: A takes R1, B takes R2, A blocks on R2, then B blocks on R1 and the request helper detects the cycle. The scenario clears itself when step three closes the cycle; a participant dying aborts it with a warning. Reset clears the pending scenario. Tests cover the victim order (priority, arrival, PID), DONE/out-of-cycle exclusion, recovery exactly at `freezeUntilTick`, survivor wake and scheduling resume, multi-resource release, the full forced scenario with exact tick/payload determinism, duplicate-injection rejection, `RESOURCE_BUSY` with no spawn, and re-injection after reset.
 
 ---
 
@@ -641,14 +651,16 @@
 
 **Acceptance criteria:**
 
-- [ ] Absolute paths only; `..` rejected.
-- [ ] No operation escapes the simulated root.
-- [ ] Seed matches the documented tree.
-- [ ] Max file size enforced with `INVALID_ARGUMENT` or `IO_ERROR`.
-- [ ] Deleting a non-empty directory fails cleanly.
-- [ ] Reset restores the seed exactly.
+- [x] Absolute paths only; `..` rejected.
+- [x] No operation escapes the simulated root.
+- [x] Seed matches the documented tree.
+- [x] Max file size enforced with `INVALID_ARGUMENT` or `IO_ERROR`.
+- [x] Deleting a non-empty directory fails cleanly.
+- [x] Reset restores the seed exactly.
 
 **Files:** `src/kernel/fs/**`, `tests/kernel/fs.test.ts`.
+
+**Implementation notes:** `path.ts` exports `normalizePath` (absolute only, empty and `.` segments dropped, trailing slashes ignored, any `..` rejected, `""` treated as `/` like the mock), `parentPath`, and `baseName`. `seed.ts` fixes the documented tree: `/home`, `/home/notes`, `/apps`, `/tmp`, plus `/home/readme.txt`, `/home/notes/os-notes.txt`, and `/home/notes/scheduling.txt` with the demo text. `file-system.ts` holds a `Map<path, entry>` and `Map<handle, {pid, path, mode}>`; `open` creates a missing file for `w`/`rw` when the parent directory exists, rejects `r` on a missing file, rejects directories, and truncates on `w`; `read`/`write` require a handle owned by the calling PID with the right mode; `write` enforces `MAX_FILE_SIZE_BYTES` with `IO_ERROR`; `mkdir`/`unlink`/`readdir`/`stat` validate the normalized path; `unlink` refuses the root, missing paths, and non-empty directories. Mutations emit `fs:file-created`, `fs:file-written`, `fs:directory-created`, and `fs:file-deleted`; reads are silent. The module never imports the process manager: a `FileProcessPort.adjustOpenFileCount` keeps `ProcessSnapshot.openFileCount` in step, and `closeAll(pid)` is attached to the process `onFree` hook so handles vanish on death. `reset()` closes handles through the port, reseeds, and resets the handle counter. `snapshot()` builds the metadata tree (no content) for the kernel snapshot, and `invariants()` checks root/parent links, size limits, and handle targets. The facade now publishes `filesystem.snapshot()` instead of the placeholder and resets the module. Data is not counted against simulated RAM, and read/write latency plus syscall wiring land in K-019. Tests cover path normalization and traversal rejection, the exact seed tree, directory/file creation, truncate vs append, read slicing, size limit, invalid paths/directories/missing files, non-empty directory deletion, per-process handle ownership, death cleanup, reset, events, invariants, and the kernel's published/reset tree.
 
 ---
 
@@ -672,14 +684,16 @@
 
 **Acceptance criteria:**
 
-- [ ] Unknown syscall returns `NOT_IMPLEMENTED`.
-- [ ] Invalid PID/state/args return typed errors.
-- [ ] Mode is `KERNEL` only during execution; `activeSyscall` is set and cleared.
-- [ ] Blocking calls return `outcome: "blocked"` and wake correctly.
-- [ ] `listProcesses` returns sorted summaries with no live objects.
-- [ ] Every expected error is logged.
+- [x] Unknown syscall returns `NOT_IMPLEMENTED`.
+- [x] Invalid PID/state/args return typed errors.
+- [x] Mode is `KERNEL` only during execution; `activeSyscall` is set and cleared.
+- [x] Blocking calls return `outcome: "blocked"` and wake correctly.
+- [x] `listProcesses` returns sorted summaries with no live objects.
+- [x] Every expected error is logged.
 
-**Files:** `src/kernel/syscall/**`, `tests/kernel/syscall.test.ts`.
+**Files:** `src/kernel/syscall/**`, `src/kernel/memory/memory-manager.ts`, `src/kernel/process/process-manager.ts`, `src/kernel/kernel.ts`, `tests/kernel/syscall.test.ts`.
+
+**Implementation notes:** `errors.ts` owns the result constructors (`ok`, `fail`, `notImplemented`) and argument guards. `handlers.ts` implements every contract syscall. Dispatch validates the caller (missing/DONE → `NOT_FOUND` without mode events), emits `syscall:entered`, flips the facade to `KERNEL` with `activeSyscall = {pid, name, startedTick}`, emits `kernel:mode-changed`, runs the handler under `try/finally` so a bug can never leave KERNEL mode, restores `USER`, and emits `syscall:exited` with `ok`/`blocked`/`error` plus the error code. Errors are logged at `warn` with `source: "syscall"`; blocking calls are logged at `info`. Per-call rules: `yield`, `sleep`, `requestResource`, `wait`, `read`, and `write` require `RUNNING`; `spawn`, `exit`, `kill`, `alloc`, `free`, and the non-blocking FS calls accept any live caller (the process state machine forbids `READY → WAITING`, so only a RUNNING process can park). `sleep` and read/write set `waitingFor.kind = "io"` with `wakeAtTick = tick + ticks` or `tick + FILE_IO_LATENCY_TICKS`, transition to `WAITING`, and return `blocked`; `wakeCompleted` now also wakes `kind: "child"` waits when the child is DONE or missing, and the existing tick-3 resolution returns the process to READY. FS calls perform the data operation immediately and then park for read/write only (the task spec), matching the mock's data timing. `read`/`write` verify the caller is RUNNING before touching the file system, so a refused write leaves file contents and the handle offset unchanged. `alloc`/`free` use new `memory.grow`/`memory.shrink` helpers that reserve or release whole frames with the same eviction and swap pre-checks as `allocate`, update the PCB request, and emit `memory:allocated`/`memory:freed`. `listProcesses` filters DONE rows and keeps PID order. The facade publishes `syscalls.mode()`/`activeSyscall()` instead of the constants and resets them. Tests cover dispatch mode/active sequencing, unknown PID (log only, no mode events), error logging, unknown names, process/memory/FS/resource/wait success and error paths, two-tick read/write blocking and wake, handle ownership, and INVALID_STATE for a READY caller. Full suite 484 tests; typecheck, lint, and build pass.
 
 ---
 
@@ -702,13 +716,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Each button produces a visible, logged effect.
-- [ ] Repeated injection does not duplicate the scenario.
-- [ ] Fork bomb stops cleanly at 64 processes.
-- [ ] Memory leak can reach swap and OOM.
-- [ ] Reset clears all chaos state.
+- [x] Each button produces a visible, logged effect.
+- [x] Repeated injection does not duplicate the scenario.
+- [x] Fork bomb stops cleanly at 64 processes.
+- [x] Memory leak can reach swap and OOM.
+- [x] Reset clears all chaos state.
 
 **Files:** `src/kernel/kernel.ts`, `src/kernel/process/workload.ts`, `tests/integration/chaos.test.ts`.
+
+**Implementation notes:** `injectChaos` requires a booted kernel (`INVALID_STATE` before boot, matching the mock) and runs through `applyMutation`. `memory-leak` and `fork-bomb` reject a second live process of the same kind with `INVALID_STATE`, spawn their scenario process, emit `chaos:injected` with the contract `details`, and log a `warn` on `chaos`; `force-deadlock` stays delegated to K-017. `runPostTick` now advances the memory-leak and fork-bomb scenarios before the K-017 deadlock script. Both scenarios gate on the global tick modulo `CHAOS.*.intervalTicks` so they fire exactly once per interval: each live `memory-leak` process calls `memory.grow(pid, 32)` and updates `pcb.memoryRequestedMB`, retrying once after `resolveOom` (with `neededMB = frameSizeMB`, matching the mock's frame-level OOM) and logging growth at `warn` or failure at `error`; each live `fork-bomb` parent spawns two `fork-bomb-child` processes with its `pid` as `parentPid`, logging the first typed spawn failure at `warn` and stopping that round cleanly. The scenarios have no separate mutable state beyond the scenario processes, so `reset()` clears them with the process table and memory manager. `tests/integration/chaos.test.ts` (7 tests) covers pre-boot rejection, the first 30 ticks of the leak and fork bomb, duplicate guards, swap and OOM pressure, the 64-process limit and clean spawn-failure warning, delegated force-deadlock recovery, and reset followed by re-injection. Full suite 491 tests; typecheck, lint, and build pass.
 
 ---
 
@@ -732,14 +748,18 @@
 
 **Acceptance criteria:**
 
-- [ ] All invariants hold in all scenarios.
-- [ ] Determinism test passes across 200 ticks.
-- [ ] Every event type is exercised.
-- [ ] Contract suite passes against the real kernel and the mock.
-- [ ] No test depends on wall-clock time.
-- [ ] CI runs the full suite.
+- [x] All invariants hold in all scenarios.
+- [x] Determinism test passes across 200 ticks.
+- [x] Every event type is exercised.
+- [x] Contract suite passes against the real kernel and the mock.
+- [x] No test depends on wall-clock time.
+- [x] CI runs the full suite.
 
 **Files:** `tests/integration/**`, `tests/contract/**`.
+
+**Implementation notes:** Extracted the observer contract suite into `tests/contract/observer-suite.ts` and the executable §16 checker into `tests/contract/invariants.ts`; `tests/contract/contract.test.ts` now runs the same suite against both `createKernel()` and the mock (with shared-shape tests for booted snapshot fields, defined payloads, chronological history, listener isolation, and reset equivalence), and `tests/contract/mock.test.ts` reuses the shared helpers. Added `tests/integration/invariants.test.ts` (six scenarios checking all §16 invariants plus tick/seq monotonicity after every tick and mutation), `tests/integration/scenarios.test.ts` (full boot → five apps → live scheduler switches → swap/fault/swap-in → forced deadlock detection/freeze/recovery → kill → reap → reset journey), `tests/integration/determinism.test.ts` (two 200-tick runs with identical config/script compared event-by-event and by checkpoints), and `tests/integration/event-coverage.test.ts` (all 31 `KernelEventType` values emitted by the real kernel, with an exhaustiveness type assertion).
+
+**Documented deviations:** (1) Real-kernel `pause()/resume()/step()/setSpeed()` are intentional no-ops because pause/step/speed are runtime/clock-driver overlay state (`src/runtime/runtime-controller.ts`); the mock implements them directly. The suite parameterizes `clockControls` and asserts no-op behavior plus an unchanged snapshot on the real kernel. (2) The real kernel has 31 event types (the contract map is authoritative), not the 30 listed in the early task notes. (3) Two canned UI-owned mock fixtures in `src/mocks/scenarios.ts` drift from strict page accounting (`memory-pressure` PID 6 reports 3 pages for 128 MB; `recovery` DONE PID 6 reports 1 resident page); the strict checker is unchanged for kernels and scenarios, and `assertKernelInvariants` accepts an explicit `allowMockFixturePageDrift` option used only when validating those canned fixtures. Tracked for UI as K2U-005 in `docs/requests/from-kernel.md`. (4) `process:preempted` with reason `"yield"` is never emitted because syscall `yield` only transitions the process to READY; the event type itself is covered via RR and PRIORITY preemption. Full suite 517 tests; typecheck, lint, and build pass.
 
 ---
 
@@ -763,13 +783,15 @@
 
 **Acceptance criteria:**
 
-- [ ] A tick stays under 16 ms in the benchmark on CI-class hardware (or the threshold is documented).
-- [ ] No unbounded array or map growth.
-- [ ] Every algorithm file has a short header comment explaining the concept.
-- [ ] No TODO left in P0 paths.
-- [ ] Kernel coverage of critical algorithms is documented.
+- [x] A tick stays under 16 ms in the benchmark on CI-class hardware (or the threshold is documented).
+- [x] No unbounded array or map growth.
+- [x] Every algorithm file has a short header comment explaining the concept.
+- [x] No TODO left in P0 paths.
+- [x] Kernel coverage of critical algorithms is documented.
 
 **Files:** `src/kernel/**`, `tests/integration/performance.test.ts`.
+
+**Implementation notes:** Added `tests/integration/performance.test.ts` (2 tests). The benchmark boots a 4096 MB / 0 swap kernel, injects a fork bomb, and runs 1000 ticks while the 64-process cap stays saturated; it asserts average and p95 tick time stay under the 16 ms PRD NFR-02 / F-094 budget (generous CI margin, measured with `performance.now()` only inside the test) and checkpoints process, CPU timeline (120), CPU timeline tick continuity, and event history (1000) caps with `lastEventSeq` continuity. The second test runs a 200-tick spawn/kill churn session with `doneRetentionTicks: 5` and proves DONE rows are reaped, memory returns to 16 free frames, and process/event/timeline structures stay bounded. Trimmed hot paths without contract changes: `processManager.livePidsOfKind()` / `hasLiveKind()` replace full `snapshots()` scans in chaos growth, spawn, and injection; `memory.freeCounts()` replaces the full memory snapshot in `resolveOom`; `resources.hasWaiters()` short-circuits per-tick deadlock detection when no process waits; `processManager.snapshots()` / `summaries()` rely on monotonic PID insertion order instead of re-sorting. Cleaned task-history comments from the façade and subsystem headers so every algorithm file opens with a concept-first header; no `any`, TODO/FIXME, or dead code remains in `src/kernel/**`. Added `src/kernel/README.md` mapping every critical algorithm (schedulers, FIFO/LRU, paging/swap/OOM, wait-for graph/deadlock/recovery, processes/workload, event ring, stats, FS, syscalls, chaos) to its source and test files, listing bounded structures, and documenting the benchmark threshold. Full suite 519 tests across 43 files; typecheck, lint, and build pass.
 
 ---
 

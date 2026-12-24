@@ -296,19 +296,125 @@
 - **Blockers:** #31–#36 and this stacked PR each need one UI review; merge in order.
 - **Next:** After K-012 merges, start **K-013 — Swapping and swap slots** on `kernel/K-013-swap`.
 
----
+### 2026-12-13 — Session 14 — K-013 swapping and swap slots
 
-### 2026-12-18 — K-006 closeout merged and K-007 rebased
-
-- **Branch:** `kernel/K-007-priority-scheduler` (rebased onto `main` at `c6dffab`).
-- **Done:** #31 (K-006 closeout) merged to `main` as `59d3891`; `main` also carries the UI closeout `#60`/`#61`. Rebased the K-007 branch onto current `main` with `git rebase --onto origin/main 57913aa`, dropping the duplicate closeout commit while keeping the K-007 feature and Session 8 docs commits. Resolved automatically with no manual conflicts, restored local dependencies with `npm ci`, and force-pushed with `--force-with-lease` (head `4d2f00a`). Requested UI review on #32.
-- **Decisions:** Rebased rather than merging `main` so the PR re-enters the strict up-to-date queue cleanly; #32 is now `MERGEABLE` with CI green and waiting only on UI review. The remaining stack #33–#43, #55, #57, #58, #59 keeps its approvals until each parent lands; sync each child onto the new `main` in order after its parent squash-merges.
-- **Tests:** `npm run typecheck`, `npm run lint`, `npm test -- --run` (396 tests across 34 files on this branch's base `main`), and `npm run build` all pass on `4d2f00a`.
-- **Commit/PR:** `4d2f00a` / #32.
-- **Requests handled:** U2K-006 (rebase started; reply K2U-007 is on #59 and will reach `main` with the stack).
+- **Branch:** `kernel/K-013-swap`, stacked on `kernel/K-012-lru` (PR #37), which is stacked on #36 → #35 → #34 → #33 → #32 → #31.
+- **Done:** Added the 32-slot swap area to `memory-manager.ts`. Eviction now takes the lowest free slot, marks the page `SWAPPED` with the slot and no frame, stores the slot back-reference, emits `memory:page-swapped-out` with frame/slot/policy, and increments `swapsOut`. Faults on swapped pages capture the slot, load the page, free the slot, increment `swapsIn`, and emit `memory:page-swapped-in` after the fault event. Allocation pre-checks swap capacity before evicting so a failure leaves no half-swapped state. `free(pid)` releases the process's slots; `reset()` clears them. The snapshot derives swap totals from the slot array, and `invariants()` now enforces swapped-with-slot/no-frame, resident-with-frame/no-slot, and slot↔page back-references.
+- **Decisions:** Slots are a flat array scanned lowest-first, so allocation is deterministic and reuse is immediate. Eviction refuses before mutating when swap is full, which makes the exhaustion path a clean `OUT_OF_MEMORY` for K-014 to act on. Allocation checks `victimsNeeded <= freeSwapSlots` up front because a partial eviction would be expensive to roll back and would violate the no-partial-state rule. Swap-out events are emitted for allocation-time evictions too, so the X-Ray sees every page move; a fault emits swapped-out (victim) → page-fault → swapped-in (requester), matching the mock kernel. Slot metadata stores only owner PID/page; load timing is not part of the swap contract.
+- **Tests:** `tests/kernel/swap.test.ts` (10 tests): swap-out event/slot, full round trip with event order and payloads, slot reuse, allocation exhaustion at 32 slots, fault exhaustion with no mutation, freeing slots with the process, policy field on the event, counter/snapshot agreement, and kernel wiring for eviction on spawn and slot release on close. Kernel suite 191 tests; full suite 406 tests; typecheck, lint, and build pass.
+- **Commit/PR:** PR pending (stacked on #37).
+- **Requests handled:** None.
 - **Requests opened:** None.
-- **Blockers:** #32 needs UI review/merge; #33–#59 each need syncing in order after their parent merges.
-- **Next:** After #32 merges, rebase #33 (`kernel/K-008-sjf`) onto the new `main`, force-push, and request review; continue the stack in order through #43, #55, #57, #58, #59.
+- **Blockers:** #31–#37 and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-013 merges, start **K-014 — OOM killer** on `kernel/K-014-oom`.
+
+### 2026-12-13 — Session 15 — K-014 OOM killer
+
+- **Branch:** `kernel/K-014-oom`, stacked on `kernel/K-013-swap` (PR #38), which is stacked on #37 → #36 → #35 → #34 → #33 → #32 → #31.
+- **Done:** Added `src/kernel/memory/oom.ts` with the pure `selectOomVictim` comparator: lowest priority (largest numeric value), then largest resident MB, then highest PID; the requester, DONE rows, and retained rows are excluded. The kernel facade gained `resolveOom(requesterPid, neededMB)`: it reads `freeMB`/`swapFreeMB` from the memory snapshot, emits `memory:oom` with the victim (or `null`), logs an error naming the victim, and kills it through `processManager.kill(pid, "oom")`, which emits `process:killed` and releases memory via the existing `onFree` hook. Spawn admission now accepts an optional `resolveOom` dependency: on `OUT_OF_MEMORY` it asks the kernel for a victim and, if one was killed, retries the same allocation for the same PID exactly once. The page-fault hook retries `memory.access` once after a successful OOM kill, with the requester excluded so it survives.
+- **Decisions:** Victim selection stays a pure snapshot function in `memory/oom.ts`; the facade owns eventing and the kill so the memory manager never depends on the process manager (ARCHITECTURE §6.6's acyclic rule). The spawn path retries inside the process manager because only it knows the PID assigned to the admission attempt; a failed spawn still consumes that PID and the retry reuses it, matching the mock kernel's `handleOom`. The page-fault retry lives in the already-existing `onMemoryAccess` hook; `memory.access` emits nothing on failure, so a failed first attempt leaves no partial state and the retry emits exactly one fault. `memory:oom` is emitted before the kill so `freeMB`/`swapFreeMB` describe the failure the requester saw. Resources and files are not freed yet because their free hooks arrive in K-015/K-018; the kill path already invokes every registered hook, so no follow-up wiring is needed.
+- **Tests:** `tests/kernel/oom.test.ts` (11 tests): comparator priority/footprint/PID order, requester/DONE/finished exclusion, null candidate, input immutability; kernel spawn retry success (16 frames + 32 slots full, PID 49 spawns after PID 48 dies), swap-slot release on a swapped victim, retry-failure with exactly one kill, no-victim OOM for a 17-frame request, and a page-fault OOM where PID 1 survives and PID 48 dies. Full suite 417 tests; typecheck, lint, and build pass.
+- **Commit/PR:** PR pending (stacked on #38).
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** #31–#38 and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-014 merges, start **K-015 — Resource manager and wait queues** on `kernel/K-015-resources`.
+
+### 2026-12-13 — Session 16 — K-015 resource manager
+
+- **Branch:** `kernel/K-015-resources`, stacked on `kernel/K-014-oom` (PR #39), which is stacked on #38 → #37 → #36 → #35 → #34 → #33 → #32 → #31.
+- **Done:** Added `src/kernel/resources/resource-manager.ts`: R1 Printer, R2 Scanner, R3 Disk at capacity 1, with grant, FIFO wait queues, release/wake, death cleanup, snapshot, lookup helpers, reset, and invariants. The manager talks to processes only through a five-method `ResourceProcessPort` (`isAlive`, `hold`, `unhold`, `block`, `wake`); the kernel implements it over PCBs and `processManager.transition`. `request` grants immediately when free, otherwise queues with `waitingFor.kind = "resource"` and moves READY/RUNNING to WAITING (`resource-blocked`), returning `outcome: "blocked"`; `release` frees and wakes the first live waiter to READY (`resource-granted`); releasing an unheld resource is an `INVALID_STATE` typed error. The kernel publishes `resources.snapshot()` instead of the hard-coded placeholders, resets the manager, and calls `releaseAll(pid)` from `onFree` so a terminating process drops every resource and wakes each queue.
+- **Decisions:** The port keeps the resource ↔ process dependency acyclic (ARCHITECTURE §6.7) and lets tests drive queue logic without a scheduler; the facade stays the only place that knows both modules. The manager owns queue positions at enqueue time, matching the mock and the `WaitReason` contract; later removals of dead waiters do not renumber the survivors. Releasing an unheld resource returns a typed error as K-015 requires, even though the mock returns `{ released: false }` as success; K-019's syscall layer will surface the error. The manager remains private to the facade because resource syscalls land in K-019; only the snapshot and death hook are wired now.
+- **Tests:** `tests/kernel/resources.test.ts` (10 tests): immediate grant and events, blocking with wait reason, FIFO order plus duplicate rejection, release/wake with event order, release-unheld typed error, death cleanup releasing multiple resources and waking queues, dying-waiter removal, validation of resource IDs/PIDs/duplicates with `holderOf`/`waitersOf`, reset to empty tables, and the kernel snapshot/reset wiring. Full suite 427 tests; typecheck, lint, and build pass.
+- **Commit/PR:** PR pending (stacked on #39).
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** #31–#39 and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-015 merges, start **K-016 — Wait-for graph, deadlock detection, freeze** on `kernel/K-016-deadlock`.
+
+### 2026-12-14 — Session 17 — K-016 deadlock detection
+
+- **Branch:** `kernel/K-016-deadlock`, stacked on `kernel/K-015-resources` (PR #40), which is stacked on #39 → #38 → #37 → #36 → #35 → #34 → #33 → #32 → #31.
+- **Done:** Added `src/kernel/resources/wait-for-graph.ts` (`buildWaitForGraph`): one edge per queued waiter to the resource's live holder, a waiter → resource map, nodes sorted by PID, and resource rows read in ID order. Added `src/kernel/resources/deadlock.ts` (`findDeadlock`): pure white/grey/black DFS over the sorted nodes that returns the first cycle plus the resources the cycle waits on. The facade now holds a full `DeadlockState` (`detected`, `cycle`, `resources`, `detectedAtTick`, `freezeUntilTick`, `victimPid`, `recoveredAtTick`) and publishes it in the snapshot instead of the hard-coded placeholder. `detectDeadlock()` runs at tick end and immediately after a successful `requestResource`, records the cycle, emits `deadlock:detected`, and logs an error; the freeze phase skips scheduling, execution, and post-tick work for `tick < freezeUntilTick`, records idle CPU slices, and still publishes `kernel:tick` with `runningPid: null`. The recovery tick is the third frozen tick and calls the K-017 seam. `requestResource` and `releaseResource` now dispatch through `executeSyscall` (ahead of K-019's validated layer) so a deadlock can form and be detected through the public client.
+- **Decisions:** Edges come from the live resource table, not the `holderPid` captured when a process blocked, so a handoff after release cannot leave a stale edge. DFS starts from the lowest PID and follows one edge per node, making the reported cycle stable. Detection is idempotent while `detected` is set; K-017 owns the victim, resource release, waiter wake, and clearing the state. The tick equal to `freezeUntilTick` stays idle (matching the mock's three frozen ticks) and calls recovery, which is a no-op until K-017. Wiring the two resource syscalls in K-016 is the smallest change that makes "detection after resource requests" real and testable; K-019 will replace the incremental switch with the validated syscall layer.
+- **Tests:** `tests/kernel/deadlock.test.ts` (14 tests): graph construction with live holders, free-resource waiters, empty graph, two- and three-process cycles, self-wait, holder-not-waiting false positive guard, acyclic prefix plus later cycle, insertion-order determinism, kernel detection at the closing request with exact payload/snapshot/stats, a blocked waiter whose holder is not waiting, three idle freeze ticks with unchanged CPU time/timeline/dispatch count, determinism across identical runs, and reset. Full suite 441 tests; typecheck, lint, and build pass.
+- **Commit/PR:** PR pending (stacked on #40).
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** #31–#40 and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-016 merges, start **K-017 — Deadlock recovery and forced scenario** on `kernel/K-017-recovery`.
+
+### 2026-12-14 — Session 18 — K-017 deadlock recovery
+
+- **Branch:** `kernel/K-017-recovery`, stacked on `kernel/K-016-deadlock` (PR #41), which is stacked on #40 → #39 → #38 → #37 → #36 → #35 → #34 → #33 → #32 → #31.
+- **Done:** Added `selectDeadlockVictim(cycle, processes)` to `deadlock.ts` (lowest priority → largest numeric, then youngest arrival → largest `arrivalTick`, then highest PID; DONE rows ignored). Implemented `recoverFromDeadlock()`: at the tick equal to `freezeUntilTick` it captures the victim's held resources, kills it with `killedBy: "deadlock"`, lets the existing `onFree` hooks free memory and `releaseAll` free resources/wake waiters, then clears the cycle, records `victimPid`/`recoveredAtTick`, emits `deadlock:recovered`, and logs. Implemented `injectChaos("force-deadlock")`: guards active scenarios (`INVALID_STATE`) and busy R1/R2 (`RESOURCE_BUSY`) before spawning, spawns `deadlock-a`/`deadlock-b`, emits `chaos:injected`, and records a four-step script. `advanceDeadlockScenario()` runs in the post-tick phase and issues each request only when its process is RUNNING, producing A→R1, B→R2, A→R2, B→R1 under any scheduler; the closing request detects the cycle. Reset clears the pending script.
+- **Decisions:** The script waits for RUNNING instead of mutating holder/wait tables, so every transition and event goes through the real resource and process managers and the READY→WAITING rule in the state machine is respected. The mock forms the graph instantly, but its immediate method needs a READY→WAITING transition that ARCHITECTURE forbids; the tick-scripted version matches FEATURES.md's "exact schedule is deterministic" without a contract change. Recovery uses the process manager's kill so memory, resources, open handles (K-018), and stats run through the same free path as every other death. The recovery tick stays idle (it is the third frozen tick) and the survivor is dispatched on the following tick. The scenario emits `chaos:injected` when the two processes are spawned rather than after the cycle closes, so the event exists even if the user resets mid-scenario; the script aborts with a warning if a participant dies first. Re-injection after recovery usually returns `RESOURCE_BUSY` because the survivor holds R1/R2; reset restores a clean injectable state.
+- **Tests:** `tests/kernel/deadlock-recovery.test.ts` (14 tests): victim order by priority/arrival/PID, DONE and out-of-cycle exclusion, null victim, recovery exactly at `freezeUntilTick` with the recovered event and stats, survivor wake and next-tick dispatch, priority-driven victim, multi-resource release, the full forced scenario with exact tick/payload values, determinism across two runs, duplicate-injection rejection, `RESOURCE_BUSY` with no spawn, and re-injection after reset. Full suite 455 tests; typecheck, lint, and build pass.
+- **Commit/PR:** PR pending (stacked on #41).
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** #31–#41 and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-017 merges, start **K-018 — In-memory file system and seed** on `kernel/K-018-filesystem`.
+
+### 2026-12-14 — Session 19 — K-018 in-memory file system
+
+- **Branch:** `kernel/K-018-filesystem`, stacked on `kernel/K-017-recovery` (PR #42), which is stacked on #41 → #40 → #39 → #38 → #37 → #36 → #35 → #34 → #33 → #32 → #31.
+- **Done:** Added `src/kernel/fs/path.ts` (`normalizePath`, `parentPath`, `baseName`), `src/kernel/fs/seed.ts` (the documented tree and demo file text), and `src/kernel/fs/file-system.ts` (the in-memory tree, per-process handle table, `fs:*` events, snapshot, reset, invariants). The facade now creates the file system, publishes `filesystem.snapshot()` in the kernel snapshot, closes handles from the process `onFree` hook, and resets the module on `reset()`. Added `tests/kernel/fs.test.ts` (13 tests).
+- **Decisions:** The file system never imports the process manager; a one-method `FileProcessPort.adjustOpenFileCount` mirrors handle counts into the PCB, exactly like the resource manager's port, which keeps the dependency graph acyclic. `normalizePath("")` returns `/` to match the mock, while relative paths and any `..` segment return `null` and become `INVALID_ARGUMENT`. `open` with mode `w` truncates like `fopen`; `rw` appends from the current body length because reads are handled by slicing and there is no seek in the contract. `mkdir` on an existing path and `unlink` on a non-empty directory return `IO_ERROR`; write beyond `MAX_FILE_SIZE_BYTES` also returns `IO_ERROR` and leaves the file untouched. Only mutations emit `fs:*` events (reads are silent), and file contents are deliberately excluded from the snapshot tree to keep it metadata-only. Read/write latency and the syscall layer stay in K-019.
+- **Tests:** `tests/kernel/fs.test.ts` (13 tests): path normalization and traversal rejection, `parentPath`/`baseName`, the exact seed tree and directory listings, create/read/write/close with events, truncate vs append, the 64 KB limit, invalid paths/directories/missing files, non-empty directory deletion, per-process handle ownership, death cleanup, reset restoring the seed and dropping handles, invariants, and the kernel's published/reset tree. Full suite 468 tests; typecheck, lint, and build pass.
+- **Commit/PR:** `179a5b3` / #43.
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** #31–#43 each need one UI review; merge in order.
+- **Next:** After K-018 merges, start **K-019 — Syscall layer and file-system syscalls** on `kernel/K-019-syscalls`.
+
+### 2026-12-14 — Session 20 — K-019 syscall layer
+
+- **Branch:** `kernel/K-019-syscalls`, stacked on `kernel/K-018-filesystem` (PR #43), which is stacked on #42 → #41 → #40 → #39 → #38 → #37 → #36 → #35 → #34 → #33 → #32 → #31.
+- **Done:** Added `src/kernel/syscall/errors.ts` (result constructors plus integer/number guards), `src/kernel/syscall/handlers.ts` (all 22 contract syscalls with argument, state, and permission checks), and `src/kernel/syscall/dispatch.ts` (caller validation, `syscall:entered`/`exited`, `kernel:mode-changed`, `activeSyscall`, `try/finally` USER restore). The facade now delegates `syscall()` to the layer, publishes its mode and active syscall in the snapshot, and resets them. Added `memory.grow`/`memory.shrink` with a shared frame-reservation helper, extended `wakeCompleted` to resolve child waits, and replaced the old `executeSyscall`/`notImplemented` with the layer. Added `tests/kernel/syscall.test.ts` (16 tests) and updated the process-manager sleep test.
+- **Decisions:** Dispatch rejects a missing or DONE caller with `NOT_FOUND` before any mode event, so the UI never sees a phantom kernel entry. `mode: KERNEL` and `activeSyscall` live for exactly the handler interval; a `finally` restores USER even if a handler throws, and `reset()` clears both. Blocking is allowed only from `RUNNING` because the state machine forbids `READY → WAITING`: `sleep`, `read`, `write`, `wait`, `yield`, and `requestResource` require RUNNING, while process-lifecycle, memory, and non-blocking FS calls accept any live caller. Read/write perform the data operation immediately and then park for `FILE_IO_LATENCY_TICKS` (2 ticks), matching the task spec and the mock; both verify the caller is RUNNING before touching the file system so a refused write leaves content and offset unchanged. `sleep` uses `tick + ticks`; `wait` parks on `kind: "child"` and wakes when the child is DONE or gone. `alloc`/`free` reserve or release whole frames with the same eviction and swap pre-checks as `allocate`, update `pcb.memoryRequestedMB`, and emit `memory:allocated`/`memory:freed`; a failed allocation leaves the request unchanged. Resource requests still notify the facade so deadlock detection runs at the request that closes a cycle.
+- **Tests:** `tests/kernel/syscall.test.ts` (16 tests): handler-interval mode/active sequencing with exact event order, unknown PID (warning only, no mode events), error logging on a state failure, unknown syscall name, `getpid`/`gettime`/`listProcesses` (DONE rows filtered), spawn parent/argument checks, invalid exit/kill, alloc/free including OUT_OF_MEMORY and frame accounting, child wait blocking and wake, full open/write/read/close with two-tick blocking, `readdir`/`stat`/`mkdir`/`unlink` and typed FS errors, INVALID_STATE for blocking I/O from a READY caller, READY-write leaving file content untouched, and resource grant/block/wake plus a READY-caller rejection. Full suite 484 tests; typecheck, lint, and build pass.
+- **Commit/PR:** `fb0d482` / #55 (stacked on #43).
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** #31–#43 and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-019 merges, continue with the next TODO kernel task in `docs/tasks/kernel.md`.
+
+### 2026-12-15 — Session 21 — K-020 chaos scenarios
+
+- **Branch:** `kernel/K-020-chaos`, stacked on `kernel/K-019-syscalls` (PR #55), which is stacked on #43 → #42 → #41 → #40 → #39 → #38 → #37 → #36 → #35 → #34 → #33 → #32 → #31.
+- **Done:** Implemented `injectChaos` for `memory-leak` and `fork-bomb` in `src/kernel/kernel.ts` (boot guard, duplicate-process guard, spawn, `chaos:injected` event, `warn` log, and K-017 delegation for `force-deadlock`). Added `advanceMemoryLeakScenario()` and `advanceForkBombScenario()` to the post-tick phase: one fires per interval via `tick % intervalTicks`, memory-leak grows by 32 MB through `memory.grow` with OOM resolution and one retry, and fork-bomb spawns two children per interval until the process limit with clean typed-failure logging. Added `tests/integration/chaos.test.ts` (7 tests) and updated `tests/kernel/kernel.test.ts` for the boot guard.
+- **Decisions:** Scenario activity is derived from live processes in the process table (kind + non-DONE), so there is no extra chaos state to drift or forget; `reset()` clears processes and memory, and the next injection starts cleanly. Both periodic effects run in the post-tick phase before the K-017 script, gated on global tick modulo matching the mock. Memory-leak growth reuses `memory.grow` and the existing `resolveOom` path (`neededMB = frameSizeMB` as the frame-level request, matching the mock's `handleOom`), keeps `pcb.memoryRequestedMB` in sync on success, and logs `error` on failure; fork-bomb stops a round on the first typed spawn failure and logs `warn` without throwing. `injectChaos` returns `INVALID_STATE` before boot to match the mock (replacing the old `NOT_IMPLEMENTED` expectation).
+- **Tests:** `tests/integration/chaos.test.ts` (7 tests): pre-boot rejection with no events, memory-leak 30-tick growth and duplicate guard, swap/OOM under memory pressure with victim kill and retry, fork-bomb 30-tick spawning and duplicate guard, stop at the 64-process limit with clean warning and repeat ticks, delegated force-deadlock recovery within 30 ticks, and reset clearing all effects before re-injection. Full suite 491 tests; typecheck, lint, and build pass.
+- **Commit/PR:** `bd94daf` / #57 (stacked on #55).
+- **Requests handled:** None.
+- **Requests opened:** None.
+- **Blockers:** #31–#43, #55, and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-020 merges, start **K-021 — Integration, invariants, contract tests** on `kernel/K-021-integration`.
+
+### 2026-12-15 — Session 22 — K-021 integration, invariants, contract tests
+
+- **Branch:** `kernel/K-021-integration`, stacked on `kernel/K-020-chaos` (PR #57), which is stacked on #55 → #43 → #42 → #41 → #40 → #39 → #38 → #37 → #36 → #35 → #34 → #33 → #32 → #31.
+- **Done:** Created `tests/contract/invariants.ts` (executable §16 kernel and observer checks, tick/lastEventSeq monotonic monitor, explicit transitional fixture-drift option) and `tests/contract/observer-suite.ts` (reusable observer contract suite parameterized by clock-control owner). Refactored `tests/contract/mock.test.ts` onto the shared helpers and expanded `tests/contract/contract.test.ts` to run the same suite against the real kernel (`clockControls: "runtime"`) and the mock (`clockControls: "kernel"`), plus shared-shape checks (booted snapshot, defined payloads, chronological history, listener isolation, reset equivalence). Added `tests/integration/invariants.test.ts` (6 tests), `tests/integration/scenarios.test.ts` (full journey), `tests/integration/determinism.test.ts` (two identical 200-tick sessions), and `tests/integration/event-coverage.test.ts` (all 31 `KernelEventType` values emitted, with exhaustiveness type assertion).
+- **Decisions:** Real-kernel `pause()/resume()/step()/setSpeed()` are documented no-ops here because pause/step/speed live in the runtime/clock-driver overlay (`src/runtime/runtime-controller.ts`); the suite asserts that no-op behavior and snapshot stability on the real kernel while the mock implements the controls directly. The contract map has 31 event types (not 30) and all are covered by real-kernel emissions. Two canned UI-owned mock fixtures (`src/mocks/scenarios.ts`: `memory-pressure` PID 6 and `recovery` DONE PID 6) drift from strict page accounting; the checker stays strict for live kernels and all scenarios, and `allowMockFixturePageDrift` is used only when asserting those canned fixtures. Opened K2U-005 for UI to fix the fixture data. Invariant checks batch violations into one assertion per snapshot to keep per-tick loops fast.
+- **Tests:** Full suite 517 tests across 42 files, including 32 contract tests, 21 mock tests, 6 invariant tests, 1 end-to-end scenario, 1 determinism test, and 1 event-coverage test. No wall-clock timers or sleeps in any new test. typecheck, lint, test, and build pass.
+- **Commit/PR:** `f3314d4` / #58 (stacked on #57).
+- **Requests handled:** None.
+- **Requests opened:** K2U-005 (P2 — mock scenario fixture page-accounting drift).
+- **Blockers:** #31–#43, #55, #57, and this stacked PR each need one UI review; merge in order.
+- **Next:** After K-021 merges, start **K-022 — Performance, bounds, final kernel polish** on `kernel/K-022-polish`.
+
+### 2026-12-16 — Session 23 — K-022 performance, bounds, final polish
+
+- **Branch:** `kernel/K-022-polish`, stacked on `kernel/K-021-integration` (PR #58), which is stacked on #57 → #55 → #43 → #42 → #41 → #40 → #39 → #38 → #37 → #36 → #35 → #34 → #33 → #32 → #31.
+- **Done:** Added `tests/integration/performance.test.ts` (2 tests): a 1000-tick fork-bomb benchmark on a saturated 64-process kernel asserting average and p95 tick time stay under the 16 ms PRD NFR-02 / F-094 budget while checking process, CPU timeline (120), and event history (1000) caps plus `lastEventSeq` continuity; and a 200-tick spawn/kill churn session (`doneRetentionTicks: 5`) proving DONE rows are reaped, memory returns to 16 free frames, and process/event/timeline structures stay bounded. Trimmed hot paths: `processManager.livePidsOfKind()` / `hasLiveKind()` replace `snapshots()` scans in chaos growth/spawn/injection; `memory.freeCounts()` replaces the full memory snapshot in `resolveOom`; `resources.hasWaiters()` short-circuits deadlock detection on ticks with no resource waiters; `processManager.snapshots()`/`summaries()` no longer re-sort because PID allocation is monotonic and Map order is preserved. Cleaned task-history comments across the façade and subsystem headers so each algorithm file has a concept-first header. Added `src/kernel/README.md` mapping critical algorithms to source/tests, bounded structures, and the benchmark threshold. Opened K2U-006 to hand Roshaan the full review/merge order for the finished kernel stack.
+- **Decisions:** The benchmark is a performance guardrail only: it measures elapsed time with `performance.now()` inside the test, uses a deliberately generous 16 ms average/p95 budget for CI-class hardware, and does not introduce any wall-clock read into `src/kernel/**` (still verified by `tests/kernel/tick.test.ts`). Bounds are enforced by the existing constants (`EVENT_HISTORY_LIMIT=1000`, `CPU_TIMELINE_LIMIT=120`, `MAX_PROCESSES=64`, `DONE_RETENTION_TICKS=20`, 16 frames / 32 swap slots) rather than new config; the churn test overrides only `doneRetentionTicks` to observe reaping within 205 ticks. Hot-path helpers are additive internal APIs, not contract changes. Snapshot construction remains O(processes + frames + resources); no `any`, TODO/FIXME, or dead code remains in `src/kernel/**`. With 22/22 kernel tasks implemented, the board has no remaining TODO kernel task; work now is review/merge of the stack.
+- **Tests:** Full suite 519 tests across 43 files (2 new performance tests). `npm run typecheck`, `npm run lint`, `npm test -- --run`, and `npm run build` all pass. Prettier run on changed/new TS files only.
+- **Commit/PR:** `de744ba` / #59 (stacked on #58).
+- **Requests handled:** U2K-006 (replied as K2U-007 — acknowledged #32 conflict, reported 22/22 kernel progress, and committed to rebase/sync the stack in the next kernel branch; kept K-021/K-022 review unblocked).
+- **Requests opened:** K2U-006 (P1 — kernel stack review/merge order) and K2U-007 (P0 — progress/unblock reply to U2K-006).
+- **Blockers:** #31–#43, #55, #57, #58, and this stacked PR each need one UI review from Roshaan plus a write-access approval; merge one at a time in order.
+- **Next:** No next kernel task (kernel board 22/22 implemented). Land the stack in order — #31 (K-006 closeout) through #43 (K-018 file system), #55 (K-019 syscall layer), #57 (K-020 chaos), #58 (K-021 integration), then #59 (K-022 polish).
 
 ---
 
@@ -317,11 +423,11 @@
 | Item | Value |
 |---|---|
 | Current milestone | M0 — Foundation |
-| Kernel task in progress | K-012 — `REVIEW` (`kernel/K-012-lru`, rebased onto `main` `fb72716`) |
-| Last merged kernel PR | #36 — K-011 page faults (`fb72716`) |
-| Next kernel task | K-013 — Swapping and swap slots |
-| Open kernel requests | K2U-003 (P2) |
-| Known blockers | #37 awaits UI review; #38–#59 sync in order after each parent merge |
+| Kernel task in progress | K-022 — `REVIEW` (`kernel/K-022-polish`, stacked on #58) |
+| Last merged kernel PR | #27 — K-006 (`428fab6`) |
+| Next kernel task | None — all 22 kernel tasks implemented; awaiting UI review/merge of #31–#43, #55, #57, #58, #59 |
+| Open kernel requests | K2U-003 (P2), K2U-005 (P2), K2U-006 (P1), K2U-007 (P0) |
+| Known blockers | #31–#43, #55, #57, #58, and #59 each need one UI review from Roshaan plus a write-access approval; merge one at a time in order |
 
 Update this table at the end of every session.
 
@@ -331,6 +437,6 @@ Update this table at the end of every session.
 
 Leave the next session a single clear sentence:
 
-> Next: land #37 (K-012 LRU) after UI review, then rebase #38 (`kernel/K-013-swap`) onto the new `main`, force-push with `--force-with-lease`, and continue the stack in order through #43, #55, #57, #58, #59. `main` is `fb72716` until #37 merges.
+> Next: land the stack in order — #31 (K-006 closeout) through #43 (K-018 file system), #55 (K-019 syscall layer), #57 (K-020 chaos), #58 (K-021 integration), then #59 (K-022 performance/polish). Kernel board is 22/22 implemented; `main` is `62938d1` until #31 merges.
 
 If you are mid-task, say exactly where you stopped and what remains.

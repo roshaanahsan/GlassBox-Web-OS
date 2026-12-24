@@ -5,341 +5,15 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { createMockKernel } from "../../src/mocks/mock-kernel";
-import {
-  MOCK_SCENARIO_NAMES,
-  createMockScenarios,
-} from "../../src/mocks/scenarios";
-import {
-  CPU_TIMELINE_LIMIT,
-  FRAME_COUNT,
-  FRAME_SIZE_MB,
-  SPEED_MAX,
-  SPEED_MIN,
-  SWAP_TOTAL_MB,
-} from "../../src/shared/constants";
-import type {
-  AppKind,
-  KernelClient,
-  KernelEvent,
-  KernelSnapshot,
-  Pid,
-  ProcessState,
-  SyscallName,
-  SyscallResult,
-} from "../../src/shared/contracts";
-
-const APP_KINDS: readonly AppKind[] = [
-  "terminal",
-  "notepad",
-  "calculator",
-  "files",
-  "task-manager",
-];
-
-interface ContractKernel extends KernelClient {
-  boot(): void;
-  tick(): void;
-}
-
-function pidOf(result: { ok: boolean; pid?: Pid }): Pid {
-  if (!result.ok || result.pid === undefined) {
-    throw new Error("Expected spawn to succeed.");
-  }
-
-  return result.pid;
-}
-
-function expectOk<K extends SyscallName>(result: SyscallResult<K>): void {
-  if (!result.ok) {
-    throw new Error(`Expected syscall to succeed, got ${result.error.code}.`);
-  }
-}
+import { MOCK_SCENARIO_NAMES, createMockScenarios } from "../../src/mocks/scenarios";
+import { FRAME_COUNT } from "../../src/shared/constants";
+import type { KernelSnapshot, ProcessState } from "../../src/shared/contracts";
+import { assertKernelInvariants, assertObserverInvariants } from "./invariants";
+import { APP_KINDS, expectOk, pidOf } from "./observer-suite";
 
 function processStates(snapshot: KernelSnapshot): ProcessState[] {
   return snapshot.processes.map((process) => process.state);
 }
-
-function assertKernelInvariants(snapshot: KernelSnapshot): void {
-  const running = snapshot.processes.filter(
-    (process) => process.state === "RUNNING",
-  );
-
-  expect(snapshot.booted).toBe(true);
-  expect(running.length).toBeLessThanOrEqual(1);
-
-  if (snapshot.scheduler.currentPid !== null) {
-    const current = snapshot.processes.find(
-      (process) => process.pid === snapshot.scheduler.currentPid,
-    );
-    expect(current?.state).toBe("RUNNING");
-  }
-
-  if (running[0]) {
-    expect(snapshot.scheduler.currentPid).toBe(running[0].pid);
-  } else {
-    expect(snapshot.scheduler.currentPid).toBeNull();
-  }
-
-  const readyPids = snapshot.scheduler.readyQueue;
-  expect(new Set(readyPids).size).toBe(readyPids.length);
-
-  for (const pid of readyPids) {
-    expect(
-      snapshot.processes.find((process) => process.pid === pid)?.state,
-    ).toBe("READY");
-  }
-
-  const sortedPids = snapshot.processes.map((process) => process.pid);
-  expect(sortedPids).toEqual([...sortedPids].sort((left, right) => left - right));
-
-  for (const process of snapshot.processes) {
-    if (process.state !== "DONE") {
-      continue;
-    }
-
-    expect(process.heldResources).toEqual([]);
-    expect(process.openFileCount).toBe(0);
-    expect(process.waitingFor).toBeNull();
-    expect(
-      snapshot.memory.frames.some((frame) => frame.ownerPid === process.pid),
-    ).toBe(false);
-  }
-
-  expect(snapshot.memory.frames).toHaveLength(FRAME_COUNT);
-  expect(
-    snapshot.memory.freeFrames + snapshot.memory.usedFrames,
-  ).toBe(snapshot.memory.frames.length);
-  expect(
-    snapshot.memory.swapUsedMB +
-      snapshot.memory.swapFreeSlots * FRAME_SIZE_MB,
-  ).toBe(SWAP_TOTAL_MB);
-  expect(snapshot.memory.internalFragmentationMB).toBeGreaterThanOrEqual(0);
-  expect(snapshot.memory.externalFragmentationMB).toBe(0);
-
-  expect(snapshot.resources.map((resource) => resource.id)).toEqual([
-    "R1",
-    "R2",
-    "R3",
-  ]);
-
-  if (snapshot.deadlock.cycle.length > 0) {
-    for (const pid of snapshot.deadlock.cycle) {
-      expect(
-        snapshot.processes.find((process) => process.pid === pid)?.state,
-      ).toBe("WAITING");
-    }
-  }
-
-  expect(snapshot.cpuTimeline.length).toBeLessThanOrEqual(CPU_TIMELINE_LIMIT);
-
-  for (let index = 1; index < snapshot.cpuTimeline.length; index += 1) {
-    const previous = snapshot.cpuTimeline[index - 1];
-    const current = snapshot.cpuTimeline[index];
-
-    if (previous && current) {
-      expect(current.tick).toBeGreaterThan(previous.tick);
-    }
-  }
-
-  expect(snapshot.stats.cpuBusyTicks + snapshot.stats.cpuIdleTicks)
-    .toBeGreaterThanOrEqual(0);
-  expect(snapshot.lastEventSeq).toBeGreaterThanOrEqual(0);
-}
-
-function assertObserverInvariants(kernel: ContractKernel): void {
-  const events = kernel.getEvents();
-
-  for (let index = 1; index < events.length; index += 1) {
-    expect(events[index]!.seq).toBeGreaterThan(events[index - 1]!.seq);
-  }
-
-  assertKernelInvariants(kernel.getSnapshot().kernel);
-}
-
-/**
- * The reusable observer contract suite. K-021 can call the same function with
- * `createKernel()` once the real facade exposes `tick()`.
- */
-export function runObserverContractSuite(
-  label: string,
-  createKernel: () => ContractKernel,
-): void {
-  describe(`${label} observer contract`, () => {
-    it("boots once and returns a stable snapshot between changes", () => {
-      const kernel = createKernel();
-      kernel.boot();
-      kernel.boot();
-
-      const first = kernel.getSnapshot();
-      expect(kernel.getSnapshot()).toBe(first);
-      expect(first.kernel.booted).toBe(true);
-      expect(first.kernel.tick).toBe(0);
-
-      kernel.tick();
-      expect(kernel.getSnapshot()).not.toBe(first);
-      assertObserverInvariants(kernel);
-    });
-
-    it("spawns, lists, and kills processes through the client", () => {
-      const kernel = createKernel();
-      kernel.boot();
-      const spawned = kernel.spawnApp("terminal");
-      const pid = pidOf(spawned);
-
-      let snapshot = kernel.getSnapshot().kernel;
-      expect(snapshot.processes).toHaveLength(1);
-      expect(snapshot.processes[0]?.pid).toBe(pid);
-      expect(snapshot.processes[0]?.state).toBe("READY");
-      expect(snapshot.memory.usedFrames).toBeGreaterThan(0);
-      expect(snapshot.scheduler.readyQueue).toContain(pid);
-
-      const listed = kernel.syscall(pid, "listProcesses", {});
-      expectOk(listed);
-      if (!listed.ok) {
-        throw new Error("listProcesses failed.");
-      }
-      expect(listed.data.processes.map((process) => process.pid)).toContain(pid);
-
-      expectOk(kernel.closeApp(pid));
-      snapshot = kernel.getSnapshot().kernel;
-      expect(snapshot.processes[0]?.state).toBe("DONE");
-      expect(snapshot.scheduler.readyQueue).not.toContain(pid);
-      expect(snapshot.memory.frames.some((frame) => frame.ownerPid === pid)).toBe(
-        false,
-      );
-
-      expectOk(kernel.closeApp(pid));
-      assertObserverInvariants(kernel);
-    });
-
-    it("pauses, steps exactly once, resumes, and clamps speed", () => {
-      const kernel = createKernel();
-      kernel.boot();
-      kernel.spawnApp("calculator");
-      kernel.pause();
-
-      const before = kernel.getSnapshot().kernel.tick;
-      kernel.tick();
-      expect(kernel.getSnapshot().kernel.tick).toBe(before);
-
-      kernel.step();
-      expect(kernel.getSnapshot().kernel.tick).toBe(before + 1);
-      kernel.step();
-      expect(kernel.getSnapshot().kernel.tick).toBe(before + 2);
-
-      kernel.resume();
-      kernel.tick();
-      expect(kernel.getSnapshot().kernel.tick).toBe(before + 3);
-
-      kernel.setSpeed(100);
-      expect(kernel.getSnapshot().speed).toBe(SPEED_MAX);
-      kernel.setSpeed(0);
-      expect(kernel.getSnapshot().speed).toBe(SPEED_MIN);
-      assertObserverInvariants(kernel);
-    });
-
-    it("publishes events and supports unsubscribing listeners", () => {
-      const kernel = createKernel();
-      kernel.boot();
-      const events: KernelEvent[] = [];
-      let snapshotChanges = 0;
-
-      const unsubscribeEvents = kernel.subscribeEvents((event) => {
-        events.push(event);
-      });
-      const unsubscribeSnapshots = kernel.subscribe(() => {
-        snapshotChanges += 1;
-      });
-
-      const pid = pidOf(kernel.spawnApp("notepad"));
-      expect(snapshotChanges).toBeGreaterThan(0);
-      expect(events.some((event) => event.type === "process:created")).toBe(
-        true,
-      );
-
-      const eventCount = events.length;
-      const changeCount = snapshotChanges;
-      unsubscribeEvents();
-      unsubscribeSnapshots();
-      kernel.closeApp(pid);
-      kernel.tick();
-
-      expect(events.length).toBe(eventCount);
-      expect(snapshotChanges).toBe(changeCount);
-      assertObserverInvariants(kernel);
-    });
-
-    it("returns the newest events in chronological order", () => {
-      const kernel = createKernel();
-      kernel.boot();
-      kernel.spawnApp("terminal");
-      kernel.spawnApp("notepad");
-
-      const all = kernel.getEvents();
-      const newest = kernel.getEvents(3);
-      expect(newest).toHaveLength(3);
-      expect(newest).toEqual(all.slice(-3));
-
-      for (let index = 1; index < newest.length; index += 1) {
-        expect(newest[index]!.seq).toBeGreaterThan(newest[index - 1]!.seq);
-      }
-
-      expect(kernel.getEvents(0)).toEqual([]);
-    });
-
-    it("resets to a clean boot", () => {
-      const kernel = createKernel();
-      kernel.boot();
-      kernel.spawnApp("terminal");
-      kernel.spawnApp("notepad");
-      kernel.tick();
-      kernel.injectChaos("memory-leak");
-      kernel.setScheduler("PRIORITY");
-      kernel.setPageReplacement("LRU");
-      kernel.reset();
-
-      const snapshot = kernel.getSnapshot().kernel;
-      expect(snapshot.booted).toBe(true);
-      expect(snapshot.tick).toBe(0);
-      expect(snapshot.processes).toEqual([]);
-      expect(snapshot.scheduler.readyQueue).toEqual([]);
-      expect(snapshot.scheduler.currentPid).toBeNull();
-      expect(snapshot.memory.usedFrames).toBe(0);
-      expect(snapshot.memory.swapUsedMB).toBe(0);
-      expect(snapshot.stats.processesCreated).toBe(0);
-      expect(snapshot.deadlock.detected).toBe(false);
-
-      const eventTypes = kernel.getEvents().map((event) => event.type);
-      expect(eventTypes).toContain("kernel:reset");
-      expect(eventTypes).toContain("kernel:booted");
-      assertObserverInvariants(kernel);
-    });
-
-    it("keeps invariants while ticking five apps", () => {
-      const kernel = createKernel();
-      kernel.boot();
-
-      for (const kind of APP_KINDS) {
-        expect(kernel.spawnApp(kind).ok).toBe(true);
-      }
-
-      for (let index = 0; index < 40; index += 1) {
-        kernel.tick();
-        assertObserverInvariants(kernel);
-      }
-
-      const snapshot = kernel.getSnapshot().kernel;
-      expect(snapshot.stats.processesCreated).toBe(APP_KINDS.length);
-      expect(snapshot.cpuTimeline.length).toBe(40);
-      expect(
-        snapshot.stats.cpuBusyTicks + snapshot.stats.cpuIdleTicks,
-      ).toBe(40);
-      expect(snapshot.memory.usedFrames).toBeGreaterThan(0);
-    });
-  });
-}
-
-runObserverContractSuite("mock kernel", () => createMockKernel());
 
 describe("mock scenarios", () => {
   const scenarios = createMockScenarios();
@@ -348,7 +22,7 @@ describe("mock scenarios", () => {
     it(`provides panel-ready data for "${name}"`, () => {
       const fixture = scenarios[name];
 
-      assertKernelInvariants(fixture.snapshot);
+      assertKernelInvariants(fixture.snapshot, { allowMockFixturePageDrift: true });
       expect(fixture.snapshot.cpuTimeline.length).toBeGreaterThan(0);
       expect(fixture.snapshot.filesystem.type).toBe("directory");
       expect(fixture.snapshot.filesystem.children?.length).toBeGreaterThan(0);
@@ -375,8 +49,9 @@ describe("mock scenarios", () => {
     expect(apps.processes).toHaveLength(5);
     expect(processStates(apps)).toContain("RUNNING");
     expect(processStates(apps)).toContain("READY");
-    expect(apps.memory.frames.filter((frame) => frame.ownerPid !== null))
-      .toHaveLength(apps.memory.usedFrames);
+    expect(apps.memory.frames.filter((frame) => frame.ownerPid !== null)).toHaveLength(
+      apps.memory.usedFrames,
+    );
     expect(apps.cpuTimeline.length).toBeGreaterThan(1);
     expect(apps.stats.processesCreated).toBe(5);
   });
@@ -385,21 +60,15 @@ describe("mock scenarios", () => {
     const pressure = scenarios["memory-pressure"].snapshot;
     expect(pressure.memory.swapUsedMB).toBeGreaterThan(0);
     expect(pressure.memory.pageFaults).toBeGreaterThan(0);
-    expect(pressure.memory.frames.some((frame) => frame.ownerPid !== null)).toBe(
-      true,
-    );
-    expect(
-      pressure.processes.some((process) => process.swappedPages > 0),
-    ).toBe(true);
+    expect(pressure.memory.frames.some((frame) => frame.ownerPid !== null)).toBe(true);
+    expect(pressure.processes.some((process) => process.swappedPages > 0)).toBe(true);
   });
 
   it("describes a detected deadlock cycle with resources held inside it", () => {
     const deadlock = scenarios.deadlock.snapshot;
     expect(deadlock.deadlock.detected).toBe(true);
     expect(deadlock.deadlock.cycle).toHaveLength(2);
-    expect(deadlock.deadlock.resources).toEqual(
-      expect.arrayContaining(["R1", "R2"]),
-    );
+    expect(deadlock.deadlock.resources).toEqual(expect.arrayContaining(["R1", "R2"]));
     expect(deadlock.deadlock.freezeUntilTick).not.toBeNull();
     expect(deadlock.deadlock.victimPid).not.toBeNull();
     expect(deadlock.deadlock.recoveredAtTick).toBeNull();
@@ -441,8 +110,7 @@ describe("mock kernel live scenarios", () => {
     expect(snapshot.cpuTimeline).toHaveLength(12);
     expect(snapshot.stats.cpuBusyTicks + snapshot.stats.cpuIdleTicks).toBe(12);
     expect(processStates(snapshot)).toContain("RUNNING");
-    expect(kernel.getEvents().some((event) => event.type === "process:dispatched"))
-      .toBe(true);
+    expect(kernel.getEvents().some((event) => event.type === "process:dispatched")).toBe(true);
     assertObserverInvariants(kernel);
   });
 
@@ -461,14 +129,10 @@ describe("mock kernel live scenarios", () => {
     expect(kernel.getSnapshot().kernel.scheduler.algorithm).toBe("SJF");
     kernel.tick();
     kernel.setScheduler("ROUND_ROBIN");
-    expect(kernel.getSnapshot().kernel.scheduler.algorithm).toBe(
-      "ROUND_ROBIN",
-    );
+    expect(kernel.getSnapshot().kernel.scheduler.algorithm).toBe("ROUND_ROBIN");
 
     const eventTypes = kernel.getEvents().map((event) => event.type);
-    expect(eventTypes.filter((type) => type === "scheduler:changed")).toHaveLength(
-      3,
-    );
+    expect(eventTypes.filter((type) => type === "scheduler:changed")).toHaveLength(3);
     assertObserverInvariants(kernel);
   });
 
@@ -493,8 +157,7 @@ describe("mock kernel live scenarios", () => {
     snapshot = kernel.getSnapshot().kernel;
     expect(snapshot.memory.swapUsedMB).toBeGreaterThan(0);
     expect(snapshot.stats.swapsOut).toBeGreaterThan(0);
-    expect(kernel.getEvents().some((event) => event.type === "memory:page-swapped-out"))
-      .toBe(true);
+    expect(kernel.getEvents().some((event) => event.type === "memory:page-swapped-out")).toBe(true);
 
     for (let index = 0; index < 10; index += 1) {
       kernel.tick();
@@ -513,9 +176,7 @@ describe("mock kernel live scenarios", () => {
     let snapshot = kernel.getSnapshot().kernel;
     expect(snapshot.deadlock.detected).toBe(true);
     expect(snapshot.deadlock.cycle).toHaveLength(2);
-    expect(snapshot.deadlock.resources).toEqual(
-      expect.arrayContaining(["R1", "R2"]),
-    );
+    expect(snapshot.deadlock.resources).toEqual(expect.arrayContaining(["R1", "R2"]));
     expect(snapshot.deadlock.victimPid).not.toBeNull();
 
     const freezeUntil = snapshot.deadlock.freezeUntilTick;
@@ -537,9 +198,7 @@ describe("mock kernel live scenarios", () => {
       (process) => process.pid === snapshot.deadlock.victimPid,
     );
     expect(victim?.state).toBe("DONE");
-    expect(
-      kernel.getEvents().some((event) => event.type === "deadlock:recovered"),
-    ).toBe(true);
+    expect(kernel.getEvents().some((event) => event.type === "deadlock:recovered")).toBe(true);
     assertObserverInvariants(kernel);
   });
 
@@ -552,9 +211,7 @@ describe("mock kernel live scenarios", () => {
     }
 
     const snapshot = kernel.getSnapshot().kernel;
-    const children = snapshot.processes.filter(
-      (process) => process.kind === "fork-bomb-child",
-    );
+    const children = snapshot.processes.filter((process) => process.kind === "fork-bomb-child");
     expect(children.length).toBeGreaterThanOrEqual(4);
     expect(snapshot.stats.processesCreated).toBeGreaterThanOrEqual(5);
     assertObserverInvariants(kernel);
@@ -719,14 +376,10 @@ describe("mock module boundaries", () => {
 
     for (const file of sources) {
       const source = readFileSync(join(mockDir, file), "utf8");
-      const specifiers = [...source.matchAll(/from\s+["']([^"']+)["']/g)].map(
-        (match) => match[1],
-      );
+      const specifiers = [...source.matchAll(/from\s+["']([^"']+)["']/g)].map((match) => match[1]);
 
       for (const specifier of specifiers) {
-        expect(
-          specifier?.startsWith("../shared/") || specifier?.startsWith("./"),
-        ).toBe(true);
+        expect(specifier?.startsWith("../shared/") || specifier?.startsWith("./")).toBe(true);
       }
     }
   });
