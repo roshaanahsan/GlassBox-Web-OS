@@ -117,6 +117,21 @@ export function createSyscallHandlers(deps: SyscallHandlerDeps): SyscallHandlers
     return ok<K>(data, "blocked");
   }
 
+  /**
+   * File I/O from a process that is not on the CPU — F-062. A person can press
+   * Save at any moment, so the transfer completes now and the kernel charges the
+   * device latency once the scheduler next runs the process. READY never jumps
+   * straight to WAITING, so the state machine stays exactly as documented.
+   */
+  function deferIo<K extends "read" | "write">(
+    pcb: Pcb,
+    operation: K,
+    data: SyscallData<K>,
+  ): SyscallResult<K> {
+    pcb.pendingIo = operation;
+    return ok<K>(data);
+  }
+
   function execute<K extends SyscallName>(
     pid: Pid,
     name: K,
@@ -279,19 +294,14 @@ export function createSyscallHandlers(deps: SyscallHandlerDeps): SyscallHandlers
           return fail("INVALID_ARGUMENT", "read bytes must be a non-negative integer.");
         }
 
-        // Validate state before touching the file system: a READY caller must
-        // not perform I/O that it cannot then block on.
-        if (pcb.state !== "RUNNING") {
-          return fail(
-            "INVALID_STATE",
-            `PID ${pid} is ${pcb.state}; only a RUNNING process can perform blocking I/O.`,
-          );
-        }
-
         const result = filesystem.read(pid, handle, bytes);
 
         if (!result.ok) {
           return result as SyscallResult<K>;
+        }
+
+        if (pcb.state !== "RUNNING") {
+          return deferIo<"read">(pcb, "read", result.data) as SyscallResult<K>;
         }
 
         return blockForIo<"read">(
@@ -309,19 +319,14 @@ export function createSyscallHandlers(deps: SyscallHandlerDeps): SyscallHandlers
           return fail("INVALID_ARGUMENT", "write needs a positive handle and string data.");
         }
 
-        // Validate state before touching the file system: an INVALID_STATE
-        // failure must leave the file contents and handle offset untouched.
-        if (pcb.state !== "RUNNING") {
-          return fail(
-            "INVALID_STATE",
-            `PID ${pid} is ${pcb.state}; only a RUNNING process can perform blocking I/O.`,
-          );
-        }
-
         const result = filesystem.write(pid, handle, data);
 
         if (!result.ok) {
           return result as SyscallResult<K>;
+        }
+
+        if (pcb.state !== "RUNNING") {
+          return deferIo<"write">(pcb, "write", result.data) as SyscallResult<K>;
         }
 
         return blockForIo<"write">(

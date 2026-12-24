@@ -488,6 +488,11 @@ export function createProcessManager(deps: ProcessManagerDeps): ProcessManager {
       }
     }
 
+    // A page fault above can end in an OOM kill of this very process.
+    if (processes.get(pcb.pid)?.state === "DONE") {
+      return pcb.pid;
+    }
+
     if (pcb.remainingTicks <= 0) {
       pcb.waitingFor = {
         kind: "io",

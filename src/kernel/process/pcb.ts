@@ -48,6 +48,11 @@ export interface Pcb extends ProcessSnapshot {
   readonly memoryAccessEveryTicks: number;
   /** Running tick counter that drives the memory-access interval. */
   accessCounter: number;
+  /**
+   * File I/O requested while the process was off the CPU. The data has already
+   * moved; the device latency is charged after its next executed tick.
+   */
+  pendingIo: "read" | "write" | null;
 }
 
 /**
@@ -83,6 +88,7 @@ export function createPcb(input: CreatePcbInput): Pcb {
     idleTicks: workload.idleTicks,
     memoryAccessEveryTicks: workload.memoryAccessEveryTicks,
     accessCounter: 0,
+    pendingIo: null,
   };
 }
 

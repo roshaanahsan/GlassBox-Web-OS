@@ -593,9 +593,38 @@ export function createKernel(overrides: Partial<KernelConfig> = {}): KernelFacad
     // scripted deadlock requests so every scenario stays visible in post-tick
     // events. The scripted force-deadlock scenario issues one request per step
     // once its process is RUNNING.
+    chargePendingIo();
     advanceMemoryLeakScenario();
     advanceForkBombScenario();
     advanceDeadlockScenario();
+  }
+
+  /**
+   * Block the running process for file I/O it requested while off the CPU. The
+   * data moved at the syscall; this charges FILE_IO_LATENCY_TICKS (F-062).
+   */
+  function chargePendingIo(): void {
+    const pid = processManager.currentPid();
+    const pcb = pid === null ? undefined : processManager.get(pid);
+
+    if (pcb === undefined || pcb.pendingIo === null || pcb.state !== "RUNNING") {
+      return;
+    }
+
+    const operation = pcb.pendingIo;
+    pcb.pendingIo = null;
+    pcb.waitingFor = {
+      kind: "io",
+      operation,
+      wakeAtTick: clock.tick + config.fileIoLatencyTicks,
+    };
+
+    if (processManager.transition(pcb.pid, "WAITING", "yield")) {
+      logger.info(
+        "syscall",
+        `PID ${pcb.pid} ${pcb.name} is waiting for its file ${operation} until tick ${pcb.waitingFor.wakeAtTick}.`,
+      );
+    }
   }
 
   /**

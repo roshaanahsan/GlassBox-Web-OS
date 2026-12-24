@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { createEventBus } from "../../src/kernel/events/event-bus";
 import { createLogger } from "../../src/kernel/events/logger";
-import { SEED_FILES } from "../../src/kernel/fs/seed";
 import { createKernel } from "../../src/kernel/kernel";
 import type { SyscallHandlers } from "../../src/kernel/syscall/handlers";
 import { createSyscallLayer } from "../../src/kernel/syscall/dispatch";
@@ -429,7 +428,7 @@ describe("file-system syscalls", () => {
     });
   });
 
-  it("rejects blocking file I/O from a process that is not RUNNING", () => {
+  it("serves file I/O to a READY caller and charges the wait when it next runs", () => {
     const kernel = createKernel({ defaultQuantumTicks: 1 });
     kernel.boot();
     const running = spawnRunning(kernel);
@@ -446,13 +445,26 @@ describe("file-system syscalls", () => {
     }
 
     expect(kernel.syscall(idle.pid, "read", { handle: opened.data.handle })).toMatchObject({
-      ok: false,
-      error: { code: "INVALID_STATE" },
+      ok: true,
+      outcome: "completed",
     });
     expect(stateOf(kernel, running)).toBe("RUNNING");
+    expect(stateOf(kernel, idle.pid)).toBe("READY");
+
+    kernel.tick();
+
+    const waiting = kernel
+      .getSnapshot()
+      .kernel.processes.find((process) => process.pid === idle.pid);
+    expect(waiting?.state).toBe("WAITING");
+    expect(waiting?.waitingFor).toMatchObject({ kind: "io", operation: "read" });
+
+    kernel.tick();
+    kernel.tick();
+    expect(stateOf(kernel, idle.pid)).not.toBe("WAITING");
   });
 
-  it("leaves file contents untouched when a READY caller tries to write", () => {
+  it("never loses a save made while the caller is READY", () => {
     const kernel = createKernel();
     kernel.boot();
     const running = spawnRunning(kernel);
@@ -462,15 +474,9 @@ describe("file-system syscalls", () => {
       throw new Error("Spawn failed.");
     }
 
-    const seed = SEED_FILES.find((file) => file.path === "/home/readme.txt");
-
-    if (seed === undefined) {
-      throw new Error("Seed file missing.");
-    }
-
     const openedByIdle = kernel.syscall(idle.pid, "open", {
       path: "/home/readme.txt",
-      mode: "rw",
+      mode: "w",
     });
 
     if (!openedByIdle.ok) {
@@ -482,7 +488,7 @@ describe("file-system syscalls", () => {
         handle: openedByIdle.data.handle,
         data: "MUTATED",
       }),
-    ).toMatchObject({ ok: false, error: { code: "INVALID_STATE" } });
+    ).toMatchObject({ ok: true, data: { bytesWritten: 7 } });
 
     const openedByRunning = kernel.syscall(running, "open", {
       path: "/home/readme.txt",
@@ -495,7 +501,7 @@ describe("file-system syscalls", () => {
 
     const read = kernel.syscall(running, "read", { handle: openedByRunning.data.handle });
 
-    expect(read).toMatchObject({ ok: true, outcome: "blocked", data: { data: seed.content } });
+    expect(read).toMatchObject({ ok: true, outcome: "blocked", data: { data: "MUTATED" } });
   });
 });
 
