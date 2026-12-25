@@ -1,0 +1,69 @@
+.scrim {
+  position: fixed;
+  z-index: var(--z-guide);
+  inset: 0;
+  display: grid;
+  padding: var(--space-4);
+  background: rgba(4, 24, 30, 0.5);
+  place-items: center;
+  animation: appear 160ms ease-out;
+}
+
+.dialog {
+  display: flex;
+  width: min(20rem, 100%);
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-8) var(--space-6) var(--space-6);
+  border-radius: 1.75rem;
+  background: var(--color-surface-raised);
+  box-shadow:
+    var(--shadow-lg),
+    0 0 0 0.5px var(--color-border-strong);
+  text-align: center;
+}
+
+.mark {
+  display: grid;
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--radius-full);
+  background: radial-gradient(circle at 35% 22%, #f58a72, #d2452f 55%, #a72c20);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.55),
+    inset 0 -3px 5px rgba(90, 12, 6, 0.4),
+    0 8px 16px rgba(120, 30, 18, 0.35);
+  color: #ffffff;
+  place-items: center;
+}
+
+.mark svg {
+  width: 1.875rem;
+  height: 1.875rem;
+}
+
+.title {
+  margin: var(--space-5) 0 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.copy {
+  margin: var(--space-1) 0 var(--space-6);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.actions {
+  display: grid;
+  width: 100%;
+  gap: var(--space-2);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

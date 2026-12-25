@@ -6,6 +6,7 @@ import { Wallpaper } from "../artwork/Wallpaper";
 import { Button } from "../components/Button";
 import styles from "./BootScreen.module.css";
 import { getBootDurationMs } from "./boot-timing";
+import { desktopHost } from "./host";
 import { useReducedMotion } from "./use-reduced-motion";
 
 export interface BootScreenProps {
@@ -36,6 +37,7 @@ export function BootScreen({
   reducedMotion: reducedMotionProp,
   durationMs,
 }: BootScreenProps) {
+  const desktopApp = desktopHost() !== null;
   const detectedReducedMotion = useReducedMotion();
   const reducedMotion = reducedMotionProp ?? detectedReducedMotion;
   const bootDuration = durationMs ?? getBootDurationMs(reducedMotion);
@@ -83,7 +85,7 @@ export function BootScreen({
       <Wallpaper />
       <div className={styles.panel}>
         <Logo size={112} className={styles.mark} />
-        <h1 className={styles.title}>GlassBox Web OS</h1>
+        <h1 className={styles.title}>{desktopApp ? "GlassBox OS" : "GlassBox Web OS"}</h1>
         <p className={styles.subtitle}>Booting desktop</p>
 
         <div
@@ -115,9 +117,11 @@ export function BootScreen({
           ))}
         </ul>
       </div>
-      <Button className={styles.skip} variant="ghost" size="sm" autoFocus onClick={finish}>
-        Skip boot sequence
-      </Button>
+      {desktopApp ? null : (
+        <Button className={styles.skip} variant="ghost" size="sm" autoFocus onClick={finish}>
+          Skip boot sequence
+        </Button>
+      )}
     </section>
   );
 }

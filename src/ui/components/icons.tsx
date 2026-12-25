@@ -35,6 +35,7 @@ export const PanelRightIcon = icon(
   "M6 5h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM14.5 5v14M17 9h.5M17 12h.5",
 );
 export const ResetIcon = icon("M5 8.5A8 8 0 1 1 4 12M5 4v4.5h4.5");
+export const PowerIcon = icon("M12 3.5v8M7.3 6.7a7.5 7.5 0 1 0 9.4 0");
 export const SunIcon = icon(
   "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M18.4 5.6l-1.1 1.1M6.7 17.3l-1.1 1.1",
 );

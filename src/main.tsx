@@ -5,6 +5,7 @@ import App from "./App";
 import { createKernel } from "./kernel/kernel";
 import type { RuntimeFactory } from "./runtime/kernel-provider";
 import { createAppRuntime } from "./runtime/runtime-controller";
+import { desktopHost } from "./ui/desktop/host";
 import { ErrorBoundary } from "./ui/components/ErrorBoundary";
 import "./styles/tokens.css";
 import "./styles/global.css";
@@ -21,6 +22,10 @@ const rootElement = document.getElementById("root");
 
 if (!rootElement) {
   throw new Error("Root element #root was not found in index.html");
+}
+
+if (desktopHost() !== null) {
+  document.documentElement.dataset.host = "desktop";
 }
 
 createRoot(rootElement).render(

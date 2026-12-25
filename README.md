@@ -96,6 +96,7 @@ src/
   apps/       terminal, notepad, calculator, files, task-manager
   mocks/      mock kernel for UI tests
   styles/     design tokens and global styles
+desktop/      Windows app wrapper (Electron)
 tests/        kernel, contract, integration, and UI tests
 docs/         specification, decisions, task boards, logs
 ```
@@ -122,6 +123,23 @@ npm run dev
 | `npm run build` | Production build in `dist/` |
 | `npm run preview` | Serve the production build, also the offline backup for the demo |
 
+### Windows app
+
+GlassBox also runs as a Windows program: fullscreen, with no browser around it, and turned off with the power button at the top right.
+
+```powershell
+npm run desktop:build
+```
+
+This writes two files to `release/`, which is not committed:
+
+| File | Use |
+|---|---|
+| `GlassBox OS.exe` | Runs directly, with nothing to install |
+| `GlassBox OS Setup.exe` | Installs the app with a desktop shortcut; starts faster |
+
+The files are not code-signed, so Windows may show a SmartScreen warning the first time on another computer: choose **More info**, then **Run anyway**. `npm run desktop` opens the app without packaging it.
+
 ### Keyboard
 
 | Key | Action |
@@ -139,14 +157,14 @@ npm run dev
 
 ## Demo checklist
 
-1. Open the site and let it boot. The day theme reads best on a projector.
+1. Open the Windows app or the site and let it boot. The day theme reads best on a projector.
 2. Open all five apps from the dock. Point at the memory frames filling in each app's colour.
 3. Change the scheduler to **Priority**. Read the reason in the kernel log.
 4. Press **Memory Leak** and drag **Speed** to 8×. Swap starts within seconds; the kernel kills the leak after about half a minute.
 5. Set the speed back to 1× and press **Force Deadlock**. The graph turns red, freezes for three ticks, then recovers.
 6. In Terminal, run `ps`, then `kill <pid>`. The window reports that its process ended.
 7. Press `P`, then `.` a few times to move one tick at a time.
-8. Press **Reset simulation** to start clean.
+8. Press **Reset simulation** to start clean, or the power button to shut down.
 
 ---
 

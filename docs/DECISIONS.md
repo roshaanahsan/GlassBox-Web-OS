@@ -497,6 +497,16 @@
 - **Consequences:** The Memory Leak scenario always reaches swap and OOM.
 - **References:** F-047, F-079; `src/kernel/memory/memory-manager.ts`
 
+### D-046 — A Windows app beside the static site, with real power controls
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Owners:** Roshaan Ahsan
+- **Context:** Inside a browser tab the desktop reads as a web page, which weakens the demo.
+- **Decision:** `desktop/` wraps the same static bundle in one fullscreen Electron window. A power button offers Shut down and Restart. Shutting down unmounts the desktop, which stops the clock, and then closes the app; in a browser the screen stays dark with a button to turn it on again. The app's title is "GlassBox OS".
+- **Consequences:** The site still builds and deploys unchanged, with no backend. Electron is a development dependency only. The page can ask the wrapper for one thing, `powerOff`; it has no Node access. The exe files are built locally, unsigned, and not committed.
+- **References:** F-001, F-007; `desktop/main.cjs`, `src/ui/desktop/{host,PowerDialog,ShutdownScreen}`
+
 ---
 
 ## 5. Open questions

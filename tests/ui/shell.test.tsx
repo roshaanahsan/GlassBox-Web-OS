@@ -24,6 +24,7 @@ describe("app shell", () => {
         xrayOpen
         onToggleXRay={() => {}}
         onReset={() => {}}
+        onShutDown={() => {}}
       />,
     );
 
@@ -45,6 +46,7 @@ describe("app shell", () => {
         xrayOpen
         onToggleXRay={() => {}}
         onReset={() => {}}
+        onShutDown={() => {}}
       />,
     );
 
@@ -63,6 +65,7 @@ describe("app shell", () => {
         xrayOpen={false}
         onToggleXRay={() => {}}
         onReset={() => {}}
+        onShutDown={() => {}}
       />,
     );
 

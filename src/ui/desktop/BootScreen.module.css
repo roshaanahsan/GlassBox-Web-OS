@@ -6,7 +6,17 @@
   height: 100dvh;
   overflow: hidden;
   place-items: center;
-  cursor: pointer;
+}
+
+/* The display warms up from black, as if it had just been switched on. */
+.screen::after {
+  position: absolute;
+  inset: 0;
+  background: #000000;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  animation: power-on 520ms ease-out;
 }
 
 .panel {
@@ -87,6 +97,12 @@
 
 .screen[data-reduced-motion="true"] .line:last-child {
   opacity: 1;
+}
+
+@keyframes power-on {
+  from {
+    opacity: 1;
+  }
 }
 
 @keyframes fill {

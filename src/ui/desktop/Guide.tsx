@@ -19,6 +19,7 @@ const TOUR = [
   ["Run ps, then kill a PID in Terminal", "Its window, frames, and queue entry all disappear."],
   ["Pause and step", "Time moves exactly one tick for each press."],
   ["Reset", "The system boots clean, ready to run again."],
+  ["Shut down", "The power button at the top right turns the machine off."],
 ] as const;
 
 const SHORTCUTS = [

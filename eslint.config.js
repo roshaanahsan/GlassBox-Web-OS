@@ -12,7 +12,7 @@ import tseslint from "typescript-eslint";
  * - the kernel may not depend on React, UI, apps, or runtime code.
  */
 export default tseslint.config(
-  { ignores: ["dist", "coverage", "node_modules"] },
+  { ignores: ["dist", "out", "release", "coverage", "node_modules"] },
   {
     files: ["**/*.{ts,tsx}"],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],

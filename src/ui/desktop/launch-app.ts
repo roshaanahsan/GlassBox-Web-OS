@@ -15,13 +15,9 @@ import {
  * render that contains the new window, so rapid clicks spawn one process only.
  */
 export type LaunchPlan =
-  | { type: "focus"; windowId: string; minimized: boolean }
-  | { type: "spawn" };
+  { type: "focus"; windowId: string; minimized: boolean } | { type: "spawn" };
 
-export function planLaunch(
-  windows: readonly WindowRecord[],
-  appKind: AppKind,
-): LaunchPlan {
+export function planLaunch(windows: readonly WindowRecord[], appKind: AppKind): LaunchPlan {
   const existing = findLiveWindowByApp(windows, appKind);
 
   if (existing === null) {
@@ -72,10 +68,7 @@ export interface LaunchAttempt {
   started: boolean;
 }
 
-export function beginLaunch(
-  pending: PendingLaunches,
-  appKind: AppKind,
-): LaunchAttempt {
+export function beginLaunch(pending: PendingLaunches, appKind: AppKind): LaunchAttempt {
   if (pending.has(appKind)) {
     return { pending, started: false };
   }
@@ -96,10 +89,7 @@ export function recordLaunch(
   return next;
 }
 
-export function abandonLaunch(
-  pending: PendingLaunches,
-  appKind: AppKind,
-): PendingLaunches {
+export function abandonLaunch(pending: PendingLaunches, appKind: AppKind): PendingLaunches {
   if (!pending.has(appKind)) {
     return pending;
   }
@@ -126,10 +116,7 @@ export function settleLaunches(
   for (const [appKind, pid] of pending) {
     const settled =
       pid === null
-        ? windows.some(
-            (window) =>
-              window.appKind === appKind && window.status === "running",
-          )
+        ? windows.some((window) => window.appKind === appKind && window.status === "running")
         : windows.some((window) => window.pid === pid);
 
     if (!settled) {

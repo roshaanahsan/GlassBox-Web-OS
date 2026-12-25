@@ -282,6 +282,7 @@ describe("calculator process and window integration", () => {
         xrayOpen={false}
         onToggleXRay={() => {}}
         onReset={() => {}}
+        onShutDown={() => {}}
         initialWindows={[{ appKind: "calculator", pid: 1 }]}
       />,
     );

@@ -3,7 +3,14 @@ import { useState } from "react";
 import { Logo } from "../artwork/Logo";
 import { IconButton } from "../components/IconButton";
 import { Tooltip } from "../components/Tooltip";
-import { HelpIcon, MoonIcon, PanelRightIcon, ResetIcon, SunIcon } from "../components/icons";
+import {
+  HelpIcon,
+  MoonIcon,
+  PanelRightIcon,
+  PowerIcon,
+  ResetIcon,
+  SunIcon,
+} from "../components/icons";
 import type { Theme } from "../theme/use-theme";
 import { ResetDialog } from "./ResetDialog";
 import styles from "./MenuBar.module.css";
@@ -21,6 +28,7 @@ export interface MenuBarProps {
   onToggleXRay: () => void;
   onOpenGuide: () => void;
   onReset: () => void;
+  onOpenPower: () => void;
 }
 
 /** System bar: who has focus on the left, what the kernel is doing on the right. */
@@ -35,6 +43,7 @@ export function MenuBar({
   onToggleXRay,
   onOpenGuide,
   onReset,
+  onOpenPower,
 }: MenuBarProps) {
   const [resetOpen, setResetOpen] = useState(false);
   const themeLabel = theme === "day" ? "Switch to night" : "Switch to day";
@@ -108,6 +117,17 @@ export function MenuBar({
             />
           ) : null}
         </div>
+        <Tooltip label="Shut down" placement="bottom">
+          <IconButton
+            label="Shut down"
+            aria-haspopup="dialog"
+            variant="ghost"
+            size="sm"
+            onClick={onOpenPower}
+          >
+            <PowerIcon />
+          </IconButton>
+        </Tooltip>
       </div>
     </header>
   );

@@ -398,6 +398,7 @@ describe("window markup", () => {
         xrayOpen={false}
         onToggleXRay={() => {}}
         onReset={() => {}}
+        onShutDown={() => {}}
         initialWindows={[
           { appKind: "terminal", pid: 7 },
           { appKind: "notepad", pid: 9, title: "Notes" },

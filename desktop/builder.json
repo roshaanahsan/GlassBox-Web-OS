@@ -1,0 +1,24 @@
+{
+  "appId": "io.github.roshaanahsan.glassbox",
+  "productName": "GlassBox OS",
+  "directories": { "output": "release", "buildResources": "desktop" },
+  "files": [
+    "package.json",
+    "desktop/main.cjs",
+    "desktop/preload.cjs",
+    "desktop/icon.png",
+    "out/web/**/*",
+    "!node_modules/**/*"
+  ],
+  "compression": "normal",
+  "npmRebuild": false,
+  "electronLanguages": ["en-US"],
+  "win": { "icon": "desktop/icon.png", "target": ["portable", "nsis"] },
+  "portable": { "artifactName": "GlassBox OS.${ext}" },
+  "nsis": {
+    "artifactName": "GlassBox OS Setup.${ext}",
+    "oneClick": true,
+    "createDesktopShortcut": "always",
+    "shortcutName": "GlassBox OS"
+  }
+}

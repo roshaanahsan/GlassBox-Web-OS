@@ -43,6 +43,20 @@ button {
   color: inherit;
 }
 
+/* The Windows app behaves like a desktop, not a page: no hand cursor, and only
+   text someone would copy can be selected. */
+:root[data-host="desktop"] body {
+  user-select: none;
+}
+
+:root[data-host="desktop"] :is(input, textarea, [role="log"]) {
+  user-select: text;
+}
+
+:root[data-host="desktop"] :is(button, select, label, summary, input[type="range"]) {
+  cursor: default;
+}
+
 ::selection {
   background: var(--color-selection);
 }

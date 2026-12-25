@@ -3,6 +3,8 @@
   "private": true,
   "version": "0.1.0",
   "description": "GlassBox Web OS — an educational, observable operating-system simulation.",
+  "author": "Roshaan Ahsan",
+  "main": "desktop/main.cjs",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -17,7 +19,10 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "desktop:web": "vite build --base ./ --outDir out/web",
+    "desktop": "npm run desktop:web && electron .",
+    "desktop:build": "npm run typecheck && npm run desktop:web && electron-builder --config desktop/builder.json --win --publish never"
   },
   "dependencies": {
     "@fontsource-variable/hanken-grotesk": "^5.3.1",
@@ -35,6 +40,8 @@
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.3.4",
     "@vitest/coverage-v8": "^2.1.8",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "eslint": "^9.17.0",
     "eslint-plugin-react-hooks": "^5.1.0",
     "eslint-plugin-react-refresh": "^0.4.16",

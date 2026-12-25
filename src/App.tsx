@@ -12,6 +12,8 @@ import { Desktop } from "./ui/desktop/Desktop";
 import { Dock } from "./ui/desktop/Dock";
 import { Guide } from "./ui/desktop/Guide";
 import { MenuBar, type MenuBarProps } from "./ui/desktop/MenuBar";
+import { PowerDialog } from "./ui/desktop/PowerDialog";
+import { ShutdownScreen } from "./ui/desktop/ShutdownScreen";
 import {
   abandonLaunch,
   beginLaunch,
@@ -38,6 +40,7 @@ export interface DesktopShellProps {
   xrayOpen: boolean;
   onToggleXRay: () => void;
   onReset: () => void;
+  onShutDown: () => void;
   /** Test and session-restore fixture; production opens windows via actions. */
   initialWindows?: readonly OpenWindowInput[] | undefined;
 }
@@ -46,6 +49,7 @@ interface DesktopShellLayoutProps {
   xrayOpen: boolean;
   onToggleXRay: () => void;
   onReset: () => void;
+  onShutDown: () => void;
   processError: string | null;
   onDismissProcessError: () => void;
 }
@@ -111,6 +115,7 @@ function DesktopShellLayout({
   xrayOpen,
   onToggleXRay,
   onReset,
+  onShutDown,
   processError,
   onDismissProcessError,
 }: DesktopShellLayoutProps) {
@@ -121,6 +126,7 @@ function DesktopShellLayout({
   const drawer = useMediaQuery(DRAWER_QUERY);
   const [launchError, setLaunchError] = useState<string | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [powerOpen, setPowerOpen] = useState(false);
   const fileRequestTokenRef = useRef(1);
   const pendingLaunchesRef = useRef<PendingLaunches>(new Map());
 
@@ -219,6 +225,8 @@ function DesktopShellLayout({
 
   const openGuide = useCallback(() => setGuideOpen(true), []);
   const closeGuide = useCallback(() => setGuideOpen(false), []);
+  const openPower = useCallback(() => setPowerOpen(true), []);
+  const closePower = useCallback(() => setPowerOpen(false), []);
   const errorMessage = launchError ?? processError;
   const dismissError = useCallback(() => {
     setLaunchError(null);
@@ -241,6 +249,7 @@ function DesktopShellLayout({
           onToggleXRay={onToggleXRay}
           onOpenGuide={openGuide}
           onReset={resetSimulation}
+          onOpenPower={openPower}
         />
       </div>
       <div className={styles.desktopSlot}>
@@ -275,6 +284,9 @@ function DesktopShellLayout({
         </div>
       ) : null}
       {guideOpen ? <Guide onClose={closeGuide} /> : null}
+      {powerOpen ? (
+        <PowerDialog onCancel={closePower} onRestart={resetSimulation} onShutDown={onShutDown} />
+      ) : null}
     </div>
   );
 }
@@ -283,6 +295,7 @@ interface DesktopSessionProps {
   xrayOpen: boolean;
   onToggleXRay: () => void;
   onReset: () => void;
+  onShutDown: () => void;
   initialWindows?: readonly OpenWindowInput[] | undefined;
 }
 
@@ -293,7 +306,13 @@ interface DesktopSessionProps {
  * the hook returns true only when `closeApp` succeeds, so a failed kill keeps
  * the window and surfaces the syscall message in the taskbar alert.
  */
-function DesktopSession({ xrayOpen, onToggleXRay, onReset, initialWindows }: DesktopSessionProps) {
+function DesktopSession({
+  xrayOpen,
+  onToggleXRay,
+  onReset,
+  onShutDown,
+  initialWindows,
+}: DesktopSessionProps) {
   const kernelActions = useKernelActions();
   const [processError, setProcessError] = useState<string | null>(null);
   const dismissProcessError = useCallback(() => {
@@ -321,6 +340,7 @@ function DesktopSession({ xrayOpen, onToggleXRay, onReset, initialWindows }: Des
         xrayOpen={xrayOpen}
         onToggleXRay={onToggleXRay}
         onReset={onReset}
+        onShutDown={onShutDown}
         processError={processError}
         onDismissProcessError={dismissProcessError}
       />
@@ -341,6 +361,7 @@ export function DesktopShell({
   xrayOpen,
   onToggleXRay,
   onReset,
+  onShutDown,
   initialWindows,
 }: DesktopShellProps) {
   return (
@@ -349,13 +370,14 @@ export function DesktopShell({
         xrayOpen={xrayOpen}
         onToggleXRay={onToggleXRay}
         onReset={onReset}
+        onShutDown={onShutDown}
         initialWindows={initialWindows}
       />
     </KernelProvider>
   );
 }
 
-type ShellPhase = "booting" | "desktop";
+type ShellPhase = "booting" | "desktop" | "off";
 
 /** Below the drawer width the panel would cover the desktop, so it starts closed. */
 function panelFits(): boolean {
@@ -380,6 +402,10 @@ export default function App({ createRuntime }: AppProps) {
     setXrayOpen(panelFits());
   }, []);
 
+  const shutDown = useCallback(() => {
+    setPhase("off");
+  }, []);
+
   const toggleXRay = useCallback(() => {
     setXrayOpen((open) => !open);
   }, []);
@@ -388,12 +414,17 @@ export default function App({ createRuntime }: AppProps) {
     return <BootScreen onComplete={completeBoot} />;
   }
 
+  if (phase === "off") {
+    return <ShutdownScreen onPowerOn={reset} />;
+  }
+
   return (
     <DesktopShell
       createRuntime={createRuntime}
       xrayOpen={xrayOpen}
       onToggleXRay={toggleXRay}
       onReset={reset}
+      onShutDown={shutDown}
     />
   );
 }

@@ -54,6 +54,7 @@ describe("taskbar", () => {
           onToggleXRay={() => {}}
           onOpenGuide={() => {}}
           onReset={() => {}}
+          onOpenPower={() => {}}
         />
         <Dock onLaunch={() => {}} />
       </WindowManagerProvider>,
@@ -84,6 +85,7 @@ describe("taskbar", () => {
             onToggleXRay={() => {}}
             onOpenGuide={() => {}}
             onReset={() => {}}
+            onOpenPower={() => {}}
           />
         </WindowManagerProvider>,
       );
@@ -265,6 +267,7 @@ describe("live tick wiring", () => {
         xrayOpen={false}
         onToggleXRay={() => {}}
         onReset={() => {}}
+        onShutDown={() => {}}
       />,
     );
 

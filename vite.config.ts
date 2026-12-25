@@ -6,6 +6,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   base: "/GlassBox-Web-OS/",
   plugins: [react()],
+  // Packaging the Windows app locks files here, which would crash the watcher.
+  server: { watch: { ignored: ["**/release/**", "**/out/**"] } },
   test: {
     environment: "node",
     // Whole-desktop tests take under a second alone, but several when a busy CI

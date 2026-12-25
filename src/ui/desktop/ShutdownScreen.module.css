@@ -1,0 +1,64 @@
+/* A powered-off display is black in both themes. */
+.screen {
+  display: grid;
+  height: 100vh;
+  height: 100dvh;
+  background: #000000;
+  color: #ffffff;
+  place-items: center;
+}
+
+.closing {
+  display: grid;
+  gap: var(--space-5);
+  justify-items: center;
+  animation: go-dark 1900ms ease-in both;
+}
+
+.message {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.power {
+  display: grid;
+  width: 4.5rem;
+  height: 4.5rem;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: linear-gradient(#2b3436, #14191a);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 0 0 1px #050707;
+  color: #cfe9e8;
+  cursor: pointer;
+  place-items: center;
+}
+
+.power:hover {
+  color: #ffffff;
+}
+
+.power:active {
+  background: linear-gradient(#14191a, #20282a);
+}
+
+.power svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+@keyframes go-dark {
+  0% {
+    opacity: 0;
+  }
+
+  15%,
+  70% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}

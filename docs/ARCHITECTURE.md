@@ -59,7 +59,7 @@
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-The browser is the only runtime. There is no server-side component, no database, and no authentication. The production build is a static bundle.
+The browser is the only runtime. There is no server-side component, no database, and no authentication. The production build is a static bundle. The optional Windows app (D-046) shows that same bundle in a fullscreen Electron window and adds only a power-off call.
 
 ---
 

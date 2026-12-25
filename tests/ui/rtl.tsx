@@ -35,6 +35,7 @@ export function renderDesktop(options: RenderDesktopOptions = {}) {
       xrayOpen={options.xrayOpen ?? false}
       onToggleXRay={options.onToggleXRay ?? (() => {})}
       onReset={options.onReset ?? (() => {})}
+      onShutDown={() => {}}
       initialWindows={options.initialWindows}
     />,
   );

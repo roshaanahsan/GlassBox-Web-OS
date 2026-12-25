@@ -466,6 +466,16 @@
 
 ---
 
+## 2026-12-25 — Windows app and power controls
+
+- Branch: `chore/complete-v1`
+- Done: fullscreen Windows app (`npm run desktop:build`), power button with Shut down and Restart, shutdown and powered-off screens, fade from black on boot, native cursor and text selection in the app (D-046)
+- Tests: `tests/ui/power.rtl.test.tsx`; the packaged app was driven from boot to shutdown
+- Blockers: none
+- Next: merge `chore/complete-v1`, then rehearse the demo with the exe
+
+---
+
 ## 3. Current state
 
 | Item | Value |
