@@ -1,6 +1,5 @@
-import { memo, useRef } from "react";
+import { memo } from "react";
 
-import { usePointerDrift } from "../desktop/use-pointer-drift";
 import styles from "./Wallpaper.module.css";
 import dayBack from "./wallpaper/day-back.webp";
 import dayFront from "./wallpaper/day-front.webp";
@@ -14,22 +13,13 @@ const SCENES = {
   night: { back: nightBack, middle: nightMiddle, front: nightFront },
 } as const;
 
-export interface WallpaperProps {
-  /** Stops the pointer effect: moving it behind open windows costs frames. */
-  held?: boolean;
-}
-
 /**
- * Folded glass sheets, rendered once per theme in three depths. The nearer
- * sheets follow the pointer further, and changing theme fades between scenes.
+ * Folded glass sheets, rendered once per theme in three stacked images. The
+ * picture is still; changing theme fades between the two scenes.
  */
-export const Wallpaper = memo(function Wallpaper({ held = false }: WallpaperProps) {
-  const ref = useRef<HTMLDivElement | null>(null);
-
-  usePointerDrift(ref, held);
-
+export const Wallpaper = memo(function Wallpaper() {
   return (
-    <div ref={ref} className={styles.wallpaper} aria-hidden="true">
+    <div className={styles.wallpaper} aria-hidden="true">
       {(["day", "night"] as const).map((theme) => (
         <div key={theme} className={styles.scene} data-scene={theme}>
           {(["back", "middle", "front"] as const).map((depth) => (

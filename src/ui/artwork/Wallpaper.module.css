@@ -1,7 +1,4 @@
 .wallpaper {
-  --drift-x: 0;
-  --drift-y: 0;
-
   position: absolute;
   z-index: -1;
   inset: 0;
@@ -25,28 +22,11 @@
   visibility: hidden;
 }
 
-/* Oversized by more than the drift, so no edge ever shows. */
 .sheet {
-  --reach: 0px;
-
   position: absolute;
-  top: -3%;
-  left: -3%;
-  width: 106%;
-  height: 106%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  transform: translate3d(
-    calc(var(--drift-x) * -1 * var(--reach)),
-    calc(var(--drift-y) * -0.7 * var(--reach)),
-    0
-  );
   user-select: none;
-}
-
-.sheet[data-depth="middle"] {
-  --reach: 9px;
-}
-
-.sheet[data-depth="front"] {
-  --reach: 20px;
 }

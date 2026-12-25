@@ -238,7 +238,7 @@ function DesktopShellLayout({
 
   return (
     <div className={styles.shell} data-xray-open={xrayOpen ? "true" : "false"}>
-      <Wallpaper held={windows.some((window) => !window.minimized)} />
+      <Wallpaper />
       <KernelBridge onToggleXRay={onToggleXRay} onOpenGuide={openGuide} />
       <div className={styles.menuSlot}>
         <LiveMenuBar
