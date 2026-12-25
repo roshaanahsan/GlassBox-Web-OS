@@ -82,10 +82,19 @@
   font-size: var(--text-lg);
   font-weight: var(--weight-medium);
   touch-action: manipulation;
+  transition:
+    transform var(--motion-fast) var(--ease-spring),
+    box-shadow var(--motion-fast) linear,
+    filter var(--motion-fast) linear;
 }
 
 .key:hover:not(:disabled) {
   background: var(--control-face-hover);
+  box-shadow:
+    var(--control-edge),
+    0 4px 0 var(--color-border-strong),
+    0 8px 12px rgba(8, 36, 44, 0.18);
+  transform: translateY(-1.5px);
 }
 
 .key:active:not(:disabled) {

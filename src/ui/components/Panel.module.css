@@ -4,6 +4,14 @@
   border-radius: var(--radius-lg);
   background: var(--card-face);
   box-shadow: var(--card-edge);
+  transition:
+    box-shadow var(--motion-base) var(--ease-standard),
+    transform var(--motion-base) var(--ease-standard);
+}
+
+.panel:hover {
+  box-shadow: var(--card-edge), var(--shadow-md);
+  transform: translateY(-2px);
 }
 
 .header {

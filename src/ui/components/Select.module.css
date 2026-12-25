@@ -29,10 +29,14 @@
   cursor: pointer;
   font-size: var(--text-sm);
   text-overflow: ellipsis;
+  transition: box-shadow var(--motion-fast) linear;
 }
 
 .select:hover:not(:disabled) {
   background: var(--control-face-hover);
+  box-shadow:
+    var(--control-edge),
+    0 0 0 3px var(--color-accent-soft);
 }
 
 .select option {
@@ -52,6 +56,11 @@
   color: var(--color-text-muted);
   pointer-events: none;
   transform: translateY(-50%);
+  transition: transform var(--motion-fast) var(--ease-spring);
+}
+
+.control:hover .chevron {
+  transform: translateY(-30%);
 }
 
 .hint {

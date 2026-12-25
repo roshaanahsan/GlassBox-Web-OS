@@ -7,7 +7,7 @@ import { Button } from "../components/Button";
 import styles from "./BootScreen.module.css";
 import { getBootDurationMs } from "./boot-timing";
 import { desktopHost } from "./host";
-import { useReducedMotion } from "./use-reduced-motion";
+import { useReducedMotion } from "../theme/use-reduced-motion";
 
 export interface BootScreenProps {
   onComplete: () => void;

@@ -8,6 +8,19 @@
   background: transparent;
   color: var(--color-text);
   cursor: pointer;
+  transition: background-color var(--motion-fast) linear;
+}
+
+.iconButton > svg {
+  transition: transform var(--motion-fast) var(--ease-spring);
+}
+
+.iconButton:hover:not(:disabled) > svg {
+  transform: scale(1.18);
+}
+
+.iconButton:active:not(:disabled) > svg {
+  transform: scale(0.86);
 }
 
 .sm {

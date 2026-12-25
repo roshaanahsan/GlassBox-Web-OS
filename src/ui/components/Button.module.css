@@ -12,6 +12,17 @@
   line-height: var(--leading-tight);
   white-space: nowrap;
   user-select: none;
+  transition:
+    transform var(--motion-fast) var(--ease-spring),
+    filter var(--motion-fast) linear;
+}
+
+.button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .sm {

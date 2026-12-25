@@ -27,8 +27,16 @@ function icon(paths: string) {
 
 export const CloseIcon = icon("m7 7 10 10M17 7 7 17");
 export const MinimizeIcon = icon("M6 12h12");
-export const MaximizeIcon = icon("M8.5 8.5 5 5m0 5V5h5M15.5 15.5 19 19m0-5v5h-5");
-export const RestoreIcon = icon("M10 5v5H5M14 19v-5h5M10 10 5 5M14 14l5 5");
+export const MaximizeIcon = icon(
+  "M7.5 6h9A1.5 1.5 0 0 1 18 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 16.5v-9A1.5 1.5 0 0 1 7.5 6Z",
+);
+export const RestoreIcon = icon(
+  "M6.5 9.5h6.8a1.2 1.2 0 0 1 1.2 1.2v6.8a1.2 1.2 0 0 1-1.2 1.2H6.5a1.2 1.2 0 0 1-1.2-1.2v-6.8a1.2 1.2 0 0 1 1.2-1.2ZM9.5 6.5a1.2 1.2 0 0 1 1.2-1.2h6.8a1.2 1.2 0 0 1 1.2 1.2v6.8a1.2 1.2 0 0 1-1.2 1.2",
+);
+export const MotionIcon = icon(
+  "M14.5 6.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11ZM3 9h3.5M2 12h3M3 15h3.5",
+);
+export const MotionOffIcon = icon("M12 6.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11ZM5 5l14 14");
 export const ChevronDownIcon = icon("m7 10 5 5 5-5");
 export const ChevronUpIcon = icon("m7 14 5-5 5 5");
 export const PanelRightIcon = icon(

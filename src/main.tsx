@@ -6,6 +6,7 @@ import { createKernel } from "./kernel/kernel";
 import type { RuntimeFactory } from "./runtime/kernel-provider";
 import { createAppRuntime } from "./runtime/runtime-controller";
 import { desktopHost } from "./ui/desktop/host";
+import { applyMotion } from "./ui/theme/use-reduced-motion";
 import { ErrorBoundary } from "./ui/components/ErrorBoundary";
 import "./styles/tokens.css";
 import "./styles/global.css";
@@ -27,6 +28,8 @@ if (!rootElement) {
 if (desktopHost() !== null) {
   document.documentElement.dataset.host = "desktop";
 }
+
+applyMotion();
 
 createRoot(rootElement).render(
   <StrictMode>

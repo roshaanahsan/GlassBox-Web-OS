@@ -13,7 +13,7 @@ import {
 import { useWindowActions, useWindowManager } from "../windows/use-windows";
 import { AppLauncher } from "./AppLauncher";
 import styles from "./Dock.module.css";
-import { useReducedMotion } from "./use-reduced-motion";
+import { useReducedMotion } from "../theme/use-reduced-motion";
 
 export interface DockProps {
   onLaunch: (kind: AppKind) => void;
@@ -46,7 +46,16 @@ function DockItem({ kind, window, focused, onActivate }: DockItemProps) {
         data-focused={focused ? "true" : "false"}
         data-minimized={window?.minimized ? "true" : "false"}
         data-status={status}
-        onClick={onActivate}
+        onClick={(event) => {
+          if (window === null) {
+            event.currentTarget.dataset.launching = "true";
+          }
+
+          onActivate();
+        }}
+        onAnimationEnd={(event) => {
+          delete event.currentTarget.dataset.launching;
+        }}
       >
         <AppIcon name={kind} />
         {status === "terminated" ? (

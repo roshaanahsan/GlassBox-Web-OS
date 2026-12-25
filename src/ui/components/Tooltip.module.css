@@ -20,6 +20,7 @@
   line-height: var(--leading-snug);
   pointer-events: none;
   white-space: nowrap;
+  animation: hint var(--motion-fast) var(--ease-standard);
 }
 
 .wrapper[data-placement="top"] .bubble {
@@ -48,5 +49,11 @@
 @media (hover: none) {
   .bubble {
     display: none;
+  }
+}
+
+@keyframes hint {
+  from {
+    opacity: 0;
   }
 }

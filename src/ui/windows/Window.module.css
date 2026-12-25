@@ -12,8 +12,19 @@
   transition:
     box-shadow var(--motion-fast) linear,
     opacity var(--motion-base) var(--ease-standard),
-    transform var(--motion-base) var(--ease-standard),
     visibility 0s;
+}
+
+.window[data-settling="true"] {
+  transition:
+    box-shadow var(--motion-fast) linear,
+    opacity var(--motion-base) var(--ease-standard),
+    visibility 0s,
+    transform var(--motion-base) var(--ease-standard),
+    left var(--motion-base) var(--ease-standard),
+    top var(--motion-base) var(--ease-standard),
+    width var(--motion-base) var(--ease-standard),
+    height var(--motion-base) var(--ease-standard);
 }
 
 .window:focus-visible {
@@ -33,7 +44,7 @@
   opacity: 0;
   pointer-events: none;
   transform: translate(var(--dock-x), var(--dock-y)) scale(0.12);
-  transition-delay: 0s, 0s, 0s, var(--motion-base);
+  transition-delay: 0s, 0s, var(--motion-base), 0s;
   visibility: hidden;
 }
 
@@ -44,12 +55,12 @@
 .titleBar {
   position: relative;
   display: grid;
-  height: 2.375rem;
+  height: 2.5rem;
   flex-shrink: 0;
-  grid-template-columns: minmax(4.25rem, 1fr) auto minmax(4.25rem, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-3) 0 var(--space-2);
+  gap: var(--space-4);
+  padding: 0 0.5rem 0 var(--space-3);
   border-bottom: var(--border-width) solid var(--color-border);
   background: var(--titlebar-face-idle);
   box-shadow: var(--edge-light);
@@ -65,68 +76,84 @@
 
 .controls {
   display: flex;
+  gap: 0.375rem;
 }
 
-/* 12px lamp inside a 22px target. */
-.light {
+/* Real buttons, not lamps: each one shows its symbol all the time. */
+.control {
   display: grid;
-  width: 1.375rem;
-  height: 1.75rem;
+  width: 1.875rem;
+  height: 1.5rem;
   padding: 0;
   place-items: center;
   border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: transparent;
+  border-radius: 0.5rem;
+  background: var(--control-face);
+  box-shadow: var(--control-edge);
+  color: var(--color-text);
   cursor: pointer;
-  font-size: 0.6875rem;
+  font-size: 1.1875rem;
+  transition:
+    transform var(--motion-fast) var(--ease-spring),
+    filter var(--motion-fast) linear;
 }
 
-.light::before,
-.light > svg {
-  grid-area: 1 / 1;
+.control > svg {
+  stroke-width: 2.4;
+  transition: transform var(--motion-base) var(--ease-spring);
 }
 
-.light > svg {
-  z-index: 1;
-  stroke-width: 3.2;
+.control[data-control="close"] {
+  background: var(--danger-face);
+  box-shadow: var(--danger-edge);
+  color: var(--color-accent-contrast);
 }
 
-.light::before {
-  width: 0.78125rem;
-  height: 0.78125rem;
-  border-radius: var(--radius-full);
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.3))
-    var(--light-idle);
-  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.26);
-  content: "";
+.window:not([data-focused="true"]) .control[data-control="close"]:not(:hover) {
+  background: var(--control-face);
+  box-shadow: var(--control-edge);
+  color: var(--color-danger);
 }
 
-.window[data-focused="true"] .light[data-light="close"]::before,
-.controls:hover .light[data-light="close"]::before {
-  background-color: var(--light-close);
+.control:hover {
+  transform: translateY(-1px) scale(1.06);
 }
 
-.window[data-focused="true"] .light[data-light="minimize"]::before,
-.controls:hover .light[data-light="minimize"]::before {
-  background-color: var(--light-min);
+.control[data-control="minimize"]:hover {
+  background: linear-gradient(180deg, #ffd27a, #efa52c);
+  color: var(--color-tile-ink);
 }
 
-.window[data-focused="true"] .light[data-light="maximize"]::before,
-.controls:hover .light[data-light="maximize"]::before {
-  background-color: var(--light-max);
+.control[data-control="maximize"]:hover {
+  background: linear-gradient(180deg, #7ddc98, #37ab5b);
+  color: var(--color-tile-ink);
 }
 
-.controls:hover .light,
-.light:focus-visible {
-  color: var(--light-ink);
+.control[data-control="close"]:hover {
+  filter: brightness(1.1);
+}
+
+.control[data-control="close"]:hover > svg {
+  transform: rotate(90deg);
+}
+
+.control[data-control="minimize"]:hover > svg {
+  transform: translateY(2px);
+}
+
+.control[data-control="maximize"]:hover > svg {
+  transform: scale(1.14);
+}
+
+.control:active {
+  filter: brightness(0.9);
+  transform: scale(0.92);
 }
 
 .title {
   display: flex;
   min-width: 0;
   align-items: center;
-  justify-content: center;
   gap: var(--space-2);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
@@ -180,7 +207,7 @@
 .veil {
   position: absolute;
   z-index: 2;
-  inset: 2.375rem 0 0;
+  inset: 2.5rem 0 0;
   display: grid;
   padding: var(--space-3);
   place-items: center;
@@ -222,9 +249,9 @@
     height: 2.75rem;
   }
 
-  .light {
-    width: 2rem;
-    height: 2.5rem;
+  .control {
+    width: 2.5rem;
+    height: 2.125rem;
   }
 
   .veil {

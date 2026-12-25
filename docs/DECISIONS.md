@@ -507,6 +507,26 @@
 - **Consequences:** The site still builds and deploys unchanged, with no backend. Electron is a development dependency only. The page can ask the wrapper for one thing, `powerOff`; it has no Node access. The exe files are built locally, unsigned, and not committed.
 - **References:** F-001, F-007; `desktop/main.cjs`, `src/ui/desktop/{host,PowerDialog,ShutdownScreen}`
 
+### D-047 — The Windows app has its own motion setting
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Owners:** Roshaan Ahsan
+- **Context:** On a PC with Windows "animation effects" switched off, GlassBox followed that setting and every transition disappeared, so the desktop looked static.
+- **Decision:** The Windows app animates by default. A browser tab still follows the system setting. A menu bar button switches animations on or off in both and is remembered.
+- **Consequences:** Styles must check `:root[data-motion]` and components `useReducedMotion`, never the media query directly.
+- **References:** `src/ui/theme/use-reduced-motion.ts`
+
+### D-048 — Folded-glass wallpaper and labelled window buttons on the right
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Owners:** Roshaan Ahsan
+- **Context:** The Multan scene did not read as modern, and coloured dots on the left were hard to recognise.
+- **Decision:** The wallpaper is a rendered set of folded sheets, three images per theme, that shift slightly with the pointer. Minimise, maximise, and close are buttons at the top right that always show their symbol.
+- **Consequences:** The six images add about 500 KB. The pointer effect stops when the pointer rests and while a window is dragged.
+- **References:** `src/ui/artwork/Wallpaper.tsx`, `src/ui/windows/Window.tsx`
+
 ---
 
 ## 5. Open questions

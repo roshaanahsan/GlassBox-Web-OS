@@ -23,7 +23,13 @@
   box-shadow: var(--glass-edge);
   text-align: center;
   backdrop-filter: blur(22px) saturate(1.4);
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) perspective(60rem) rotateX(calc(var(--drift-y, 0) * -5deg))
+    rotateY(calc(var(--drift-x, 0) * 7deg));
+}
+
+.mark {
+  filter: drop-shadow(0 10px 10px rgba(6, 50, 60, 0.3));
+  transform: translate(calc(var(--drift-x, 0) * 7px), calc(var(--drift-y, 0) * 5px));
 }
 
 .title {
@@ -40,4 +46,24 @@
   color: var(--color-text-muted);
   line-height: var(--leading-snug);
   text-wrap: pretty;
+}
+
+.ripple {
+  position: absolute;
+  width: 9rem;
+  height: 9rem;
+  margin: -4.5rem 0 0 -4.5rem;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: var(--radius-full);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.34), transparent 68%);
+  opacity: 0;
+  pointer-events: none;
+  animation: ripple 560ms var(--ease-standard);
+}
+
+@keyframes ripple {
+  from {
+    opacity: 1;
+    transform: scale(0.08);
+  }
 }

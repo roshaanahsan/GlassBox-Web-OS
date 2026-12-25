@@ -85,6 +85,15 @@
   cursor: pointer;
   font-size: var(--text-xs);
   line-height: 1.1;
+  transition: transform var(--motion-fast) var(--ease-spring);
+}
+
+.chip:active {
+  transform: scale(0.95);
+}
+
+.chip:hover:not(:active) {
+  transform: translateY(-1px) scale(1.04);
 }
 
 .chip:hover {

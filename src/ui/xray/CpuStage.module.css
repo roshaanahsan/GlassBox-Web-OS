@@ -47,6 +47,12 @@
   font-size: var(--text-2xs);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
+  transition: transform var(--motion-fast) var(--ease-spring);
+  animation: roll-in var(--motion-base) var(--ease-standard);
+}
+
+.bead:hover {
+  transform: scale(1.18);
 }
 
 .caption {
@@ -149,4 +155,12 @@
 
 .quantum > span[data-used="true"] {
   background: var(--accent-face);
+}
+
+/* A process joining the queue rolls in from the back. */
+@keyframes roll-in {
+  from {
+    opacity: 0;
+    transform: translateX(-0.75rem) scale(0.7);
+  }
 }

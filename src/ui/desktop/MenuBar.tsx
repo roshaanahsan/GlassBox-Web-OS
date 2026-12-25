@@ -5,13 +5,17 @@ import { IconButton } from "../components/IconButton";
 import { Tooltip } from "../components/Tooltip";
 import {
   HelpIcon,
+  MotionIcon,
+  MotionOffIcon,
   MoonIcon,
   PanelRightIcon,
   PowerIcon,
   ResetIcon,
   SunIcon,
 } from "../components/icons";
+import { useMotionSwitch } from "../theme/use-reduced-motion";
 import type { Theme } from "../theme/use-theme";
+import { Clock } from "./Clock";
 import { ResetDialog } from "./ResetDialog";
 import styles from "./MenuBar.module.css";
 
@@ -46,6 +50,8 @@ export function MenuBar({
   onOpenPower,
 }: MenuBarProps) {
   const [resetOpen, setResetOpen] = useState(false);
+  const { reducedMotion, toggleMotion } = useMotionSwitch();
+  const motionLabel = reducedMotion ? "Turn animations on" : "Turn animations off";
   const themeLabel = theme === "day" ? "Switch to night" : "Switch to day";
 
   return (
@@ -77,6 +83,11 @@ export function MenuBar({
         <Tooltip label={themeLabel} placement="bottom">
           <IconButton label={themeLabel} variant="ghost" size="sm" onClick={onToggleTheme}>
             {theme === "day" ? <MoonIcon /> : <SunIcon />}
+          </IconButton>
+        </Tooltip>
+        <Tooltip label={motionLabel} placement="bottom">
+          <IconButton label={motionLabel} variant="ghost" size="sm" onClick={toggleMotion}>
+            {reducedMotion ? <MotionOffIcon /> : <MotionIcon />}
           </IconButton>
         </Tooltip>
         <Tooltip label={xrayOpen ? "Hide X-Ray" : "Show X-Ray"} placement="bottom">
@@ -128,6 +139,7 @@ export function MenuBar({
             <PowerIcon />
           </IconButton>
         </Tooltip>
+        <Clock className={styles.clock} />
       </div>
     </header>
   );

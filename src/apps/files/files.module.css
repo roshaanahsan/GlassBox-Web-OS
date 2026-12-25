@@ -153,6 +153,7 @@
   cursor: pointer;
   font-size: var(--text-sm);
   text-align: left;
+  transition: background-color var(--motion-fast) linear;
 }
 
 .treeButton:hover:not(:disabled) {
@@ -200,6 +201,19 @@
   background: none;
   cursor: pointer;
   text-align: center;
+  transition: background-color var(--motion-fast) linear;
+}
+
+.entryButton svg {
+  transition: transform var(--motion-fast) var(--ease-spring);
+}
+
+.entryButton:hover svg {
+  transform: translateY(-3px) scale(1.09);
+}
+
+.entryButton:active svg {
+  transform: scale(0.93);
 }
 
 .entryButton:hover:not(:disabled),
@@ -237,11 +251,16 @@
   color: var(--color-accent-contrast);
   cursor: pointer;
   opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity var(--motion-fast) linear,
+    transform var(--motion-fast) var(--ease-spring);
 }
 
 .entryRow:hover .deleteButton,
 .entryRow:focus-within .deleteButton {
   opacity: 1;
+  transform: none;
 }
 
 .empty {

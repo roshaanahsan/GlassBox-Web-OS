@@ -18,6 +18,7 @@ import { Button } from "../components/Button";
 import { cx } from "../components/cx";
 import { useDialogFocus } from "../components/use-dialog-focus";
 import { CloseIcon, MaximizeIcon, MinimizeIcon, RestoreIcon } from "../components/icons";
+import { useCloseEffect, useSettling } from "./use-window-motion";
 import {
   clampWindowGeometry,
   clampWindowPosition,
@@ -123,6 +124,9 @@ export const Window = memo(function Window({
   const [dragOffset, setDragOffset] = useState<DragOffset | null>(null);
   const [resizePreview, setResizePreview] = useState<SizePreview | null>(null);
 
+  const settling = useSettling(`${record.minimized}:${record.maximized}`);
+
+  useCloseEffect(windowRef);
   useDialogFocus({ active: closeConfirm, containerRef: confirmRef });
 
   // Minimised windows stay mounted: drafts, scrollback, and calculator state
@@ -142,7 +146,14 @@ export const Window = memo(function Window({
   } as CSSProperties;
 
   const style: CSSProperties = record.maximized
-    ? { ...dockOffset, zIndex: record.zIndex }
+    ? {
+        ...dockOffset,
+        zIndex: record.zIndex,
+        // Explicit lengths let the size animate; the class covers the first paint.
+        ...(bounds.width > 0
+          ? { left: "0px", top: "0px", width: `${bounds.width}px`, height: `${bounds.height}px` }
+          : null),
+      }
     : {
         ...dockOffset,
         zIndex: record.zIndex,
@@ -330,6 +341,7 @@ export const Window = memo(function Window({
       data-minimized={record.minimized ? "true" : "false"}
       aria-hidden={record.minimized ? true : undefined}
       data-maximized={record.maximized ? "true" : "false"}
+      data-settling={settling ? "true" : undefined}
       data-dragging={dragOffset !== null ? "true" : "false"}
       aria-label={record.minimized ? undefined : `${record.title} window`}
       aria-roledescription="window"
@@ -347,12 +359,48 @@ export const Window = memo(function Window({
         onPointerCancel={handleDragCancel}
         onDoubleClick={handleTitleDoubleClick}
       >
+        <span className={styles.title}>
+          <AppIcon name={record.appKind} size="1.125rem" />
+          <span className={styles.titleText}>{record.title}</span>
+        </span>
+        <span className={styles.pid}>
+          <span className={styles.bead} style={beadStyle} aria-hidden="true" />
+          PID {record.pid}
+        </span>
         <span className={styles.controls}>
+          {terminated ? null : (
+            <>
+              <button
+                type="button"
+                className={styles.control}
+                data-control="minimize"
+                aria-label={`Minimize ${record.title}`}
+                title="Minimise"
+                onClick={() => onMinimize(record.id)}
+              >
+                <MinimizeIcon />
+              </button>
+              <button
+                type="button"
+                className={styles.control}
+                data-control="maximize"
+                aria-label={
+                  record.maximized ? `Restore ${record.title}` : `Maximize ${record.title}`
+                }
+                aria-pressed={record.maximized}
+                title={record.maximized ? "Restore size" : "Full screen"}
+                onClick={() => onToggleMaximize(record.id)}
+              >
+                {record.maximized ? <RestoreIcon /> : <MaximizeIcon />}
+              </button>
+            </>
+          )}
           <button
             type="button"
-            className={styles.light}
-            data-light="close"
+            className={styles.control}
+            data-control="close"
             aria-label={terminated ? `Close terminated ${record.title}` : `Close ${record.title}`}
+            title="Close"
             onClick={() => {
               if (terminated) {
                 onCloseWindow(record.id);
@@ -364,39 +412,6 @@ export const Window = memo(function Window({
           >
             <CloseIcon />
           </button>
-          {terminated ? null : (
-            <>
-              <button
-                type="button"
-                className={styles.light}
-                data-light="minimize"
-                aria-label={`Minimize ${record.title}`}
-                onClick={() => onMinimize(record.id)}
-              >
-                <MinimizeIcon />
-              </button>
-              <button
-                type="button"
-                className={styles.light}
-                data-light="maximize"
-                aria-label={
-                  record.maximized ? `Restore ${record.title}` : `Maximize ${record.title}`
-                }
-                aria-pressed={record.maximized}
-                onClick={() => onToggleMaximize(record.id)}
-              >
-                {record.maximized ? <RestoreIcon /> : <MaximizeIcon />}
-              </button>
-            </>
-          )}
-        </span>
-        <span className={styles.title}>
-          <AppIcon name={record.appKind} size="1.125rem" />
-          <span className={styles.titleText}>{record.title}</span>
-        </span>
-        <span className={styles.pid}>
-          <span className={styles.bead} style={beadStyle} aria-hidden="true" />
-          PID {record.pid}
         </span>
       </div>
 

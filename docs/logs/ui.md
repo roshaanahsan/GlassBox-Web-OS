@@ -476,6 +476,16 @@
 
 ---
 
+## 2026-12-25 — Motion, wallpaper and window controls
+
+- Branch: `chore/complete-v1`
+- Done: motion setting independent of Windows (D-047), folded-glass wallpaper that follows the pointer, window buttons moved to the top right (D-048), hover and press feedback on every control, animated maximise, restore and close, launch hop in the dock, menu bar clock
+- Fixed: a dropped window slid back from its old offset, because its transform animated after a drag
+- Tests: `tests/ui/motion.rtl.test.tsx`
+- Next: merge `chore/complete-v1`
+
+---
+
 ## 3. Current state
 
 | Item | Value |

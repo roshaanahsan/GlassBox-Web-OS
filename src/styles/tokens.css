@@ -74,13 +74,6 @@
   --lamp-alert: #e0523f;
   --lamp-off: #a9b8bb;
 
-  /* Window controls */
-  --light-close: #f2645a;
-  --light-min: #f4b740;
-  --light-max: #45bf62;
-  --light-idle: #c9d3d5;
-  --light-ink: rgba(40, 20, 0, 0.62);
-
   /* PID palette hooks — map pid % 12 to --pid-color-0 … --pid-color-11. */
   --pid-color-0: #5b9be0;
   --pid-color-1: #3fae86;
@@ -201,32 +194,6 @@
   --term-error: #ff9c8a;
   --term-line: rgba(200, 235, 230, 0.13);
 
-  /* Wallpaper: sky, sun, city and gardens in cut paper, far to near */
-  --sky-a: #8fc7d0;
-  --sky-b: #cfe5dc;
-  --sky-c: #fbe8c4;
-  --sun-a: #fffef4;
-  --sun-b: #ffd98c;
-  --sun-halo: rgba(255, 236, 178, 0.75);
-  --hill-1a: #b4d6d0;
-  --hill-1b: #98c3c1;
-  --hill-2a: #f3bd87;
-  --hill-2b: #e08f63;
-  --hill-3a: #7ab2b1;
-  --hill-3b: #559398;
-  --hill-4a: #4b9095;
-  --hill-4b: #2f757d;
-  --hill-6a: #1a5861;
-  --hill-6b: #0e3f48;
-  --hill-7a: #11444d;
-  --hill-7b: #08282f;
-  --brick-a: #d98a5c;
-  --brick-b: #a85238;
-  --tile-blue: #2f93a8;
-  --dome-a: #fffdf4;
-  --dome-b: #d9cdb2;
-  --hill-shade: rgba(6, 40, 48, 0.34);
-
   /* Motion */
   --motion-fast: 130ms;
   --motion-base: 240ms;
@@ -287,7 +254,6 @@
   --color-scrim: rgba(4, 12, 14, 0.56);
 
   --lamp-off: #566366;
-  --light-idle: #4c5759;
   --pid-color-idle: #465154;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -333,29 +299,4 @@
   --dial-face-b: #22292b;
   --dial-track: #171c1e;
   --dial-ink: #bccac9;
-
-  --sky-a: #0d2430;
-  --sky-b: #1d4452;
-  --sky-c: #4c6a70;
-  --sun-a: #fbfaf0;
-  --sun-b: #d9ddcf;
-  --sun-halo: rgba(206, 226, 220, 0.3);
-  --hill-1a: #41636b;
-  --hill-1b: #33525b;
-  --hill-2a: #94664f;
-  --hill-2b: #6c4438;
-  --hill-3a: #2d515a;
-  --hill-3b: #213f48;
-  --hill-4a: #1f414a;
-  --hill-4b: #17333c;
-  --hill-6a: #102b34;
-  --hill-6b: #0a1f27;
-  --hill-7a: #0b2129;
-  --hill-7b: #05141a;
-  --brick-a: #7d4e3f;
-  --brick-b: #4b2f2b;
-  --tile-blue: #2f7787;
-  --dome-a: #d9e2dc;
-  --dome-b: #83979a;
-  --hill-shade: rgba(0, 8, 12, 0.5);
 }

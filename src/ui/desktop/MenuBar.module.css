@@ -83,13 +83,25 @@
   background-color: var(--lamp-wait);
 }
 
+.clock {
+  margin: 0 var(--space-1) 0 var(--space-3);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.clock > :first-child {
+  margin-right: var(--space-1);
+}
+
 .resetRoot {
   position: relative;
 }
 
 @media (max-width: 720px) {
   .cpu,
-  .active {
+  .active,
+  .clock > :first-child {
     display: none;
   }
 

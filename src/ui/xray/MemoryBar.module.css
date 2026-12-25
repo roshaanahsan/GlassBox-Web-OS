@@ -67,7 +67,19 @@
   font-size: var(--text-2xs);
   font-variant-numeric: tabular-nums;
   font-weight: var(--weight-bold);
-  transition: background-color var(--motion-fast) linear;
+  transition:
+    background-color var(--motion-fast) linear,
+    transform var(--motion-fast) var(--ease-spring);
+}
+
+/* A page dropping into its frame. */
+.frame:not([data-free="true"]) {
+  animation: seat var(--motion-base) var(--ease-spring);
+}
+
+.frame:not([data-free="true"]):hover {
+  z-index: 1;
+  transform: translateY(-3px) scale(1.12);
 }
 
 .frame[data-free="true"] {
@@ -210,4 +222,10 @@
 .swatch[data-free="true"] {
   background: var(--well-face);
   box-shadow: var(--well-edge);
+}
+
+@keyframes seat {
+  from {
+    transform: translateY(-0.5rem) scale(1.15);
+  }
 }
