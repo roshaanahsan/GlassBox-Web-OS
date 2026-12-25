@@ -112,6 +112,7 @@ export function XRayPanel({
       ref={panelRef}
       className={styles.panel}
       aria-label="X-Ray panel"
+      data-pace={snapshot.speed > 2 ? "fast" : "normal"}
       role={modal ? "dialog" : undefined}
       aria-modal={modal ? "true" : undefined}
       aria-busy={kernel.booted ? undefined : "true"}

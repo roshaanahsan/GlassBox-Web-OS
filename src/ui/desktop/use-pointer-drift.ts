@@ -9,23 +9,30 @@ const SETTLED = 0.0015;
 /**
  * Writes the pointer position to `--drift-x` and `--drift-y` on one element,
  * from -1 to 1 across the screen. The values glide after the pointer, and the
- * frame loop stops once they arrive, so an idle desktop costs nothing.
+ * frame loop stops once they arrive, so an idle desktop costs nothing. While
+ * `held`, the element stays where it is.
  */
-export function usePointerDrift(ref: RefObject<HTMLElement | null>): void {
+export function usePointerDrift(ref: RefObject<HTMLElement | null>, held = false): void {
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
     const element = ref.current;
 
-    if (element === null || reducedMotion) {
+    if (element === null || held) {
+      return;
+    }
+
+    if (reducedMotion) {
+      element.style.removeProperty("--drift-x");
+      element.style.removeProperty("--drift-y");
       return;
     }
 
     let frame = 0;
-    let x = 0;
-    let y = 0;
-    let targetX = 0;
-    let targetY = 0;
+    let x = Number(element.style.getPropertyValue("--drift-x"));
+    let y = Number(element.style.getPropertyValue("--drift-y"));
+    let targetX = x;
+    let targetY = y;
 
     const glide = () => {
       x += (targetX - x) * EASING;
@@ -55,8 +62,6 @@ export function usePointerDrift(ref: RefObject<HTMLElement | null>): void {
     return () => {
       window.removeEventListener("pointermove", handleMove);
       cancelAnimationFrame(frame);
-      element.style.removeProperty("--drift-x");
-      element.style.removeProperty("--drift-y");
     };
-  }, [reducedMotion, ref]);
+  }, [held, reducedMotion, ref]);
 }

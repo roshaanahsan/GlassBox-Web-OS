@@ -524,7 +524,7 @@
 - **Owners:** Roshaan Ahsan
 - **Context:** The Multan scene did not read as modern, and coloured dots on the left were hard to recognise.
 - **Decision:** The wallpaper is a rendered set of folded sheets, three images per theme, that shift slightly with the pointer. Minimise, maximise, and close are buttons at the top right that always show their symbol.
-- **Consequences:** The six images add about 500 KB. The pointer effect stops when the pointer rests and while a window is dragged.
+- **Consequences:** The six images add about 500 KB. The pointer effect runs only on a clear desktop: behind open windows it cost frames on integrated graphics.
 - **References:** `src/ui/artwork/Wallpaper.tsx`, `src/ui/windows/Window.tsx`
 
 ---

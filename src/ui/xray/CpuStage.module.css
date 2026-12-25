@@ -51,6 +51,11 @@
   animation: roll-in var(--motion-base) var(--ease-standard);
 }
 
+/* Above 2× the queue changes faster than an entrance can play. */
+:global([data-pace="fast"]) .bead {
+  animation: none;
+}
+
 .bead:hover {
   transform: scale(1.18);
 }

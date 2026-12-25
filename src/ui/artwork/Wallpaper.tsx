@@ -14,14 +14,19 @@ const SCENES = {
   night: { back: nightBack, middle: nightMiddle, front: nightFront },
 } as const;
 
+export interface WallpaperProps {
+  /** Stops the pointer effect: moving it behind open windows costs frames. */
+  held?: boolean;
+}
+
 /**
  * Folded glass sheets, rendered once per theme in three depths. The nearer
  * sheets follow the pointer further, and changing theme fades between scenes.
  */
-export const Wallpaper = memo(function Wallpaper() {
+export const Wallpaper = memo(function Wallpaper({ held = false }: WallpaperProps) {
   const ref = useRef<HTMLDivElement | null>(null);
 
-  usePointerDrift(ref);
+  usePointerDrift(ref, held);
 
   return (
     <div ref={ref} className={styles.wallpaper} aria-hidden="true">
